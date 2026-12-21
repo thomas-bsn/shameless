@@ -97,10 +97,12 @@ public class RolesTests(ApiFactory factory) : IntegrationTest(factory)
     [Fact]
     public async Task La_promotion_garde_qui_a_promu_et_quand()
     {
-        Factory.Clock.SetUtcNow(new DateTimeOffset(2026, 10, 18, 12, 0, 0, TimeSpan.Zero));
+        // Connecter avant de régler l'horloge dans le passé, sinon le cookie de session est déjà expiré (voir FakeClock).
         Factory.CreateSignedInClient("6004", "Cible");
+        var admin = Factory.CreateAdminClient();
+        Factory.Clock.SetUtcNow(new DateTimeOffset(2026, 10, 18, 12, 0, 0, TimeSpan.Zero));
 
-        var reponse = await PromouvoirAsync(Factory.CreateAdminClient(), "6004");
+        var reponse = await PromouvoirAsync(admin, "6004");
 
         var corps = await reponse.Content.ReadFromJsonAsync<JsonElement>(Ct);
         Assert.Equal("admin", corps.GetProperty("promotedBy").GetString());
@@ -109,7 +111,7 @@ public class RolesTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal("admin", ligne.PromotedBy);
         Assert.Equal(new DateTime(2026, 10, 18, 12, 0, 0), ligne.PromotedAt);
 
-        var liste = await Factory.CreateAdminClient().GetFromJsonAsync<JsonElement>("/utilisateurs", Ct);
+        var liste = await admin.GetFromJsonAsync<JsonElement>("/utilisateurs", Ct);
         Assert.Contains(liste.EnumerateArray(), u => u.GetProperty("discordUserId").GetString() == "6004"
                                                      && u.GetProperty("promotedBy").GetString() == "admin");
     }
