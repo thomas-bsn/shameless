@@ -140,7 +140,8 @@ describe("Fiche d'un joueur", () => {
     open();
 
     expect(await screen.findByRole("heading", { name: "Aldric" })).toBeInTheDocument();
-    expect(await screen.findByText(/Discord lié/)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Profil dpm.lol" })).toHaveAttribute("href", "https://dpm.lol/Aldric-EUW");
+    expect(screen.getByRole("link", { name: "Profil Discord" })).toHaveAttribute("href", "https://discord.com/users/1");
     expect(await screen.findByText("Diamond II · 45 LP")).toBeInTheDocument();
     expect(screen.getByText("Platinum I · 0 LP")).toBeInTheDocument();
     expect(screen.getByText("Diamond I · 0 LP")).toBeInTheDocument();

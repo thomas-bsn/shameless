@@ -121,11 +121,22 @@ export function HeroDuJoueur({ player, fiche }: { player: Schemas["PlayerDto"]; 
           <AvatarJoueur prenom={player.prenom} avatarUrl={player.avatarUrl} className="size-14 text-xl" />
           <div className="flex min-w-0 flex-col gap-2">
             <div>
-              <h1 className="text-2xl font-bold">{player.prenom}</h1>
-              <p className="text-sm text-muted-foreground">
-                <span>{player.riotId}</span>
-                {fiche?.discord && <span> · Discord lié</span>}
-              </p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold">{player.prenom}</h1>
+                <LienProfil
+                  href={`https://dpm.lol/${encodeURIComponent(player.riotId.replace("#", "-"))}`}
+                  label="Profil dpm.lol"
+                  logo="/logos/dpm.svg"
+                />
+                {fiche?.discord && (
+                  <LienProfil
+                    href={`https://discord.com/users/${fiche.discord.discordId}`}
+                    label="Profil Discord"
+                    logo="/logos/discord.svg"
+                  />
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">{player.riotId}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               {role && (
@@ -148,6 +159,22 @@ export function HeroDuJoueur({ player, fiche }: { player: Schemas["PlayerDto"]; 
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** Un logo cliquable vers le profil du joueur sur un site externe, dans un nouvel onglet. */
+function LienProfil({ href, label, logo }: { href: string; label: string; logo: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="size-5 shrink-0 rounded opacity-80 transition hover:scale-110 hover:opacity-100"
+    >
+      <img src={logo} alt="" className="size-full" />
+    </a>
   );
 }
 
