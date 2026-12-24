@@ -63,7 +63,6 @@ describe("Tutoriel", () => {
       /éditeur inconnu/,
       /Informations complémentaires/,
       /Exécuter quand même/,
-      /adresse de l'Instance/,
       /Code Companion/,
       /client LoL détecté/,
       /Série reconnue/,

@@ -101,6 +101,31 @@ describe("Joueurs en escalier", () => {
     expect(await vise()).toHaveTextContent("peak S25");
   });
 
+  it("range chaque marche ligne par ligne, du meilleur en haut à gauche au plus bas en bas à droite", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": [
+        player({ id: 1, prenom: "Un", currentCost: 5.6 }),
+        player({ id: 2, prenom: "Deux", currentCost: 5.7 }),
+        player({ id: 3, prenom: "Trois", currentCost: 5.8, rankTier: "GOLD", rankDivision: 1, lp: 0 }),
+        player({ id: 4, prenom: "Quatre", currentCost: 5.8, rankTier: "DIAMOND", rankDivision: 1, lp: 0 }),
+        player({ id: 5, prenom: "Cinq", currentCost: 6 }),
+      ],
+    });
+    renderApp("/joueurs");
+
+    const marche = await screen.findByRole("region", { name: "Marche SS" });
+    const lignes = new Map<Element, string[]>();
+    for (const lien of within(marche).getAllByRole("link")) {
+      const ligne = lien.parentElement!;
+      lignes.set(ligne, [...(lignes.get(ligne) ?? []), lien.lastElementChild!.textContent!]);
+    }
+    expect([...lignes.values()]).toEqual([
+      ["Cinq", "Quatre", "Trois"],
+      ["Deux", "Un"],
+    ]);
+  });
+
   it("stays readable with 80 players: the crowded steps open the full list of their tier", async () => {
     mockApi({
       "GET /auth/me": user(),

@@ -64,6 +64,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.RankTier).HasColumnType("text");
             entity.Property(e => e.FlexRankTier).HasColumnType("text");
             entity.Property(e => e.MainRole).HasColumnType("text");
+            entity.Property(e => e.ChampionSoloQ).HasColumnName("champion_soloq").HasColumnType("text");
             entity.Property(e => e.PeakTier).HasColumnType("text");
             entity.Property(e => e.PeakSeason).HasMaxLength(10);
             entity.Property(e => e.LP).HasColumnName("lp");

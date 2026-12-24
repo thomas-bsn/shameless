@@ -109,8 +109,7 @@ export const sujets: Sujet[] = [
               Informations complémentaires, puis sur Exécuter quand même.
             </li>
             <li>
-              Saisis l'adresse de l'Instance (l'adresse du site) et le Code Companion de la Série : tous deux sont à copier dans l'Écran de
-              préparation.
+              Colle le Code Companion de la Série, à copier dans l'Écran de préparation, puis clique sur Enregistrer.
             </li>
             <li>
               Quand tout est prêt, l'app affiche client LoL détecté et Série reconnue. Lance ensuite la game normalement : le rapport part tout

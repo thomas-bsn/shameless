@@ -8,7 +8,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\companion.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- L'API de l'Instance officielle, figée dans l'exécutable (sous /api : le reste du domaine sert le site).
+         Une autre communauté publie le sien avec -p:UrlInstance=https://son-site/api. -->
+    <UrlInstance Condition="'$(UrlInstance)' == ''">https://shameless.thomas-forge.dev/api</UrlInstance>
   </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="UrlInstance" Value="$(UrlInstance)" />
+  </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\companion.png" />
   </ItemGroup>

@@ -42,7 +42,7 @@ public class PlayerService : IPlayerService
         foreach (var player in players)
         {
             player.CostEvolution = precedents.TryGetValue(player.Id, out var avant) ? player.CurrentCost - avant : null;
-            player.ChampionFavori = favoris.GetValueOrDefault(player.Id);
+            player.ChampionFavori = favoris.GetValueOrDefault(player.Id) ?? player.ChampionFavori;
         }
         return players;
     }
@@ -65,7 +65,7 @@ public class PlayerService : IPlayerService
             RankTier: tier,
             RankDivision: division,
             Lp: rank?.LP,
-            MainRole: await MainRoleOrNullAsync(puuid),
+            MainRole: (await ProfilSoloQOrNullAsync(puuid))?.Role,
             AlreadyRegistered: await _players.ExistsByPuuidAsync(puuid));
     }
 
@@ -81,7 +81,7 @@ public class PlayerService : IPlayerService
 
         var ranks = await _riot.GetRanksFromPuuidAsync(puuid);
         var rank = ranks.Solo;
-        var mainRole = await MainRoleOrNullAsync(puuid);
+        var profil = await ProfilSoloQOrNullAsync(puuid);
         var (tier, division) = NormalizeRank(rank);
         var (flexTier, flexDivision) = NormalizeRank(ranks.Flex);
 
@@ -90,7 +90,8 @@ public class PlayerService : IPlayerService
             Prenom = prenom,
             RiotId = riotId,
             Puuid = puuid,
-            MainRole = mainRole,
+            MainRole = profil?.Role,
+            ChampionFavori = profil?.Champion,
             RankTier = tier,
             RankDivision = division,
             Lp = rank?.LP,
@@ -348,16 +349,16 @@ public class PlayerService : IPlayerService
             : new EchecRiotLisible("erreur inattendue", null, false);
 
     /// <summary>
-    /// Recalcule le rôle principal ; renvoie la cause de l'échec, ou null. Sur un échec de Riot, l'ancien
+    /// Recalcule le rôle principal et le champion de SoloQ ; renvoie la cause de l'échec, ou null. Sur un échec de Riot, l'ancien
     /// rôle est conservé ; une réponse sans match donne « aucun » (null).
     /// </summary>
     private async Task<EchecRiotLisible?> TryRefreshMainRoleAsync(PlayerDto player)
     {
         try
         {
-            var mainRole = await AvecPuuidResoluAsync(player, _riot.GetMainRoleFromPuuidAsync);
+            var profil = await AvecPuuidResoluAsync(player, _riot.GetProfilSoloQAsync);
             // Riot a répondu sans match : plus de rôle. Une erreur passe par le catch et garde l'ancien.
-            await _players.UpdateMainRoleAsync(player.Id, mainRole);
+            await _players.UpdateProfilSoloQAsync(player.Id, profil);
             return null;
         }
         catch (Exception ex)
@@ -367,13 +368,13 @@ public class PlayerService : IPlayerService
         }
     }
 
-    /// <summary>Le rôle principal d'un compte pas encore enregistré : null si Riot échoue.</summary>
-    private async Task<string?> MainRoleOrNullAsync(string puuid)
+    /// <summary>Le rôle et le champion de SoloQ d'un compte pas encore enregistré : null si Riot échoue.</summary>
+    private async Task<ProfilSoloQ?> ProfilSoloQOrNullAsync(string puuid)
     {
-        try { return await _riot.GetMainRoleFromPuuidAsync(puuid); }
+        try { return await _riot.GetProfilSoloQAsync(puuid); }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Main role unavailable for PUUID {PUUID}", puuid);
+            _logger.LogWarning(ex, "SoloQ profile unavailable for PUUID {PUUID}", puuid);
             return null;
         }
     }

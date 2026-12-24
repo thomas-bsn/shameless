@@ -57,33 +57,40 @@ public sealed class RiotService : IRiotService
     }
 
     /// <summary>
-    /// Le rôle principal sur les 15 dernières parties de SoloQ. Null seulement si Riot répond qu'il n'y a pas
-    /// de partie. Toute erreur de Riot (liste ou partie) lève <see cref="RiotException"/> : pas de rôle calculé
+    /// Le rôle et le champion les plus joués sur les 15 dernières parties de SoloQ. Null seulement si Riot répond qu'il n'y a pas
+    /// de partie. Toute erreur de Riot (liste ou partie) lève <see cref="RiotException"/> : rien n'est calculé
     /// sur des données partielles. Seule une partie disparue (404) est ignorée.
     /// </summary>
-    public async Task<string?> GetMainRoleFromPuuidAsync(string puuid)
+    public async Task<ProfilSoloQ> GetProfilSoloQAsync(string puuid)
     {
         var matchIds = await GetAsync<List<string>>($"lol/match/v5/matches/by-puuid/{Uri.EscapeDataString(puuid)}/ids?queue=420&count=15");
-        if (matchIds == null || matchIds.Count == 0) return null;
+        if (matchIds == null || matchIds.Count == 0) return new ProfilSoloQ(null, null);
 
-        var roleCounts = new Dictionary<string, int>();
+        var roles = new List<string>();
+        var champions = new List<string>();
         foreach (var matchId in matchIds)
         {
             MatchResponse? match;
             try { match = await GetAsync<MatchResponse>($"lol/match/v5/matches/{matchId}"); }
             catch (RiotException ex) when (ex.Cause == CauseEchecRiot.Introuvable)
             {
-                _logger.LogWarning("Match {MatchId} not found, ignored for main role detection", matchId);
+                _logger.LogWarning("Match {MatchId} not found, ignored for the SoloQ profile", matchId);
                 continue;
             }
 
-            var role = match?.Info?.Participants?.FirstOrDefault(p => p.Puuid == puuid)?.TeamPosition;
-            if (string.IsNullOrWhiteSpace(role)) continue;
-            roleCounts[role] = roleCounts.GetValueOrDefault(role) + 1;
+            var joueur = match?.Info?.Participants?.FirstOrDefault(p => p.Puuid == puuid);
+            if (!string.IsNullOrWhiteSpace(joueur?.TeamPosition)) roles.Add(joueur.TeamPosition);
+            if (!string.IsNullOrWhiteSpace(joueur?.ChampionName)) champions.Add(joueur.ChampionName);
         }
 
-        return roleCounts.Count == 0 ? null : roleCounts.MaxBy(x => x.Value).Key;
+        // Seul écart entre l'historique de Riot et Data Dragon : la casse de Fiddlesticks.
+        var champion = LePlusFrequent(champions);
+        return new ProfilSoloQ(LePlusFrequent(roles), champion == "FiddleSticks" ? "Fiddlesticks" : champion);
     }
+
+    /// <summary>La valeur la plus fréquente ; à égalité, la plus récente (les parties arrivent de la plus récente à la plus ancienne).</summary>
+    private static string? LePlusFrequent(List<string> valeurs) =>
+        valeurs.GroupBy(v => v).MaxBy(g => g.Count())?.Key;
 
     public async Task<RiotRanksDto> GetRanksFromPuuidAsync(string puuid)
     {

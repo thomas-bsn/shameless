@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Shameless.Companion.Core;
 
-/// <summary>L'URL de l'Instance et le Code Companion saisis par le joueur, avec la Série reconnue pour ce Code.</summary>
+/// <summary>L'URL de l'API de l'Instance et le Code Companion saisi par le joueur, avec la Série reconnue pour ce Code.</summary>
 public sealed record IdentifiantsCompanion(string UrlInstance, string Code, int? SeriesId = null)
 {
     /// <summary>La Série reconnue, null si elle ne l'a pas encore été.</summary>
@@ -56,6 +56,12 @@ public sealed class ConnexionCompanion(IStockageIdentifiants stockage, HttpClien
 
     /// <summary>L'API vient de reconnaître la Série du Code.</summary>
     public event Action? SerieReconnue;
+
+    /// <summary>Efface le Code gardé pour une autre Instance : il ne vaut rien sur celle-ci.</summary>
+    public void OublierLesAutresInstances(string urlInstance)
+    {
+        if (stockage.Lire() is { } gardes && gardes.UrlInstance.TrimEnd('/') != urlInstance.TrimEnd('/')) stockage.Effacer();
+    }
 
     /// <summary>Au lancement, ou quand l'API a refusé le Code en cours de route : relit les identifiants stockés et reconnaît la Série.</summary>
     public async Task<EtatCompanion> DemarrerAsync(CancellationToken ct = default)

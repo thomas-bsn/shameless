@@ -1,4 +1,5 @@
-﻿using Shameless.Application.Entities;
+using Shameless.Application.DTOs.Riot;
+using Shameless.Application.Entities;
 
 namespace Shameless.Application.Interfaces;
 
@@ -24,7 +25,7 @@ public interface IPlayerRepository
     /// <summary>Le Joueur lié à ce compte Discord (n'importe lequel de ses comptes), ou null.</summary>
     Task<int?> GetPlayerIdByDiscordIdAsync(long discordId);
     Task UpdatePeakAsync(int playerId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
-    Task UpdateMainRoleAsync(int id, string? mainRole);
+    Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil);
     Task<Player?> GetByIdAsync(int id);
 
     /// <summary>Le joueur avec son Discord principal (User) et tous ses Comptes Discord liés (Users, du plus ancien au plus récent), ou null.</summary>

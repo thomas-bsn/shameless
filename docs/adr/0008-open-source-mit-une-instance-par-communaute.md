@@ -1,6 +1,11 @@
 # 0008 — Open source MIT, une instance par communauté
 
-Statut : acceptée — 2026-10-15
+Statut : acceptée — 2026-10-15, amendée le 2026-12-24
+
+**Amendement (2026-12-24)** : l'exécutable du Companion publié par ce dépôt ne parle qu'à l'Instance
+officielle, dont l'adresse est dans `Shameless.Companion.App.csproj` : le joueur ne saisit que son Code.
+Une autre communauté publie son propre exécutable (`dotnet publish … -p:UrlInstance=https://son-site/api`).
+Seule une version Debug laisse changer l'adresse dans la fenêtre.
 
 ## Contexte
 Le projet doit être public pour que d'autres groupes l'utilisent. La clé Riot Personal est

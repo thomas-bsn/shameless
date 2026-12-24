@@ -104,6 +104,27 @@ public class FicheJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Sans_custom_le_champion_favori_est_celui_de_la_soloq_et_une_custom_passe_devant()
+    {
+        Factory.CleRiotConfiguree = true;
+        var client = Factory.CreateAdminClient();
+        var (serie, _) = await HistoriqueConnuAsync(client);
+        var sansGame = await CreatePlayerAsync(client, "Nouveau");
+        async Task<string?> FavoriAsync(int id) => (await client.GetFromJsonAsync<JsonElement>("/players", Ct)).EnumerateArray()
+            .Single(j => j.GetProperty("id").GetInt32() == id).GetProperty("championFavori").GetString();
+        Assert.Null(await FavoriAsync(sansGame));
+
+        var riotId = (await ReadJsonAsync(await client.GetAsync($"/players/{serie.TeamA[1]}", Ct))).GetProperty("riotId").GetString()!;
+        Factory.Riot.AddAccount(riotId, "GOLD", "II", champion: "Ahri");
+        Factory.Riot.AddAccount("Nouveau#EUW", "GOLD", "II", champion: "Ahri");
+        foreach (var id in new[] { sansGame, serie.TeamA[1] })
+            await ReadJsonAsync(await client.PostAsync($"/admin/riot/joueurs/{id}", null, Ct));
+
+        Assert.Equal("Ahri", await FavoriAsync(sansGame));
+        Assert.Equal("LeeSin", await FavoriAsync(serie.TeamA[1]));
+    }
+
+    [Fact]
     public async Task Les_stats_de_la_fiche_comptent_les_games_terminees_d_une_serie_interrompue_et_omettent_les_donnees_absentes()
     {
         var client = Factory.CreateSignedInClient();

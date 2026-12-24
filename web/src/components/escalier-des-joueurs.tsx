@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { COST_TIERS, costTier, evolutionDuCost, groupByCostTier } from "@/lib/cost";
 import { matchesPlayerOrRole } from "@/lib/players";
 import { rankLabel, roleDeJeu, tierName } from "@/lib/ranks";
-import { displayRank, groupBySoloQTier } from "@/lib/soloq";
+import { compareRanks, displayRank, groupBySoloQTier } from "@/lib/soloq";
 import { costTierFond, costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +31,15 @@ const HAUTEURS = ["h-14", "h-20", "h-26", "h-32", "h-38", "h-44", "h-50", "h-56"
 /** Au-delà de quatre joueurs, une marche les range sur deux lignes. */
 const colonnesDe = (n: number) => (n > 4 ? Math.ceil(n / 2) : Math.max(1, n));
 
+/** Une ou deux lignes, du meilleur en haut à gauche au plus bas en bas à droite ; « +12 » ferme la dernière. */
+function lignesDe({ joueurs, reste }: Marche): Joueur[][] {
+  const parLigne = colonnesDe(joueurs.length + (reste > 0 ? 1 : 0));
+  return parLigne < joueurs.length ? [joueurs.slice(0, parLigne), joueurs.slice(parLigne)] : [joueurs];
+}
+
+/** À cost égal, le meilleur rang d'abord. */
+const parCostPuisRang = (a: Joueur, b: Joueur) => b.currentCost - a.currentCost || compareRanks(displayRank(b), displayRank(a));
+
 function marchesDe(relief: Relief, joueurs: Joueur[]): Marche[] {
   const parCost = new Map(groupByCostTier(joueurs).map((g) => [g.tier, g.players]));
   const marches =
@@ -41,7 +50,7 @@ function marchesDe(relief: Relief, joueurs: Joueur[]): Marche[] {
           nom: `Marche ${tier}`,
           tete: <span className="titre text-4xl text-black">{tier}</span>,
           fond: costTierFond[tier],
-          joueurs: parCost.get(tier) ?? [],
+          joueurs: [...(parCost.get(tier) ?? [])].sort(parCostPuisRang),
         }))
       : groupBySoloQTier(joueurs).map((g) => ({
           cle: g.tier,
@@ -133,51 +142,58 @@ export function EscalierDesJoueurs({
       <Vedette key={`v${joueur.id}`} joueur={joueur} victoires={victoires.get(joueur.id)} hontes={hontes.get(joueur.id) ?? 0} />
 
       <div ref={escalier} role="group" aria-label="Choisir un joueur" className="relative z-10 flex items-end gap-1 overflow-x-auto px-3 pt-4 sm:px-6">
-        {marches.map((m, i) => (
+        {marches.map((m, i) => {
+          const lignes = lignesDe(m);
+          return (
           <section key={m.cle} aria-label={m.nom} className="flex flex-auto flex-col items-center gap-1.5">
-            <div className={cn("grid auto-cols-[58px] grid-flow-col justify-center gap-1", m.joueurs.length + m.reste > 4 && "grid-rows-2")}>
-              {m.joueurs.map((j) => {
-                const choisi = j.id === joueur.id;
-                return (
-                  <Link
-                    key={j.id}
-                    to="/joueurs/$playerId"
-                    params={{ playerId: String(j.id) }}
-                    onMouseEnter={() => setVise(j.id)}
-                    onFocus={() => setVise(j.id)}
-                    // Au doigt, sans survol : le premier appui montre le joueur, le second ouvre sa fiche.
-                    onClick={(e) => {
-                      if (choisi || window.matchMedia?.("(hover: hover)").matches) return;
-                      e.preventDefault();
-                      setVise(j.id);
-                    }}
-                    className={cn(
-                      "relative h-24 overflow-hidden rounded-md transition-[translate,filter] duration-300",
-                      choisi ? "-translate-y-2.5 ring-3 ring-white" : "brightness-65",
-                      recherche && !matchesPlayerOrRole(j, recherche) && "opacity-20",
-                    )}
-                  >
-                    <PortraitJoueur playerId={j.id} prenom={j.prenom} />
-                    <span className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black to-transparent px-1 pt-5 pb-1 text-xs font-semibold">{j.prenom}</span>
-                  </Link>
-                );
-              })}
-              {m.reste > 0 && (
-                <button
-                  type="button"
-                  aria-label={`Voir les ${m.reste} autres joueurs`}
-                  onClick={() => onReste(relief === "cost" ? m.cle : undefined)}
-                  className="titre h-24 rounded-md bg-plan2 text-2xl hover:bg-white hover:text-black"
-                >
-                  +{m.reste}
-                </button>
-              )}
+            <div className="flex flex-col items-start gap-1">
+              {lignes.map((ligne, n) => (
+                <div key={n} className="flex gap-1">
+                  {ligne.map((j) => {
+                    const choisi = j.id === joueur.id;
+                    return (
+                      <Link
+                        key={j.id}
+                        to="/joueurs/$playerId"
+                        params={{ playerId: String(j.id) }}
+                        onMouseEnter={() => setVise(j.id)}
+                        onFocus={() => setVise(j.id)}
+                        // Au doigt, sans survol : le premier appui montre le joueur, le second ouvre sa fiche.
+                        onClick={(e) => {
+                          if (choisi || window.matchMedia?.("(hover: hover)").matches) return;
+                          e.preventDefault();
+                          setVise(j.id);
+                        }}
+                        className={cn(
+                          "relative h-24 w-[58px] shrink-0 overflow-hidden rounded-md transition-[translate,filter] duration-300",
+                          choisi ? "-translate-y-2.5 ring-3 ring-white" : "brightness-65",
+                          recherche && !matchesPlayerOrRole(j, recherche) && "opacity-20",
+                        )}
+                      >
+                        <PortraitJoueur playerId={j.id} prenom={j.prenom} />
+                        <span className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black to-transparent px-1 pt-5 pb-1 text-xs font-semibold">{j.prenom}</span>
+                      </Link>
+                    );
+                  })}
+                  {n === lignes.length - 1 && m.reste > 0 && (
+                    <button
+                      type="button"
+                      aria-label={`Voir les ${m.reste} autres joueurs`}
+                      onClick={() => onReste(relief === "cost" ? m.cle : undefined)}
+                      className="titre h-24 w-[58px] shrink-0 rounded-md bg-plan2 text-2xl hover:bg-white hover:text-black"
+                    >
+                      +{m.reste}
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
             <div className={cn("flex w-full items-center justify-center rounded-t-md", HAUTEURS[i], m.fond, relief === "cost" && m.cle !== costTier(joueur.currentCost) && "opacity-55")}>
               {m.tete}
             </div>
           </section>
-        ))}
+          );
+        })}
       </div>
     </>
   );

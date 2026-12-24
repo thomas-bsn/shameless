@@ -88,6 +88,19 @@ public class ConnexionTests
         Assert.Null(api.DerniereUrl);
     }
 
+    [Theory]
+    [InlineData("https://shameless.example/api/", true)]
+    [InlineData("https://autre.example/api", false)]
+    public void Seul_le_Code_garde_pour_cette_Instance_survit(string urlGardee, bool garde)
+    {
+        var stockage = new StockageEnMemoire();
+        stockage.Ecrire(new IdentifiantsCompanion(urlGardee, "CODE"));
+
+        new ConnexionCompanion(stockage, new HttpClient()).OublierLesAutresInstances("https://shameless.example/api");
+
+        Assert.Equal(garde, stockage.Lire() is not null);
+    }
+
     private sealed class StockageEnMemoire : IStockageIdentifiants
     {
         private IdentifiantsCompanion? _valeur;

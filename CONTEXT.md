@@ -238,7 +238,8 @@ la fin, chaque équipe vote pour désigner son traître.
 - **Web** : l'interface Shameless (Vite, React).
 - **API** : le backend Shameless (.NET). Source de vérité des données.
 - **Companion** : l'app PC qui lit les stats de fin de game dans le client LoL et les  
-envoie à l'API. Un seul joueur équipé par game suffit.
+envoie à l'API. Un seul joueur équipé par game suffit. L'exécutable publié ne connaît que son  
+Instance (ADR 0008) : le joueur n'y saisit que le Code Companion.
 - **Code Companion** : le secret long, propre à une Série, que le joueur saisit dans le  
 Companion pour lui associer cette Série, sans connexion. Il ne sert qu'à envoyer les  
 rapports de sa Série, tant qu'elle est en cours : il ne vaut ni Lien capitaine, ni Lien  

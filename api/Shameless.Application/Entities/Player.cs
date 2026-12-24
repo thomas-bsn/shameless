@@ -9,6 +9,8 @@ public class Player
     public string? RankTier { get; set; }
     public int? RankDivision { get; set; }
     public string? MainRole { get; set; }
+    /// <summary>Le champion (id Data Dragon) le plus joué dans ses dernières SoloQ, relu avec <see cref="MainRole"/>.</summary>
+    public string? ChampionSoloQ { get; set; }
     public DateTime CreatedAt { get; set; }
     public int? LP { get; set; }
 

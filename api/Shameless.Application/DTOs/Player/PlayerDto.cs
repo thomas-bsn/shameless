@@ -27,8 +27,8 @@ public class PlayerDto
     /// </summary>
     public decimal? CostEvolution { get; set; }
     /// <summary>
-    /// Le champion le plus joué en customs (id Data Dragon), corrections comprises ; null sans game avec
-    /// rapport. Renseigné par la liste des Joueurs.
+    /// Le champion le plus joué en customs (id Data Dragon), corrections comprises, à défaut dans ses dernières
+    /// SoloQ ; null sans l'un ni l'autre. Les customs sont renseignées par la liste des Joueurs.
     /// </summary>
     public string? ChampionFavori { get; set; }
 }

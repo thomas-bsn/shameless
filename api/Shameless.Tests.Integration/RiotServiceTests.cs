@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Shameless.Application.DTOs.Riot;
 using Shameless.Application.Riot;
 using Shameless.Infrastructure.Integrations.Riot;
 using Shameless.Infrastructure.Options;
@@ -48,8 +49,8 @@ public class RiotServiceTests
         return new RiotService(http, options, NullLogger<RiotService>.Instance);
     }
 
-    private static string Match(string role) =>
-        $$$"""{"info":{"participants":[{"puuid":"{{{Puuid}}}","teamPosition":"{{{role}}}"}]}}""";
+    private static string Match(string role, string champion = "Ahri") =>
+        $$$"""{"info":{"participants":[{"puuid":"autre","teamPosition":"TOP","championName":"Garen"},{"puuid":"{{{Puuid}}}","teamPosition":"{{{role}}}","championName":"{{{champion}}}"}]}}""";
 
     private static HttpResponseMessage PuuidIllisible() =>
         new(HttpStatusCode.BadRequest)
@@ -63,7 +64,7 @@ public class RiotServiceTests
         var service = Service(new FauxRiot(_ => PuuidIllisible()));
 
         var rangs = await Assert.ThrowsAsync<RiotException>(() => service.GetRanksFromPuuidAsync(Puuid));
-        var role = await Assert.ThrowsAsync<RiotException>(() => service.GetMainRoleFromPuuidAsync(Puuid));
+        var role = await Assert.ThrowsAsync<RiotException>(() => service.GetProfilSoloQAsync(Puuid));
         var compte = await Assert.ThrowsAsync<RiotException>(() => service.GetRiotIdFromPuuidAsync(Puuid));
 
         foreach (var erreur in new[] { rangs, role, compte })
@@ -113,7 +114,7 @@ public class RiotServiceTests
     {
         var service = Service(new FauxRiot(_ => Statut(statut)));
 
-        var erreur = await Assert.ThrowsAsync<RiotException>(() => service.GetMainRoleFromPuuidAsync(Puuid));
+        var erreur = await Assert.ThrowsAsync<RiotException>(() => service.GetProfilSoloQAsync(Puuid));
 
         Assert.Equal(cause, erreur.Cause);
     }
@@ -136,7 +137,7 @@ public class RiotServiceTests
             ? Json("""["EUW1_1","EUW1_2","EUW1_3"]""")
             : r.RequestUri.AbsolutePath.EndsWith("EUW1_3") ? Statut(HttpStatusCode.TooManyRequests) : Json(Match("TOP"))));
 
-        var erreur = await Assert.ThrowsAsync<RiotException>(() => service.GetMainRoleFromPuuidAsync(Puuid));
+        var erreur = await Assert.ThrowsAsync<RiotException>(() => service.GetProfilSoloQAsync(Puuid));
 
         Assert.Equal(CauseEchecRiot.LimiteAtteinte, erreur.Cause);
     }
@@ -146,7 +147,7 @@ public class RiotServiceTests
     {
         var service = Service(new FauxRiot(_ => Json("[]")));
 
-        Assert.Null(await service.GetMainRoleFromPuuidAsync(Puuid));
+        Assert.Equal(new ProfilSoloQ(null, null), await service.GetProfilSoloQAsync(Puuid));
     }
 
     [Fact]
@@ -156,7 +157,17 @@ public class RiotServiceTests
             ? Json("""["EUW1_1","EUW1_2","EUW1_3"]""")
             : Json(Match(r.RequestUri.AbsolutePath.EndsWith("EUW1_3") ? "TOP" : "JUNGLE"))));
 
-        Assert.Equal("JUNGLE", await service.GetMainRoleFromPuuidAsync(Puuid));
+        Assert.Equal("JUNGLE", (await service.GetProfilSoloQAsync(Puuid)).Role);
+    }
+
+    [Fact]
+    public async Task Le_champion_est_le_plus_joue_sous_son_id_data_dragon()
+    {
+        var service = Service(new FauxRiot(r => r.RequestUri!.AbsolutePath.EndsWith("/ids")
+            ? Json("""["EUW1_1","EUW1_2","EUW1_3"]""")
+            : Json(Match("JUNGLE", r.RequestUri.AbsolutePath.EndsWith("EUW1_1") ? "LeeSin" : "FiddleSticks"))));
+
+        Assert.Equal("Fiddlesticks", (await service.GetProfilSoloQAsync(Puuid)).Champion);
     }
 
     [Fact]

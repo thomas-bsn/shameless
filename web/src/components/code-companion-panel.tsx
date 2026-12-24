@@ -53,7 +53,6 @@ export function CodeCompanionPanel({ seriesId, cache = false }: { seriesId: numb
           </Button>
         </CopyField>
       )}
-      <CopyField id="instance-adresse" label="Adresse de l'Instance" value={window.location.origin} />
       {renouveler.isError && <ErrorAlert error={renouveler.error} />}
       {demande && (
         <Confirmer

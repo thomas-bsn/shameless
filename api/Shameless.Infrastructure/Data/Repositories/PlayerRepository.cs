@@ -1,4 +1,5 @@
-﻿using Shameless.Application.DTOs.Players;
+using Shameless.Application.DTOs.Riot;
+using Shameless.Application.DTOs.Players;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -88,6 +89,7 @@ public class PlayerRepository : IPlayerRepository
             RankTier = dto.RankTier,
             RankDivision = dto.RankDivision,
             MainRole = dto.MainRole,
+            ChampionSoloQ = dto.ChampionFavori,
             CreatedAt = _clock.GetUtcNow().UtcDateTime,
             LP = dto.Lp,
             FlexRankTier = dto.FlexRankTier,
@@ -160,12 +162,13 @@ public class PlayerRepository : IPlayerRepository
     public Task<int?> GetPlayerIdByDiscordIdAsync(long discordId) =>
         _db.Users.AsNoTracking().Where(u => u.DiscordId == discordId).Select(u => u.PlayerId).FirstOrDefaultAsync();
 
-    public async Task UpdateMainRoleAsync(int id, string? mainRole)
+    public async Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil)
     {
         var player = await _db.Players.FindAsync(id);
         if (player == null) return;
 
-        player.MainRole = mainRole;
+        player.MainRole = profil.Role;
+        player.ChampionSoloQ = profil.Champion;
         await _db.SaveChangesAsync();
     }
 
@@ -243,6 +246,7 @@ public class PlayerRepository : IPlayerRepository
         RankTier = p.RankTier ?? "UNRANKED",
         RankDivision = p.RankDivision,
         MainRole = p.MainRole,
+        ChampionFavori = p.ChampionSoloQ,
         Lp = p.LP,
         FlexRankTier = p.FlexRankTier,
         FlexRankDivision = p.FlexRankDivision,
