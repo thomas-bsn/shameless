@@ -26,7 +26,8 @@ délie, le suivant devient principal (ADR 0018).
 - **Profil** : la page où un Utilisateur voit et gère son Compte Discord et son Joueur  
 lié.
 - **Administrateur** : un Utilisateur qui a reçu ce rôle d'un autre Administrateur ou d'un  
-Superadministrateur (ADR 0017). Il corrige les games, fixe les costs et les peaks, gère les  
+Superadministrateur (ADR 0017). Il corrige les games, fixe les costs et les peaks,  
+modifie le prénom, le Compte Riot et les Comptes Discord liés des Joueurs, gère les  
 clips du Fond, relance l'actualisation des rangs et nomme d'autres Administrateurs.
 - **Superadministrateur** : l'Administrateur défini en ligne de commande ou par le Wizard,  
 d'ordinaire l'Opérateur. Aucun Administrateur ne peut lui retirer ses droits ; il en  

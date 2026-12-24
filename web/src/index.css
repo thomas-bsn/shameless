@@ -144,6 +144,14 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .choix-g
 .balance { rotate: 0deg; } .balance.vers-a { rotate: -4deg; } .balance.vers-b { rotate: 4deg; } .balance.tres-a { rotate: -9deg; } .balance.tres-b { rotate: 9deg; }
 .balance { transition: rotate 0.8s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 50% 50%; }
 /* Tirage des équipes : les cartes défilent éteintes, puis se posent et reprennent leurs couleurs. */
+  /* Le curseur d'une barre de cost : une lame blanche de 12 px, sur toute la hauteur. */
+  .curseur { appearance: none; background: none; cursor: grab; touch-action: pan-y; border-radius: 8px; }
+  .curseur:active { cursor: grabbing; }
+  .curseur::-webkit-slider-runnable-track { height: 100%; }
+  .curseur::-webkit-slider-thumb { appearance: none; width: 12px; height: 44px; border: 0; border-radius: 4px; background: var(--color-white); box-shadow: 0 0 0 3px var(--color-plan); }
+  .curseur::-moz-range-track { height: 100%; background: none; }
+  .curseur::-moz-range-thumb { width: 12px; height: 44px; border: 0; border-radius: 4px; background: var(--color-white); box-shadow: 0 0 0 3px var(--color-plan); }
+
 .defilement { container-type: size; mask-image: linear-gradient(transparent, #000 22% 78%, transparent); }
 .rouleau { --n: 12; will-change: transform; animation: rouleau 1.3s cubic-bezier(0.16, 0.5, 0.22, 1) both; }
 .rouleau.vers-bas { animation-direction: reverse; animation-timing-function: cubic-bezier(0.78, 0, 0.84, 0.5); }

@@ -4,7 +4,9 @@ namespace Shameless.Application.Interfaces;
 
 public enum PeakResult { Updated, PlayerNotFound, InvalidSeason }
 
-public enum LinkResult { Linked, PlayerNotFound, AlreadyLinkedToAnotherPlayer }
+public enum ModifierJoueurResult { Modifie, PlayerNotFound, CompteRiotIntrouvable, CompteRiotDejaPris }
+
+public enum LinkResult { Linked, PlayerNotFound, AlreadyLinkedToAnotherPlayer, UserNotFound }
 
 public interface IPlayerService
 {
@@ -17,6 +19,15 @@ public interface IPlayerService
     Task<LinkResult> LinkPlayerAsync(string discordUserId, int playerId, string? username, string? avatarUrl);
     /// <summary>Retire seulement l'association entre l'Utilisateur et son Joueur ; false s'il n'en avait pas.</summary>
     Task<bool> UnlinkPlayerAsync(string discordUserId);
+    /// <summary>
+    /// Un Administrateur change le prénom et le Compte Riot. Un autre compte remplace le PUUID, puis les rangs et le
+    /// rôle sont relus ; les games jouées et le cost restent au Joueur.
+    /// </summary>
+    Task<ModifierJoueurResult> ModifierAsync(int playerId, string prenom, string riotId);
+    /// <summary>Un Administrateur lie un Utilisateur déjà connu à ce Joueur ; il n'en crée jamais.</summary>
+    Task<LinkResult> LinkUserToPlayerAsync(long discordId, int playerId);
+    /// <summary>Un Administrateur délie cet Utilisateur de ce Joueur ; false s'il ne lui est pas lié.</summary>
+    Task<bool> UnlinkUserFromPlayerAsync(long discordId, int playerId);
     Task<PeakResult> UpdatePeakAsync(string discordUserId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
     Task<PeakResult> UpdatePeakForPlayerAsync(int playerId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
     Task RefreshAllMainRolesAsync();

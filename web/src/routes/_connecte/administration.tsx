@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ClapperboardIcon, GaugeIcon, KeyRoundIcon, ListVideoIcon, SirenIcon } from "lucide-react";
+import { ClapperboardIcon, KeyRoundIcon, ListVideoIcon, SirenIcon, UsersIcon } from "lucide-react";
 import { AdministrateursAdmin } from "@/components/administration/administrateurs-admin";
 import { ClipsAdmin } from "@/components/administration/clips-admin";
 import { GamesAdmin } from "@/components/administration/games-admin";
+import { JoueursAdmin } from "@/components/administration/joueurs-admin";
 import { Maintenant } from "@/components/administration/maintenant";
-import { Niveaux } from "@/components/administration/niveaux";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { Page } from "@/components/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 /** Les onglets, dans l'ordre. Le premier est celui par défaut (pas de paramètre dans l'adresse). */
 const ONGLETS = [
   { id: "maintenant", label: "Maintenant", icone: SirenIcon },
-  { id: "joueurs", label: "Niveaux", icone: GaugeIcon },
+  { id: "joueurs", label: "Joueurs", icone: UsersIcon },
   { id: "games", label: "Games", icone: ListVideoIcon },
   { id: "clips", label: "Clips", icone: ClapperboardIcon },
   { id: "administrateurs", label: "Admins", icone: KeyRoundIcon },
@@ -69,7 +69,7 @@ function PageAdministration() {
         <Maintenant />
       </TabsContent>
       <TabsContent value="joueurs">
-        <Niveaux />
+        <JoueursAdmin />
       </TabsContent>
       <TabsContent value="games">
         <GamesAdmin />

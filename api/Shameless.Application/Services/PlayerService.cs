@@ -163,6 +163,46 @@ public class PlayerService : IPlayerService
         return user is not null && await _players.UnlinkUserAsync(user.Id);
     }
 
+    public async Task<ModifierJoueurResult> ModifierAsync(int playerId, string prenom, string riotId)
+    {
+        var player = await _players.GetByIdAsync(playerId);
+        if (player is null) return ModifierJoueurResult.PlayerNotFound;
+
+        prenom = prenom.Trim();
+        riotId = riotId.Trim();
+        var autreCompte = false;
+        // Changer seulement le prénom n'a pas besoin de Riot.
+        if (riotId != player.RiotId)
+        {
+            string? puuid;
+            try { puuid = await _riot.GetPuuidFromRiotIdAsync(riotId); }
+            catch (ArgumentException) { puuid = null; }
+
+            if (string.IsNullOrWhiteSpace(puuid)) return ModifierJoueurResult.CompteRiotIntrouvable;
+            autreCompte = puuid != player.PUUID;
+            if (autreCompte && await _players.ExistsByPuuidAsync(puuid)) return ModifierJoueurResult.CompteRiotDejaPris;
+
+            player.PUUID = puuid;
+            player.RiotId = riotId;
+        }
+        player.Prenom = prenom;
+        await _players.UpdateAsync(player);
+
+        // Un échec de Riot ici garde les anciens rangs : « Actualiser » les relit.
+        if (autreCompte) await RefreshRiotAsync(playerId);
+        return ModifierJoueurResult.Modifie;
+    }
+
+    public async Task<LinkResult> LinkUserToPlayerAsync(long discordId, int playerId) =>
+        await _users.GetByDiscordIdAsync(discordId) is { } user
+            ? await LinkPlayerAsync(discordId.ToString(), playerId, user.DiscordUsername, user.AvatarUrl)
+            : LinkResult.UserNotFound;
+
+    public async Task<bool> UnlinkUserFromPlayerAsync(long discordId, int playerId) =>
+        await _users.GetByDiscordIdAsync(discordId) is { } user
+        && user.PlayerId == playerId
+        && await _players.UnlinkUserAsync(user.Id);
+
     public async Task<PeakResult> UpdatePeakAsync(string discordUserId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp)
     {
         if (!SaisonValide(peakTier, peakSeason)) return PeakResult.InvalidSeason;

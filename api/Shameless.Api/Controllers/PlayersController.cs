@@ -2,9 +2,11 @@
 using Shameless.Api.Models.Requests.Player;
 using Shameless.Api.Models.Responses.Player;
 using Shameless.Application.DTOs.Players;
+using Shameless.Application.Discord;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Joueurs;
 using Shameless.Application.Picker;
+using Shameless.Application.Riot;
 using Shameless.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -123,6 +125,72 @@ public sealed class PlayersController : ControllerBase
         return unlinked ? Ok(new PlayerLinkResponse(Success: true)) : NoLinkedPlayer();
     }
 
+    /// <summary>
+    /// Change le prénom et le Compte Riot d'un Joueur. Un autre compte est vérifié chez Riot, puis ses rangs et son
+    /// rôle principal sont relus ; les games jouées et le cost restent au Joueur.
+    /// </summary>
+    [HttpPut("{playerId:int}")]
+    [ProducesResponseType<PlayerDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway, "application/problem+json")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<IActionResult> Modifier(int playerId, [FromBody] ModifierJoueurRequest request)
+    {
+        try
+        {
+            return await _playerService.ModifierAsync(playerId, request.Prenom, request.RiotId) switch
+            {
+                ModifierJoueurResult.PlayerNotFound => JoueurIntrouvable(),
+                ModifierJoueurResult.CompteRiotIntrouvable => Problem(statusCode: StatusCodes.Status400BadRequest,
+                    detail: "Compte Riot introuvable. Vérifie le Riot ID (Pseudo#TAG)."),
+                ModifierJoueurResult.CompteRiotDejaPris => Problem(statusCode: StatusCodes.Status409Conflict,
+                    detail: "Ce compte Riot est déjà celui d'un autre joueur."),
+                _ => Ok(await _playerService.GetPlayerAsync(playerId)),
+            };
+        }
+        catch (RiotException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status502BadGateway, detail: $"Riot n'a pas pu vérifier ce compte, rien n'est modifié : {ex.Message}.");
+        }
+    }
+
+    /// <summary>Lie un Utilisateur, qui s'est déjà connecté, à ce Joueur (ADR 0018).</summary>
+    [HttpPut("{playerId:int}/discords/{discordId}")]
+    [ProducesResponseType<PlayerLinkResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<IActionResult> LierUnDiscord(int playerId, string discordId)
+    {
+        if (DiscordId.Lire(discordId) is not { } id) return DiscordInvalide();
+        return await _playerService.LinkUserToPlayerAsync(id.Valeur, playerId) switch
+        {
+            LinkResult.PlayerNotFound => JoueurIntrouvable(),
+            LinkResult.UserNotFound => Problem(statusCode: StatusCodes.Status404NotFound,
+                detail: "Cet utilisateur ne s'est jamais connecté à Shameless."),
+            LinkResult.AlreadyLinkedToAnotherPlayer => Problem(statusCode: StatusCodes.Status409Conflict,
+                detail: "Ce compte Discord est déjà lié à un autre joueur. Délie-le d'abord."),
+            _ => Ok(new PlayerLinkResponse(Success: true)),
+        };
+    }
+
+    /// <summary>Délie un Utilisateur de ce Joueur ; le Joueur, ses stats et ses autres liens restent (ADR 0018).</summary>
+    [HttpDelete("{playerId:int}/discords/{discordId}")]
+    [ProducesResponseType<PlayerLinkResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<IActionResult> DelierUnDiscord(int playerId, string discordId)
+    {
+        if (DiscordId.Lire(discordId) is not { } id) return DiscordInvalide();
+        return await _playerService.UnlinkUserFromPlayerAsync(id.Valeur, playerId)
+            ? Ok(new PlayerLinkResponse(Success: true))
+            : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ce compte Discord n'est pas lié à ce joueur.");
+    }
+
     /// <summary>Le cost du Joueur pour le mois en cours, avec le détail de son calcul (ADR 0012).</summary>
     [HttpGet("{playerId:int}/cost")]
     [ProducesResponseType<PlayerCostResponse>(StatusCodes.Status200OK)]
@@ -206,6 +274,9 @@ public sealed class PlayersController : ControllerBase
 
     private ObjectResult SaisonInvalide() =>
         Problem(statusCode: StatusCodes.Status400BadRequest, detail: "La saison du peak doit aller de S24 à la saison courante.");
+
+    private ObjectResult DiscordInvalide() =>
+        Problem(statusCode: StatusCodes.Status400BadRequest, detail: "discordId est un identifiant Discord (snowflake, en texte).");
 
     /// <summary>La réponse unique à un Joueur inconnu.</summary>
     private ObjectResult JoueurIntrouvable() =>

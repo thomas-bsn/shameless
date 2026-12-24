@@ -53,6 +53,7 @@ describe("Administration : actualisation Riot", () => {
     expect(
       screen.getByRole("button", { name: "Tout actualiser" }),
     ).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: /^Peak de Alice/ }));
     expect(
       screen.getByRole("button", { name: "Actualiser Alice" }),
     ).toBeDisabled();
@@ -79,7 +80,8 @@ describe("Administration : actualisation Riot", () => {
     });
     renderApp("/administration?onglet=joueurs");
 
-    const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
+    await userEvent.click(await screen.findByRole("button", { name: /^Peak de Alice/ }));
+    const ligne = screen.getByRole("region", { name: "Fiche de Alice" });
     await userEvent.click(
       within(ligne).getByRole("button", { name: "Actualiser Alice" }),
     );
@@ -120,6 +122,7 @@ describe("Administration : actualisation Riot", () => {
     expect(
       screen.getByRole("button", { name: "Tout actualiser" }),
     ).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: /^Peak de Alice/ }));
     expect(
       screen.getByRole("button", { name: "Actualiser Alice" }),
     ).toBeDisabled();

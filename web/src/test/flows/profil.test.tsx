@@ -326,7 +326,7 @@ describe("Profil (variante A3)", () => {
     renderApp("/compte");
 
     await userEvent.click(await screen.findByRole("button", { name: "Régler mon peak" }));
-    await userEvent.selectOptions(await screen.findByLabelText("Saison du peak"), "S24");
+    await userEvent.click(await screen.findByRole("button", { name: "S24" }));
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer le peak" }));
 
     await waitFor(() => expect(body).toMatchObject({ peakTier: "DIAMOND", peakDivision: 4, peakSeason: "S24" }));

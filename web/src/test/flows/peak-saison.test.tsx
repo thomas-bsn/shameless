@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SelecteurDePeak } from "@/components/selecteur-de-peak";
 import { mockApi } from "../api";
@@ -11,9 +11,9 @@ describe("Sélecteur de peak (rang et saison)", () => {
     mockApi({ "GET /players/peak/saisons": saisons });
     renderComponent(<SelecteurDePeak onValider={() => {}} />);
 
-    const choix = await screen.findByLabelText("Saison du peak");
-    expect(screen.getAllByRole("option", { name: /^S2\d$/ }).map((o) => o.textContent)).toEqual(["S24", "S25", "S26"]);
-    expect(choix).toHaveValue("S26");
+    const choix = within(await screen.findByRole("group", { name: "Saison du peak" })).getAllByRole("button");
+    expect(choix.map((b) => b.textContent)).toEqual(["S24", "S25", "S26"]);
+    expect(choix.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "true"]);
   });
 
   it("valide le rang avec la saison choisie", async () => {
@@ -21,9 +21,9 @@ describe("Sélecteur de peak (rang et saison)", () => {
     const onValider = vi.fn();
     renderComponent(<SelecteurDePeak onValider={onValider} />);
 
-    await userEvent.selectOptions(await screen.findByLabelText("Tier du peak"), "EMERALD");
-    await userEvent.selectOptions(screen.getByLabelText("Division du peak"), "3");
-    await userEvent.selectOptions(screen.getByLabelText("Saison du peak"), "S24");
+    await userEvent.click(await screen.findByRole("button", { name: "Emerald" }));
+    await userEvent.click(screen.getByRole("button", { name: "III" }));
+    await userEvent.click(screen.getByRole("button", { name: "S24" }));
     await userEvent.clear(screen.getByLabelText("LP du peak"));
     await userEvent.type(screen.getByLabelText("LP du peak"), "12");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer le peak" }));
@@ -38,8 +38,8 @@ describe("Sélecteur de peak (rang et saison)", () => {
     const onValider = vi.fn();
     renderComponent(<SelecteurDePeak onValider={onValider} />);
 
-    await userEvent.selectOptions(await screen.findByLabelText("Tier du peak"), "MASTER");
-    expect(screen.getByLabelText("Division du peak")).toBeDisabled();
+    await userEvent.click(await screen.findByRole("button", { name: "Master" }));
+    expect(screen.queryByRole("group", { name: "Division du peak" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer le peak" }));
 
     await waitFor(() =>
@@ -56,9 +56,9 @@ describe("Sélecteur de peak (rang et saison)", () => {
       />,
     );
 
-    expect(await screen.findByLabelText("Saison du peak")).toHaveValue("S25");
-    expect(screen.getByLabelText("Tier du peak")).toHaveValue("DIAMOND");
-    expect(screen.getByLabelText("Division du peak")).toHaveValue("2");
+    expect(await screen.findByRole("button", { name: "S25" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Diamond" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "II" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("LP du peak")).toHaveValue(40);
   });
 });

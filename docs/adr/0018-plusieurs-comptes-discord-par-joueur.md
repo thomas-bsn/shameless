@@ -1,6 +1,11 @@
 # 0018 — Plusieurs Comptes Discord pour un même Joueur, sans vérification
 
-Statut : acceptée — 2026-10-19
+Statut : acceptée — 2026-10-19, amendée le 2026-12-24
+
+**Amendement (2026-12-24)** : un Administrateur peut de nouveau lier et délier les Comptes Discord d'un Joueur,
+depuis l'onglet Joueurs de l'Administration, pour réparer un mauvais lien sans attendre l'intéressé. Il ne lie
+qu'un Utilisateur déjà connecté une fois et sans Joueur ; déplacer un lien reste délier puis lier. Le reste de
+la décision ne change pas.
 
 ## Contexte
 L'ADR 0005 laisse chaque Utilisateur lier librement son Compte Discord à un Joueur. Le lien

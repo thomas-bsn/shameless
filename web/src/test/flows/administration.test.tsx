@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
-import { json, mockApi } from "@/test/api";
+import { json, mockApi, problem } from "@/test/api";
 import { player, user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
@@ -151,7 +151,7 @@ describe("Administration", () => {
     expect(api.mock.calls.some(([req]) => (req as Request).url.endsWith("/series/5/stop"))).toBe(false);
   });
 
-  describe("onglet Niveaux", () => {
+  describe("onglet Joueurs", () => {
     it("réduit la liste au fil de la saisie, sans tenir compte de la casse", async () => {
       mockApi({
         "GET /auth/me": admin(),
@@ -165,7 +165,7 @@ describe("Administration", () => {
       await screen.findByRole("slider", { name: "Cost de Alice" });
       await userEvent.type(screen.getByRole("searchbox", { name: "Rechercher un joueur" }), "BAST");
 
-      expect(screen.getByRole("button", { name: "Régler Bastien" })).toBeInTheDocument();
+      expect(screen.getByRole("slider", { name: "Cost de Bastien" })).toBeInTheDocument();
       expect(screen.queryByText("Alice")).not.toBeInTheDocument();
     });
 
@@ -185,8 +185,8 @@ describe("Administration", () => {
       expect(screen.queryByText("Alice")).not.toBeInTheDocument();
     });
 
-    it("règle le cost avec − et +, l'enregistre et montre la source", async () => {
-      let courant = cost({ costDeDepart: 5.6, sourceDuCostDeDepart: "RangSoloQ" });
+    it("règle le cost sur la barre du joueur, l'enregistre et montre la source", async () => {
+      let courant = cost({ costDeDepart: 5.4, sourceDuCostDeDepart: "RangSoloQ" });
       const api = mockApi({
         "GET /auth/me": admin(),
         ...calme,
@@ -200,52 +200,139 @@ describe("Administration", () => {
       });
       renderApp("/administration?onglet=joueurs");
 
-      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
-      expect(await within(ligne).findByText("Cost calculé")).toBeInTheDocument();
-      expect(within(ligne).getByLabelText("Cost de départ")).toHaveTextContent("5,6");
+      expect(await screen.findByText("Calculé")).toBeInTheDocument();
+      expect(screen.getByLabelText("Cost de départ de Alice")).toHaveTextContent("S5,4");
       expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
 
-      await userEvent.click(within(ligne).getByRole("button", { name: "Augmenter le cost" }));
-      expect(within(ligne).getByLabelText("Cost de départ")).toHaveTextContent("5,7");
+      const barre = screen.getByRole("slider", { name: "Cost de Alice" });
+      expect(barre).toHaveAttribute("min", "1");
+      expect(barre).toHaveAttribute("max", "6");
+      fireEvent.change(barre, { target: { value: "5.7" } });
+      expect(screen.getByLabelText("Cost de départ de Alice")).toHaveTextContent("SS5,7");
       const modifies = screen.getByRole("region", { name: "Costs modifiés" });
-      expect(modifies).toHaveTextContent("Alice 5,6 devient 5,7");
+      expect(modifies).toHaveTextContent("Alice 5,4 devient 5,7");
       await userEvent.click(within(modifies).getByRole("button", { name: "Enregistrer" }));
 
-      expect(await within(ligne).findByText("Cost fixé par un admin")).toBeInTheDocument();
+      expect(await screen.findByText("Fixé à la main")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Costs modifiés" })).not.toBeInTheDocument();
       expect(api.mock.calls.some(([req]) => (req as Request).method === "PUT")).toBe(true);
     });
 
-    it("règle le cost au clavier depuis l'échelle, et l'annule", async () => {
+    it("remet un joueur à son cost enregistré, ou tous d'un coup", async () => {
       mockApi({
         "GET /auth/me": admin(),
         ...calme,
-        "GET /players": [player({ id: 1, prenom: "Alice" })],
+        "GET /players": [player({ id: 1, prenom: "Alice" }), player({ id: 2, prenom: "Bastien" })],
         "GET /players/1/cost": cost({ costDeDepart: 3 }),
+        "GET /players/2/cost": cost({ playerId: 2, costDeDepart: 2 }),
       });
       renderApp("/administration?onglet=joueurs");
+      expect(await screen.findAllByText("Calculé")).toHaveLength(2);
+      const barre = (nom: string) => screen.getByRole("slider", { name: `Cost de ${nom}` });
+      fireEvent.change(barre("Alice"), { target: { value: "4" } });
+      fireEvent.change(barre("Bastien"), { target: { value: "4" } });
 
-      await screen.findByText("Cost calculé");
-      const alice = screen.getByRole("slider", { name: "Cost de Alice" });
-      alice.focus();
-      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
-      expect(alice).toHaveAttribute("aria-valuenow", "3.2");
+      await userEvent.click(screen.getByRole("button", { name: "Remettre Alice à 3,0" }));
+      expect(barre("Alice")).toHaveValue("3");
+      expect(barre("Bastien")).toHaveValue("4");
 
       await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
-      expect(alice).toHaveAttribute("aria-valuenow", "3");
+      expect(barre("Bastien")).toHaveValue("2");
     });
 
-    it("borne le cost entre 1 et 6", async () => {
-      mockApi({
-        "GET /auth/me": admin(),
-        ...calme,
-        "GET /players": [player({ id: 1, prenom: "Alice" })],
-        "GET /players/1/cost": cost({ costDeDepart: 6 }),
-      });
+    it("affiche quinze joueurs par page, et garde les réglages d'une page à l'autre", async () => {
+      const joueurs = Array.from({ length: 16 }, (_, i) => player({ id: i + 1, prenom: `Joueur${i + 1}`, currentCost: 3 }));
+      mockApi({ "GET /auth/me": admin(), ...calme, "GET /players": joueurs });
       renderApp("/administration?onglet=joueurs");
 
-      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
-      await within(ligne).findByText("Cost calculé");
-      expect(within(ligne).getByRole("button", { name: "Augmenter le cost" })).toBeDisabled();
+      fireEvent.change(await screen.findByRole("slider", { name: "Cost de Joueur1" }), { target: { value: "5" } });
+      expect(screen.getAllByRole("slider")).toHaveLength(15);
+      await userEvent.click(screen.getByRole("button", { name: "Page 2" }));
+
+      expect(screen.getByRole("slider", { name: "Cost de Joueur16" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Costs modifiés" })).toHaveTextContent("Joueur1 3,0 devient 5,0");
+    });
+
+    const ouvrirLaFiche = async (routes: Parameters<typeof mockApi>[0] = {}) => {
+      const api = mockApi({
+        "GET /auth/me": admin(),
+        ...calme,
+        "GET /players": [player({ id: 1, prenom: "Alice", riotId: "Alice#EUW" })],
+        "GET /players/1/cost": cost(),
+        "GET /players/peak/saisons": { saisons: ["S26"], courante: "S26" },
+        "GET /utilisateurs": [],
+        ...routes,
+      });
+      renderApp("/administration?onglet=joueurs");
+      await userEvent.click(await screen.findByRole("button", { name: "Modifier la fiche de Alice" }));
+      return { api, fiche: screen.getByRole("region", { name: "Fiche de Alice" }) };
+    };
+    const compte = (discordUserId: string, username: string, playerId: number | null) => ({
+      discordUserId,
+      username,
+      avatarUrl: null,
+      role: "Utilisateur" as const,
+      promotedBy: null,
+      promotedAt: null,
+      playerId,
+    });
+
+    it("change le prénom et le compte Riot, et laisse la fiche ouverte", async () => {
+      let alice = player({ id: 1, prenom: "Alice", riotId: "Alice#EUW" });
+      const { fiche } = await ouvrirLaFiche({
+        "GET /players": () => json([alice]),
+        "PUT /players/1": async (request) => {
+          expect(await request.json()).toEqual({ prenom: "Alix", riotId: "Smurf#EUW" });
+          alice = player({ id: 1, prenom: "Alix", riotId: "Smurf#EUW" });
+          return json(alice);
+        },
+      });
+      expect(within(fiche).queryByRole("button", { name: "Enregistrer l'identité" })).not.toBeInTheDocument();
+
+      await userEvent.clear(within(fiche).getByLabelText("Prénom"));
+      await userEvent.type(within(fiche).getByLabelText("Prénom"), "Alix");
+      await userEvent.clear(within(fiche).getByLabelText("Compte Riot"));
+      await userEvent.type(within(fiche).getByLabelText("Compte Riot"), "Smurf#EUW");
+      await userEvent.click(within(fiche).getByRole("button", { name: "Enregistrer l'identité" }));
+
+      const apres = await screen.findByRole("region", { name: "Fiche de Alix" });
+      expect(within(apres).getByLabelText("Compte Riot")).toHaveValue("Smurf#EUW");
+      expect(within(apres).queryByRole("button", { name: "Enregistrer l'identité" })).not.toBeInTheDocument();
+    });
+
+    it("montre le refus d'un compte Riot et garde la saisie", async () => {
+      const { fiche } = await ouvrirLaFiche({ "PUT /players/1": problem(409, "Ce compte Riot est déjà celui d'un autre joueur.") });
+
+      await userEvent.clear(within(fiche).getByLabelText("Compte Riot"));
+      await userEvent.type(within(fiche).getByLabelText("Compte Riot"), "Bob#EUW");
+      await userEvent.click(within(fiche).getByRole("button", { name: "Enregistrer l'identité" }));
+
+      expect(await within(fiche).findByText("Ce compte Riot est déjà celui d'un autre joueur.")).toBeInTheDocument();
+      expect(within(fiche).getByLabelText("Compte Riot")).toHaveValue("Bob#EUW");
+    });
+
+    it("délie un compte Discord et en lie un autre, parmi ceux qui n'ont pas de joueur", async () => {
+      let comptes = [compte("11", "alice_disc", 1), compte("12", "libre", null), compte("13", "bob_disc", 2)];
+      const { fiche } = await ouvrirLaFiche({
+        "GET /utilisateurs": () => json(comptes),
+        "DELETE /players/1/discords/11": () => {
+          comptes = comptes.map((c) => (c.discordUserId === "11" ? { ...c, playerId: null } : c));
+          return json({ success: true });
+        },
+        "PUT /players/1/discords/12": () => {
+          comptes = comptes.map((c) => (c.discordUserId === "12" ? { ...c, playerId: 1 } : c));
+          return json({ success: true });
+        },
+      });
+      const lies = within(fiche).getByRole("list", { name: "Comptes Discord de Alice" });
+      expect(await within(lies).findByText("alice_disc")).toBeInTheDocument();
+      const choix = within(fiche).getByLabelText("Lier un compte Discord à Alice");
+      expect(within(choix).queryByRole("option", { name: "bob_disc" })).not.toBeInTheDocument();
+
+      await userEvent.selectOptions(choix, "libre");
+      expect(await within(lies).findByText("libre")).toBeInTheDocument();
+      await userEvent.click(within(lies).getByRole("button", { name: "Délier alice_disc" }));
+      await waitFor(() => expect(within(lies).queryByText("alice_disc")).not.toBeInTheDocument());
     });
 
     it("renseigne le peak d'un joueur qui n'en a pas", async () => {
@@ -262,11 +349,11 @@ describe("Administration", () => {
       });
       renderApp("/administration?onglet=joueurs");
 
-      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
-      await userEvent.click(within(ligne).getByRole("button", { name: "Renseigner le peak" }));
-      await userEvent.selectOptions(await within(ligne).findByLabelText("Tier du peak"), "DIAMOND");
-      await userEvent.selectOptions(within(ligne).getByLabelText("Division du peak"), "2");
-      await userEvent.selectOptions(await within(ligne).findByLabelText("Saison du peak"), "S25");
+      await userEvent.click(await screen.findByRole("button", { name: "Peak de Alice : à renseigner" }));
+      const ligne = screen.getByRole("region", { name: "Fiche de Alice" });
+      await userEvent.click(await within(ligne).findByRole("button", { name: "Diamond" }));
+      await userEvent.click(within(ligne).getByRole("button", { name: "II" }));
+      await userEvent.click(await within(ligne).findByRole("button", { name: "S25" }));
       await userEvent.clear(within(ligne).getByLabelText("LP du peak"));
       await userEvent.type(within(ligne).getByLabelText("LP du peak"), "45");
       await userEvent.click(within(ligne).getByRole("button", { name: "Enregistrer le peak" }));
@@ -280,13 +367,15 @@ describe("Administration", () => {
         ...calme,
         "GET /players": [player({ id: 1, prenom: "Alice", peakTier: "DIAMOND", peakDivision: 1, peakLp: 45, peakSeason: "S25" })],
         "GET /players/1/cost": cost(),
+        "GET /players/peak/saisons": { saisons: ["S24", "S25", "S26"], courante: "S26" },
         "DELETE /players/1/peak": new Response(null, { status: 200 }),
       });
       renderApp("/administration?onglet=joueurs");
 
-      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
-      expect(within(ligne).getByText(/Diamond I · 45 LP/)).toBeInTheDocument();
-      expect(within(ligne).getByText("S25")).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole("button", { name: "Peak de Alice : Diamond I" }));
+      const ligne = screen.getByRole("region", { name: "Fiche de Alice" });
+      expect(await within(ligne).findByRole("button", { name: "Diamond" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(ligne).getByLabelText("LP du peak")).toHaveValue(45);
       await userEvent.click(within(ligne).getByRole("button", { name: "Effacer le peak" }));
 
       await waitFor(() => expect(api.mock.calls.some(([req]) => (req as Request).method === "DELETE")).toBe(true));
