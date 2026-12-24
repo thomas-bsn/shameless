@@ -32,19 +32,20 @@ Objectif : une soirée complète sans saisie manuelle.
 - [x] Draft de champions en ligne (capitaines et spectateurs, sans connexion)
 
 ### 1b. Companion (récupération des stats)
-- [ ] Spec : Companion, l'app PC (#157) ; Windows uniquement, packaging en Backlog
+- [x] Spec : Companion, l'app PC (#157) ; Windows uniquement, packaging en Backlog
 - [x] Spike : capturer les données de fin de game du client LoL sur un vrai poste (#158)
 - [x] Contrat API et site : champion en id numérique, route des administrateurs, Import d'un Rapport (#159, ADR 0019 et 0020)
-- [ ] App .NET 10 Avalonia, icône barre des tâches, saisie et conservation du Code Companion (#160) (code fusionné, à tester sur Windows)
-- [ ] Détection du client LoL via lockfile + écoute WebSocket locale (#161) (code fusionné, à tester sur Windows)
-- [ ] Administration : Companion connecté, signal de présence du Companion (#146) (code fusionné, à tester sur Windows)
+- [x] App .NET 10 Avalonia, icône barre des tâches, saisie et conservation du Code Companion (#160)
+- [x] Détection du client LoL via lockfile + écoute WebSocket locale (#161)
+- [x] Administration : Companion connecté, signal de présence du Companion (#146)
 - [x] Publication de l'exécutable Windows en GitHub Release par la CI (#164)
 - [x] Écran de préparation : adresse, Code et téléchargement du Companion ; tutoriel à jour (#165)
 - [x] Rattachement de la custom à la série en cours (joueurs du lobby vs équipes)
-- [ ] Envoi des stats de fin de partie des 10 joueurs à l'API (un seul joueur équipé suffit), file de renvoi et procédure d'échec avec le Fichier de Rapport (#162) (code fusionné, à tester sur Windows)
+- [x] Envoi des stats de fin de partie des 10 joueurs à l'API (un seul joueur équipé suffit), file de renvoi et procédure d'échec avec le Fichier de Rapport (#162)
 - [x] Dédoublonnage côté API ; saisie manuelle gardée en secours
-- [ ] Signal de fin de partie (Rapport), sans retour sur le site ; le début est donné par la fin de la draft (ADR 0017) (code fusionné, à tester sur Windows)
-- [ ] Side détecté par le Companion ; joueur inconnu signalé à l'organisateur dans le Rapport en revue (code fusionné, à tester sur Windows)
+- [x] Signal de fin de partie (Rapport), sans retour sur le site ; le début est donné par la fin de la draft (ADR 0017)
+- [x] Side détecté par le Companion ; joueur inconnu signalé à l'organisateur dans le Rapport en revue
+- [ ] Tester le Companion sur un vrai PC Windows (#204)
 
 ### 1c. Stats et historique
 - [x] RiotMatchData / RiotParticipantData remplis
