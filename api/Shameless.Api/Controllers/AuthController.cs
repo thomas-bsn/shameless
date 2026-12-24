@@ -168,7 +168,9 @@ public sealed class AuthController : ControllerBase
             IsAdmin: role is UserRole.Administrateur or UserRole.Superadministrateur,
             Role: role,
             BannerUrl: row?.BannerUrl,
-            BannerColor: row?.BannerColor
+            BannerColor: row?.BannerColor,
+            DiscordAvatarUrl: row?.DiscordAvatarUrl,
+            BanniereChoisieUrl: row?.BanniereAffichee
         ));
     }
 

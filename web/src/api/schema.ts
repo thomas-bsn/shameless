@@ -3556,6 +3556,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profil/images/{partie}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    partie: components["schemas"]["PartieDuProfil"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChoixDImageRequest"];
+                    "text/json": components["schemas"]["ChoixDImageRequest"];
+                    "application/*+json": components["schemas"]["ChoixDImageRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profil/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/utilisateurs/{discordId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    discordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/series/{id}/liens": {
         parameters: {
             query?: never;
@@ -6875,6 +7049,8 @@ export interface components {
             role: components["schemas"]["UserRole"];
             bannerUrl: null | string;
             bannerColor: null | string;
+            discordAvatarUrl: null | string;
+            banniereChoisieUrl: null | string;
         };
         AutoroleRequest: {
             variante: components["schemas"]["AutoroleVariante"];
@@ -6951,6 +7127,17 @@ export interface components {
             name: string;
             imageUrl: string;
             voies: string[];
+        };
+        ChoixDImageRequest: {
+            source: components["schemas"]["SourceDImage"];
+            championId: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            skin: number;
+            /** Format: byte */
+            image: null | string;
         };
         ChronologieDeGameResponse: {
             series: components["schemas"]["SerieDeChronologieDto"][];
@@ -7785,6 +7972,8 @@ export interface components {
         OpenSoireeResponse: {
             soiree: null | components["schemas"]["SoireeResponse"];
         };
+        /** @enum {unknown} */
+        PartieDuProfil: "Photo" | "Banniere";
         PauseDemandeeResponse: {
             parEquipe: string;
             /** Format: date-time */
@@ -7941,6 +8130,7 @@ export interface components {
             /** Format: double */
             currentCost: number;
             avatarUrl: null | string;
+            banniereUrl: null | string;
             /** Format: double */
             costEvolution: null | number;
             championFavori: null | string;
@@ -8294,6 +8484,8 @@ export interface components {
             f: null | number;
         };
         /** @enum {unknown} */
+        SourceDImage: "Discord" | "Champion" | "Image";
+        /** @enum {unknown} */
         SourceDuCostDeDepart: "MoisPrecedent" | "RangSoloQ" | "FixeParAdmin";
         /** @enum {unknown} */
         SourceDuRole: "Partie" | "Autorole" | "RolePrincipal" | "Inconnue";
@@ -8489,6 +8681,7 @@ export interface components {
             promotedAt: null | string;
             /** Format: int32 */
             playerId: null | number;
+            imagesChoisies: boolean;
         };
         ValidatePickerRequest: {
             /** Format: int32 */

@@ -3904,6 +3904,163 @@
         }
       }
     },
+    "/profil/images/{partie}": {
+      "put": {
+        "tags": [
+          "ImagesDeProfil"
+        ],
+        "parameters": [
+          {
+            "name": "partie",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PartieDuProfil"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoixDImageRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoixDImageRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoixDImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profil/images/{id}": {
+      "get": {
+        "tags": [
+          "ImagesDeProfil"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/utilisateurs/{discordId}/images": {
+      "delete": {
+        "tags": [
+          "ImagesDeProfil"
+        ],
+        "parameters": [
+          {
+            "name": "discordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/series/{id}/liens": {
       "get": {
         "tags": [
@@ -7777,7 +7934,9 @@
           "isAdmin",
           "role",
           "bannerUrl",
-          "bannerColor"
+          "bannerColor",
+          "discordAvatarUrl",
+          "banniereChoisieUrl"
         ],
         "type": "object",
         "properties": {
@@ -7815,6 +7974,18 @@
             ]
           },
           "bannerColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "discordAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "banniereChoisieUrl": {
             "type": [
               "null",
               "string"
@@ -8112,6 +8283,38 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ChoixDImageRequest": {
+        "required": [
+          "source",
+          "championId",
+          "skin",
+          "image"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/SourceDImage"
+          },
+          "championId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "skin": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "image": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "byte"
           }
         }
       },
@@ -11672,6 +11875,12 @@
           }
         }
       },
+      "PartieDuProfil": {
+        "enum": [
+          "Photo",
+          "Banniere"
+        ]
+      },
       "PauseDemandeeResponse": {
         "required": [
           "parEquipe",
@@ -12172,6 +12381,7 @@
           "peakLp",
           "currentCost",
           "avatarUrl",
+          "banniereUrl",
           "costEvolution",
           "championFavori"
         ],
@@ -12267,6 +12477,12 @@
             "format": "double"
           },
           "avatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "banniereUrl": {
             "type": [
               "null",
               "string"
@@ -13668,6 +13884,13 @@
           }
         }
       },
+      "SourceDImage": {
+        "enum": [
+          "Discord",
+          "Champion",
+          "Image"
+        ]
+      },
       "SourceDuCostDeDepart": {
         "enum": [
           "MoisPrecedent",
@@ -14415,7 +14638,8 @@
           "role",
           "promotedBy",
           "promotedAt",
-          "playerId"
+          "playerId",
+          "imagesChoisies"
         ],
         "type": "object",
         "properties": {
@@ -14456,6 +14680,9 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "imagesChoisies": {
+            "type": "boolean"
           }
         }
       },
@@ -14577,6 +14804,9 @@
     },
     {
       "name": "HallDeLaHonte"
+    },
+    {
+      "name": "ImagesDeProfil"
     },
     {
       "name": "Liens"

@@ -9,6 +9,8 @@ export const user = (overrides: Partial<Schemas["AuthUserResponse"]> = {}): Sche
   role: "Utilisateur",
   bannerUrl: null,
   bannerColor: null,
+  discordAvatarUrl: "https://cdn.discordapp.com/embed/avatars/1.png",
+  banniereChoisieUrl: null,
   ...overrides,
 });
 
@@ -32,6 +34,7 @@ export const player = (overrides: Partial<Schemas["PlayerDto"]> = {}): Schemas["
   costEvolution: null,
   championFavori: null,
   avatarUrl: null,
+  banniereUrl: null,
   ...overrides,
 });
 

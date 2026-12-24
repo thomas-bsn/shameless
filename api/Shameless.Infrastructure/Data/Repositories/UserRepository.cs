@@ -23,7 +23,7 @@ public class UserRepository : IUserRepository
         {
             DiscordId = discordId,
             DiscordUsername = username,
-            AvatarUrl = avatarUrl
+            DiscordAvatarUrl = avatarUrl
         };
 
         _db.Users.Add(user);
@@ -35,10 +35,32 @@ public class UserRepository : IUserRepository
         (await EnregistrerAsync(discordId, createIfMissing: true, user =>
         {
             user.DiscordUsername = username;
-            user.AvatarUrl = avatarUrl;
+            user.DiscordAvatarUrl = avatarUrl;
             user.BannerUrl = bannerUrl;
             user.BannerColor = bannerColor;
         }))!;
+
+    public async Task<bool> ChoisirImageAsync(long discordId, PartieDuProfil partie, string? choix, byte[]? contenu)
+    {
+        var user = await _db.Users.OrderBy(u => u.Id).FirstOrDefaultAsync(u => u.DiscordId == discordId);
+        if (user is null) return false;
+
+        _db.ImagesDeProfil.RemoveRange(await _db.ImagesDeProfil.Where(i => i.UserId == user.Id && i.Partie == partie).ToListAsync());
+        if (contenu is not null)
+        {
+            var image = new ImageDeProfil { Id = Guid.NewGuid(), UserId = user.Id, Partie = partie, Contenu = contenu };
+            _db.ImagesDeProfil.Add(image);
+            // L'API est servie sous /api par le proxy de l'Instance.
+            choix = $"/api/profil/images/{image.Id}";
+        }
+        if (partie == PartieDuProfil.Photo) user.PhotoChoisie = choix;
+        else user.BanniereChoisie = choix;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    public Task<byte[]?> LireImageAsync(Guid id) =>
+        _db.ImagesDeProfil.Where(i => i.Id == id).Select(i => i.Contenu).FirstOrDefaultAsync();
 
     public async Task<List<UserDto>> ListAsync() =>
         (await _db.Users.AsNoTracking().OrderBy(u => u.DiscordUsername).ThenBy(u => u.Id).ToListAsync()).Select(ToDto).ToList();
@@ -104,6 +126,9 @@ public class UserRepository : IUserRepository
         DiscordId = u.DiscordId,
         DiscordUsername = u.DiscordUsername,
         AvatarUrl = u.AvatarUrl,
+        DiscordAvatarUrl = u.DiscordAvatarUrl,
+        BanniereAffichee = u.BanniereAffichee,
+        ImagesChoisies = u.PhotoChoisie != null || u.BanniereChoisie != null,
         BannerUrl = u.BannerUrl,
         BannerColor = u.BannerColor,
         Role = u.Role,

@@ -133,7 +133,11 @@ function HeroDuJoueur({ player, fiche }: { player: Schemas["PlayerDto"]; fiche?:
 
   return (
     <header className="scene relative -mt-16 flex min-h-[320px] items-end overflow-hidden">
-      <PortraitJoueur large playerId={player.id} prenom={player.prenom} champion={fiche?.champions[0]?.championId} className="object-[50%_18%]" />
+      {player.banniereUrl ? (
+        <img src={player.banniereUrl} alt="" className="absolute inset-0 size-full object-cover object-[50%_22%]" />
+      ) : (
+        <PortraitJoueur large playerId={player.id} prenom={player.prenom} champion={fiche?.champions[0]?.championId} className="object-[50%_18%]" />
+      )}
       <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/35 to-transparent" />
       <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pt-20 pb-5 sm:px-6">
         <div className="flex min-w-0 items-end gap-5">

@@ -15,6 +15,8 @@ connexion. Entité `User` (DiscordId, DiscordUsername, AvatarUrl, bannière, rô
 la première connexion.
 - **Compte Discord** : ce qu'un Utilisateur présente de lui : pseudo, photo, bannière.  
 Ils sont relus depuis Discord à chaque connexion, et à la demande depuis le Profil.
+Sur le Profil, l'Utilisateur peut remplacer la photo et la bannière par un champion (et son
+skin) ou par son image ; un Administrateur peut les retirer.
 - **Compte Riot** : le compte LoL d'un Joueur, identifié par son RiotId et son PUUID.
 - **Lier** : associer son Compte Discord à un Joueur, c'est-à-dire à son Compte Riot. Un  
 Utilisateur n'a qu'un Joueur, mais plusieurs Utilisateurs peuvent se lier au même Joueur,  

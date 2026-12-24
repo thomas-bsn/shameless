@@ -39,6 +39,7 @@ public class AppDbContext : DbContext
     public DbSet<SpectateurDeGame> SpectateursDeGame => Set<SpectateurDeGame>();
     public DbSet<Pronostic> Pronostics => Set<Pronostic>();
     public DbSet<Clip> Clips => Set<Clip>();
+    public DbSet<ImageDeProfil> ImagesDeProfil => Set<ImageDeProfil>();
 
     /// <summary>
     /// Les dates sont stockées en heure UTC sans fuseau : relues, elles repartent en
@@ -82,6 +83,16 @@ public class AppDbContext : DbContext
             entity.Property(e => e.IsPlacement).HasDefaultValue(false);
         });
 
+        modelBuilder.Entity<ImageDeProfil>(entity =>
+        {
+            entity.ToTable("images_de_profil");
+            entity.HasKey(e => e.Id).HasName("images_de_profil_pk");
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Partie).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(e => new { e.UserId, e.Partie }).IsUnique();
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("users");
@@ -89,7 +100,9 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Id).UseSerialColumn();
             entity.HasIndex(e => e.DiscordId).IsUnique();
             entity.Property(e => e.DiscordUsername).HasColumnType("character varying");
-            entity.Property(e => e.AvatarUrl).HasColumnType("character varying");
+            entity.Property(e => e.DiscordAvatarUrl).HasColumnName("avatar_url").HasColumnType("character varying");
+            entity.Property(e => e.PhotoChoisie).HasColumnType("character varying");
+            entity.Property(e => e.BanniereChoisie).HasColumnType("character varying");
             entity.Property(e => e.BannerUrl).HasColumnType("character varying");
             entity.Property(e => e.BannerColor).HasMaxLength(7);
             entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(30).HasDefaultValue(UserRole.Utilisateur);

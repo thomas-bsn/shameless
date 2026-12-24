@@ -21,6 +21,9 @@ public class PlayerDto
     public decimal CurrentCost { get; set; }
     /// <summary>Photo Discord du compte lié au Joueur ; null s'il n'est lié à aucun Utilisateur ou sans photo.</summary>
     public string? AvatarUrl { get; set; }
+
+    /// <summary>La bannière choisie par son Discord principal ; null : montrer le champion le plus joué.</summary>
+    public string? BanniereUrl { get; set; }
     /// <summary>
     /// Évolution du cost depuis le cost final du dernier mois enregistré avant le mois courant
     /// (positive : le Joueur monte) ; null sans mois précédent. Renseignée par la liste des Joueurs.

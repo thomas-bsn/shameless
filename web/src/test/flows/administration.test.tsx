@@ -311,6 +311,21 @@ describe("Administration", () => {
       expect(within(fiche).getByLabelText("Compte Riot")).toHaveValue("Bob#EUW");
     });
 
+    it("retire la photo et la bannière choisies par un compte, et le bouton disparaît", async () => {
+      let choisies = true;
+      const { fiche } = await ouvrirLaFiche({
+        "GET /utilisateurs": () => json([{ ...compte("11", "alice_disc", 1), imagesChoisies: choisies }]),
+        "DELETE /utilisateurs/11/images": () => {
+          choisies = false;
+          return new Response(null, { status: 204 });
+        },
+      });
+
+      await userEvent.click(await within(fiche).findByRole("button", { name: "Retirer la photo et la bannière de alice_disc" }));
+
+      await waitFor(() => expect(within(fiche).queryByRole("button", { name: /Retirer la photo/ })).not.toBeInTheDocument());
+    });
+
     it("délie un compte Discord et en lie un autre, parmi ceux qui n'ont pas de joueur", async () => {
       let comptes = [compte("11", "alice_disc", 1), compte("12", "libre", null), compte("13", "bob_disc", 2)];
       const { fiche } = await ouvrirLaFiche({

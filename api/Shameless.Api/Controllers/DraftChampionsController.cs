@@ -5,6 +5,7 @@ using Shameless.Api.Models.Requests.ChampionDraft;
 using Shameless.Api.Models.Responses.ChampionDraft;
 using Shameless.Application.ChampionDraft;
 using Shameless.Application.Entities;
+using Shameless.Application.Interfaces;
 using Shameless.Application.Services;
 
 namespace Shameless.Api.Controllers;
@@ -59,10 +60,10 @@ public sealed class DraftChampionsController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
-    public async Task<ActionResult<MessageDraftResponse>> EcrireMessage(string lien, [FromBody] EcrireMessageRequest request)
+    public async Task<ActionResult<MessageDraftResponse>> EcrireMessage(string lien, [FromBody] EcrireMessageRequest request, [FromServices] IUserRepository users)
     {
         AuteurChat auteur = User.DiscordIdOrNull() is { } discordId
-            ? new AuteurChat.Discord(discordId, User.Username() ?? "Discord", User.AvatarUrl())
+            ? new AuteurChat.Discord(discordId, User.Username() ?? "Discord", (await users.GetByDiscordIdAsync(discordId))?.AvatarUrl ?? User.AvatarUrl())
             : new AuteurChat.Anonyme(request.SpectateurId);
         var result = await _chat.EcrireAsync(this.AccesParLien(), request.Contenu, auteur);
         if (!result.IsOk) return this.Refusal(result);

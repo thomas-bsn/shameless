@@ -13,7 +13,7 @@ const utilisateur = (overrides: Partial<Schemas["UtilisateurResponse"]> = {}): S
   avatarUrl: null,
   role: "Utilisateur",
   promotedBy: null,
-  promotedAt: null, playerId: null,
+  promotedAt: null, playerId: null, imagesChoisies: false,
   ...overrides,
 });
 

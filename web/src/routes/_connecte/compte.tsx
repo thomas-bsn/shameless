@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRightIcon, LinkIcon, MoonIcon, RefreshCwIcon, SunIcon, UnlinkIcon } from "lucide-react";
+import { ArrowRightIcon, CameraIcon, ImageIcon, LinkIcon, MoonIcon, RefreshCwIcon, SunIcon, UnlinkIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { BanniereDiscord } from "@/components/banniere-discord";
@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApparenceDialog } from "@/components/apparence-dialog";
+import type { Partie } from "@/lib/apparence";
 import { costText, costTier } from "@/lib/cost";
 import { matchesPlayer, myPlayerQuery } from "@/lib/players";
 import { problemMessage } from "@/lib/problem";
@@ -76,18 +78,37 @@ function CompteDiscord() {
   const { user } = Route.useRouteContext();
   const role = user.role === "Superadministrateur" ? "Superadmin" : user.role === "Administrateur" ? "Admin" : null;
 
+  const [aModifier, setAModifier] = useState<Partie | null>(null);
+
   // Le rafraîchissement passe par l'API puis Discord : il demande une vraie navigation, pas un fetch.
   const rafraichir = () =>
     window.location.assign(`/api/auth/discord/refresh?returnUrl=${encodeURIComponent("/compte")}`);
 
   return (
     <div className="overflow-hidden rounded-xl bg-plan">
-      <BanniereDiscord url={user.bannerUrl} couleur={user.bannerColor} />
-      <div className="-mt-9 flex flex-wrap items-end gap-4 px-5 pb-5">
-        <Avatar className="size-24 ring-6 ring-plan">
-          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-          <AvatarFallback className="titre text-4xl">{user.username?.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
+      <div className="relative">
+        {user.banniereChoisieUrl ? (
+          <div className="scene h-44 sm:h-56">
+            <img src={user.banniereChoisieUrl} alt="Ma bannière" className="size-full object-cover object-[50%_22%]" />
+          </div>
+        ) : (
+          <BanniereDiscord url={user.bannerUrl} couleur={user.bannerColor} />
+        )}
+        <Button variant="secondary" className="absolute top-3 right-3" onClick={() => setAModifier("Banniere")}>
+          <ImageIcon />
+          Changer la bannière
+        </Button>
+      </div>
+      <div className="relative -mt-9 flex flex-wrap items-end gap-4 px-5 pb-5">
+        <button type="button" aria-label="Changer la photo" onClick={() => setAModifier("Photo")} className="group relative rounded-full">
+          <Avatar className="size-24 ring-6 ring-plan">
+            {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+            <AvatarFallback className="titre text-4xl">{user.username?.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <span className="absolute -right-1 bottom-0 flex size-9 items-center justify-center rounded-full bg-white text-black ring-4 ring-plan transition group-hover:scale-110">
+            <CameraIcon aria-hidden className="size-4.5" />
+          </span>
+        </button>
         <div className="min-w-40 flex-1">
           <h1 className="titre flex flex-wrap items-center gap-3 text-5xl">
             {user.username}
@@ -100,6 +121,7 @@ function CompteDiscord() {
           Rafraîchir depuis Discord
         </Button>
       </div>
+      {aModifier && <ApparenceDialog partieInitiale={aModifier} user={user} onFermer={() => setAModifier(null)} />}
     </div>
   );
 }

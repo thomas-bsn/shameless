@@ -61,6 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HallDeLaHonteService>();
         services.AddScoped<ClipsService>();
         services.AddScoped<RolesService>();
+        services.AddScoped<ImagesDeProfilService>();
 
         // Singletons
         services.AddSingleton<IOAuthStateStore, OAuthStateStore>();

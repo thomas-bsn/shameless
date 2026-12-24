@@ -11,6 +11,14 @@ public interface IUserRepository
     /// <summary>Première connexion : crée la ligne ; ensuite met à jour pseudo, photo et bannière.</summary>
     Task<UserDto> SignInAsync(long discordId, string? username, string? avatarUrl, string? bannerUrl, string? bannerColor);
 
+    /// <summary>
+    /// Enregistre l'image choisie pour une partie du profil, à la place de la précédente : <paramref name="contenu"/> pour
+    /// une image envoyée, sinon <paramref name="choix"/> (null : le réglage de départ). False si l'Utilisateur n'existe pas.
+    /// </summary>
+    Task<bool> ChoisirImageAsync(long discordId, PartieDuProfil partie, string? choix, byte[]? contenu);
+
+    Task<byte[]?> LireImageAsync(Guid id);
+
     Task<List<UserDto>> ListAsync();
     Task<List<UserDto>> ListByRoleAsync(UserRole role);
 

@@ -223,6 +223,43 @@ describe("Profil (variante A3)", () => {
     );
   });
 
+  it("change la photo pour un champion, et n'envoie que ce qui a changé", async () => {
+    let photo = "https://cdn.discordapp.com/embed/avatars/1.png";
+    const recus: unknown[] = [];
+    mockApi(
+      routes({
+        "GET /auth/me": () => json(user({ username: "Sam", avatarUrl: photo })),
+        "PUT /profil/images/Photo": async (r) => {
+          recus.push(await r.json());
+          photo = "https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/LeeSin_0.jpg";
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    renderApp("/compte");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Changer la photo" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Un champion" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Lee Sin" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(recus).toEqual([{ source: "Champion", championId: "LeeSin", skin: 0, image: null }]);
+  });
+
+  it("garde la fenêtre ouverte et dit pourquoi quand l'image est refusée", async () => {
+    mockApi(routes({ "PUT /profil/images/Photo": problem(400, "L'image est trop lourde : 2 Mo au maximum.") }));
+    renderApp("/compte");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Changer la photo" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Un champion" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Lee Sin" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(await screen.findByText("L'image est trop lourde : 2 Mo au maximum.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("rafraîchit depuis Discord par une navigation complète, pas par un fetch", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });

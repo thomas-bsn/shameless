@@ -257,5 +257,6 @@ public class PlayerRepository : IPlayerRepository
         PeakLp = p.PeakLp,
         CurrentCost = p.CurrentCost,
         AvatarUrl = p.User?.AvatarUrl,
+        BanniereUrl = p.User?.BanniereAffichee,
     };
 }

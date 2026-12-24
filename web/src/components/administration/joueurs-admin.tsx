@@ -1,6 +1,6 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { LinkIcon, PencilIcon, PlusIcon, SearchIcon, Undo2Icon, XIcon } from "lucide-react";
+import { ImageOffIcon, LinkIcon, PencilIcon, PlusIcon, SearchIcon, Undo2Icon, XIcon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ActualisationRiotPanel, BoutonActualiserJoueur } from "@/components/administration/actualisation-riot";
@@ -362,10 +362,11 @@ function ComptesDiscord({ joueur }: { joueur: Joueur }) {
   const lier = $api.useMutation("put", "/players/{playerId}/discords/{discordId}", options);
   const delier = $api.useMutation("delete", "/players/{playerId}/discords/{discordId}", options);
   const params = (discordId: string) => ({ params: { path: { playerId: joueur.id, discordId } } });
-  const enCours = lier.isPending || delier.isPending;
+  const retirerImages = $api.useMutation("delete", "/utilisateurs/{discordId}/images", options);
+  const enCours = lier.isPending || delier.isPending || retirerImages.isPending;
   const lies = utilisateurs.data?.filter((u) => u.playerId === joueur.id) ?? [];
   const libres = (utilisateurs.data?.filter((u) => u.playerId === null) ?? []).sort((a, b) => pseudoDe(a).localeCompare(pseudoDe(b), "fr"));
-  const erreur = utilisateurs.error ?? lier.error ?? delier.error;
+  const erreur = utilisateurs.error ?? lier.error ?? delier.error ?? retirerImages.error;
 
   return (
     <section className="flex flex-col gap-3">
@@ -379,6 +380,18 @@ function ComptesDiscord({ joueur }: { joueur: Joueur }) {
               <AvatarFallback className="text-xs">{pseudoDe(u).charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <span className="min-w-0 flex-1 truncate">{pseudoDe(u)}</span>
+            {u.imagesChoisies && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Retirer la photo et la bannière de ${pseudoDe(u)}`}
+                title="Retirer sa photo et sa bannière"
+                disabled={enCours}
+                onClick={() => retirerImages.mutate({ params: { path: { discordId: u.discordUserId } } })}
+              >
+                <ImageOffIcon />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"

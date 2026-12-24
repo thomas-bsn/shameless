@@ -576,6 +576,37 @@ namespace Shameless.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shameless.Application.Entities.ImageDeProfil", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Contenu")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("contenu");
+
+                    b.Property<string>("Partie")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("partie");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("images_de_profil_pk");
+
+                    b.HasIndex("UserId", "Partie")
+                        .IsUnique()
+                        .HasDatabaseName("ix_images_de_profil_user_id_partie");
+
+                    b.ToTable("images_de_profil", (string)null);
+                });
+
             modelBuilder.Entity("Shameless.Application.Entities.LienAcces", b =>
                 {
                     b.Property<int>("Id")
@@ -1164,10 +1195,6 @@ namespace Shameless.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseSerialColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AvatarUrl")
-                        .HasColumnType("character varying")
-                        .HasColumnName("avatar_url");
-
                     b.Property<string>("BannerColor")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)")
@@ -1177,6 +1204,14 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("character varying")
                         .HasColumnName("banner_url");
 
+                    b.Property<string>("BanniereChoisie")
+                        .HasColumnType("character varying")
+                        .HasColumnName("banniere_choisie");
+
+                    b.Property<string>("DiscordAvatarUrl")
+                        .HasColumnType("character varying")
+                        .HasColumnName("avatar_url");
+
                     b.Property<long>("DiscordId")
                         .HasColumnType("bigint")
                         .HasColumnName("discord_id");
@@ -1184,6 +1219,10 @@ namespace Shameless.Infrastructure.Migrations
                     b.Property<string>("DiscordUsername")
                         .HasColumnType("character varying")
                         .HasColumnName("discord_username");
+
+                    b.Property<string>("PhotoChoisie")
+                        .HasColumnType("character varying")
+                        .HasColumnName("photo_choisie");
 
                     b.Property<int?>("PlayerId")
                         .HasColumnType("integer")
@@ -1344,6 +1383,16 @@ namespace Shameless.Infrastructure.Migrations
                     b.Navigation("Game");
 
                     b.Navigation("Series");
+                });
+
+            modelBuilder.Entity("Shameless.Application.Entities.ImageDeProfil", b =>
+                {
+                    b.HasOne("Shameless.Application.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_images_de_profil_users_user_id");
                 });
 
             modelBuilder.Entity("Shameless.Application.Entities.LienAcces", b =>
