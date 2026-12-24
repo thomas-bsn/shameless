@@ -275,7 +275,8 @@ l'Autorole de la Série, puis le rôle principal du Joueur. Un Administrateur pe
 babiole. Quête en cours (objets 1200 à 1204) ou terminée (récompenses 1205 à 1208 et 1221).
 - **Fichier de Rapport** : le corps JSON exact d'un Rapport, gardé par le Companion tant  
 que l'envoi n'a pas abouti (`rapport-<riotMatchId>.json`). Si l'API est injoignable ou  
-refuse définitivement le Rapport, le Companion le garde et dit à son utilisateur de le  
+refuse définitivement le Rapport, ou si le Companion est passé à une autre Série depuis la game  
+(il n'envoie jamais un Rapport à une autre Série que la sienne), le Companion le garde et dit à son utilisateur de le  
 remettre à un Superadministrateur ou à un Administrateur, dont il affiche les pseudos Discord  
 (lus à la connexion, gardés en cache) ; rien ne part tout seul vers Discord (ADR 0020).
 - **Import d'un Rapport** : un Administrateur dépose un Fichier de Rapport sur une Game  

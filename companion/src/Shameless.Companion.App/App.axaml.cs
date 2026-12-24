@@ -34,6 +34,7 @@ public sealed class App : Application
             var presence = new EmetteurPresence(client, stockage, http, journal);
             surveillance.ClientDetecteChange += presence.ClientDetecte;
             var modele = new FenetreViewModel(connexion, stockage, surveillance);
+            presence.CodeRefuse += modele.ReverifierCode;
 
             _fenetre = new MainWindow { DataContext = modele };
             _fenetre.Closing += (_, e) =>
@@ -42,13 +43,14 @@ public sealed class App : Application
                 _fenetre.Hide();
             };
 
-            var envoi = BrancheEnvoi.Brancher(surveillance, stockage, http, journal, _arret.Token);
+            var envoi = BrancheEnvoi.Brancher(surveillance, connexion, modele.ReverifierCode, stockage, http, journal, _arret.Token);
             _fenetre.EncartEnvoi.DataContext = envoi;
 
             var icone = CreerIcone(bureau);
-            envoi.PropertyChanged += (_, e) =>
+            envoi.ResultatAffiche += resultat =>
             {
-                if (e.PropertyName == nameof(EnvoiViewModel.Infobulle)) icone.ToolTipText = envoi.Infobulle;
+                icone.ToolTipText = envoi.Infobulle;
+                Notification.Montrer(resultat.Message, resultat.ProcedureManuelle, MontrerFenetre);
             };
             TrayIcon.SetIcons(this, [icone]);
             _fenetre.Show();

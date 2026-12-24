@@ -33,6 +33,9 @@ public sealed class EnvoiViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Un résultat vient d'être affiché dans la fenêtre (fil d'interface).</summary>
+    public event Action<ResultatEnvoi>? ResultatAffiche;
+
     /// <summary>« Rapport EUW1_123 accepté. » : vide tant qu'aucun Rapport n'a été traité.</summary>
     public string DernierResultat { get => _dernierResultat; private set => Changer(ref _dernierResultat, value); }
 
@@ -55,9 +58,14 @@ public sealed class EnvoiViewModel : INotifyPropertyChanged
     private void Afficher(ResultatEnvoi resultat)
     {
         DernierResultat = resultat.Message;
-        _cheminFichier = resultat.CheminFichier;
-        EchecVisible = resultat.ProcedureManuelle;
+        // Le succès d'un autre Rapport ne masque pas un échec encore à régler.
+        if (resultat.ProcedureManuelle || resultat.CheminFichier == _cheminFichier || !EchecVisible)
+        {
+            _cheminFichier = resultat.CheminFichier;
+            EchecVisible = resultat.ProcedureManuelle;
+        }
         Notifier(nameof(Infobulle));
+        ResultatAffiche?.Invoke(resultat);
     }
 
     private void AfficherPseudos(PseudosAdministrateurs? pseudos)

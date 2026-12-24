@@ -10,8 +10,8 @@ namespace Shameless.Companion.Core;
 /// </summary>
 /// <remarks>
 /// Une erreur réseau ou serveur est réessayée au tour suivant, sans bruit : le journal en garde une ligne par
-/// changement, la fenêtre rien. Un refus 404 (Série terminée, Code renouvelé) suspend les signaux jusqu'à un
-/// autre Code.
+/// changement, la fenêtre rien. Un refus 404 (Série terminée, Code renouvelé) lève <see cref="CodeRefuse"/> : l'app revérifie
+/// le Code et l'efface s'il est mort, ce qui arrête les signaux.
 /// </remarks>
 public sealed class EmetteurPresence(
     IClientLol client,
@@ -25,8 +25,10 @@ public sealed class EmetteurPresence(
     private readonly TimeSpan _intervalle = intervalle ?? IntervalleParDefaut;
     private readonly SemaphoreSlim _reveil = new(0, 1);
     private volatile bool _clientDetecte;
-    private string? _codeRefuse;
     private string? _dernierEchec;
+
+    /// <summary>L'API a répondu 404 : elle ne reconnaît plus le Code.</summary>
+    public event Action? CodeRefuse;
 
     /// <summary>Le client LoL vient d'être détecté (true) ou perdu (false) ; à relier à <see cref="SurveillanceFinDeGame.ClientDetecteChange"/>.</summary>
     public void ClientDetecte(bool detecte)
@@ -56,7 +58,7 @@ public sealed class EmetteurPresence(
     {
         if (!_clientDetecte) return;
         var identifiants = stockage.Lire();
-        if (identifiants is null || identifiants.Code == _codeRefuse) return;
+        if (identifiants is null) return;
 
         try
         {
@@ -71,8 +73,8 @@ public sealed class EmetteurPresence(
             using var reponse = await http.PostAsJsonAsync(url, new { puuid }, ct);
             if (reponse.StatusCode == HttpStatusCode.NotFound)
             {
-                _codeRefuse = identifiants.Code;
-                journal.Ecrire("Présence : l'API ne reconnaît plus ce Code (Série terminée ou Code renouvelé), signaux suspendus.");
+                Echec("Présence : l'API ne reconnaît plus ce Code (Série terminée ou Code renouvelé).");
+                CodeRefuse?.Invoke();
                 return;
             }
             reponse.EnsureSuccessStatusCode();

@@ -119,20 +119,40 @@ public class PresenceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Un_refus_de_l_API_Serie_terminee_ou_Code_renouvele_arrete_les_signaux_jusqu_a_un_nouveau_Code()
+    public async Task Un_refus_de_l_API_signale_le_Code_et_son_effacement_arrete_les_signaux_jusqu_a_un_nouveau_Code()
     {
         _stockage.Ecrire(Identifiants);
         _api.Statut = HttpStatusCode.NotFound;
         var emetteur = Emetteur();
+        var refus = 0;
+        emetteur.CodeRefuse += () =>
+        {
+            Interlocked.Increment(ref refus);
+            _stockage.Effacer();
+        };
         emetteur.ClientDetecte(true);
         await AttendreAsync(() => _api.Signaux.Count >= 1);
 
         await Task.Delay(300, Ct);
         Assert.Single(_api.Signaux);
+        Assert.Equal(1, Volatile.Read(ref refus));
 
         _api.Statut = HttpStatusCode.NoContent;
         _stockage.Ecrire(Identifiants with { Code = "NOUVEAU-CODE" });
         await AttendreAsync(() => _api.Signaux.Any(s => s.Url.EndsWith("/companion/NOUVEAU-CODE/presence")));
+    }
+
+    [Fact]
+    public async Task Un_404_passager_n_arrete_pas_les_signaux_d_un_Code_encore_valable()
+    {
+        _stockage.Ecrire(Identifiants);
+        _api.Statut = HttpStatusCode.NotFound;
+        Emetteur().ClientDetecte(true);
+        await AttendreAsync(() => _api.Signaux.Count >= 1);
+
+        _api.Statut = HttpStatusCode.NoContent;
+
+        await AttendreAsync(() => _api.DernierStatutRepondu == HttpStatusCode.NoContent);
     }
 
     [Fact]

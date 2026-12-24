@@ -43,8 +43,8 @@ Objectif : une soirée complète sans saisie manuelle.
 - [x] Rattachement de la custom à la série en cours (joueurs du lobby vs équipes)
 - [ ] Envoi des stats de fin de partie des 10 joueurs à l'API (un seul joueur équipé suffit), file de renvoi et procédure d'échec avec le Fichier de Rapport (#162) (code fusionné, à tester sur Windows)
 - [x] Dédoublonnage côté API ; saisie manuelle gardée en secours
-- [ ] Signal de fin de partie (Rapport), sans retour sur le site ; le début est donné par la fin de la draft (ADR 0017)
-- [ ] Side détecté par le Companion ; joueur inconnu signalé à l'organisateur dans le Rapport en revue
+- [ ] Signal de fin de partie (Rapport), sans retour sur le site ; le début est donné par la fin de la draft (ADR 0017) (code fusionné, à tester sur Windows)
+- [ ] Side détecté par le Companion ; joueur inconnu signalé à l'organisateur dans le Rapport en revue (code fusionné, à tester sur Windows)
 
 ### 1c. Stats et historique
 - [x] RiotMatchData / RiotParticipantData remplis
@@ -97,8 +97,8 @@ par les stats ; points, classement des pronostics et titre de Doyen (voix double
   - [x] Administration : à traiter, cost et peak (#100)
   - [x] Administration : l'onglet Clips du Fond (#101)
   - [x] Capitaines, liens et draft de champions, avec le filtre de voie via Meraki (#105)
-  - [ ] Parcours de série : Écran de préparation, Page de la Série allégée, Espace organisateur
-  - [ ] Capitaines : jamais le même joueur des deux côtés ; liens envoyés en DM par le bot, « rejoint » mémorisé
+  - [x] Parcours de série : Écran de préparation, Page de la Série allégée, Espace organisateur
+  - [x] Capitaines : jamais le même joueur des deux côtés ; liens envoyés en DM par le bot, « rejoint » mémorisé
   - [x] Game créée au lancement de la draft, `game_started` au signal du Companion, Side sans choix manuel
 
 ## Statistiques détaillées (hors phases 0 à 3)
@@ -111,7 +111,7 @@ par les stats ; points, classement des pronostics et titre de Doyen (voix double
   - [x] Classement des costs : escalier et podium avec liste (#178)
   - [x] Historique : le bloc de game cliquable (#179)
   - [x] Note : script de collecte (#181), outil d'appariement et d'ajustement (#185), calage sur dpm.lol (#182)
-  - [ ] Rapport d'exemple pour la game #78 (#183)
+  - [x] Rapport d'exemple pour la game #78 (#183)
 
 ## Backlog
 - Teaser vidéo avec vraies captures

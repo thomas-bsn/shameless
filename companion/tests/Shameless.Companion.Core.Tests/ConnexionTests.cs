@@ -17,6 +17,8 @@ public class ConnexionTests
         var api = new ApiSimulee().Repond(HttpStatusCode.OK, SerieJson);
         var stockage = new StockageEnMemoire();
         var connexion = new ConnexionCompanion(stockage, api.Client());
+        var reconnues = 0;
+        connexion.SerieReconnue += () => reconnues++;
 
         var etat = await connexion.SeConnecterAsync("https://shameless.example/", "CODE-SECRET", TestContext.Current.CancellationToken);
 
@@ -25,8 +27,9 @@ public class ConnexionTests
         Assert.Equal(3, serie.Format);
         Assert.Equal(["Alice", "Bob"], serie.EquipeA);
         Assert.Equal(["Carl", "Dora"], serie.EquipeB);
-        Assert.Equal(new IdentifiantsCompanion("https://shameless.example/", "CODE-SECRET"), stockage.Lire());
+        Assert.Equal(new IdentifiantsCompanion("https://shameless.example/", "CODE-SECRET", 12), stockage.Lire());
         Assert.Equal("https://shameless.example/companion/CODE-SECRET", api.DerniereUrl);
+        Assert.Equal(1, reconnues);
     }
 
     [Fact]
