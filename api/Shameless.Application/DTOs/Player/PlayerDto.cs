@@ -26,4 +26,9 @@ public class PlayerDto
     /// (positive : le Joueur monte) ; null sans mois précédent. Renseignée par la liste des Joueurs.
     /// </summary>
     public decimal? CostEvolution { get; set; }
+    /// <summary>
+    /// Le champion le plus joué en customs (id Data Dragon), corrections comprises ; null sans game avec
+    /// rapport. Renseigné par la liste des Joueurs.
+    /// </summary>
+    public string? ChampionFavori { get; set; }
 }

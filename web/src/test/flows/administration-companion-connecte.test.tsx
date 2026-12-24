@@ -19,7 +19,7 @@ describe("Administration : Companion connecté", () => {
         { seriesId: 5, joueur: null, vuIlYASecondes: 47 },
       ],
     });
-    renderApp("/administration?onglet=serie-en-cours");
+    renderApp("/administration");
 
     const section = await screen.findByRole("region", { name: "Companion connecté" });
     const camille = (await within(section).findByText("Camille")).closest("li") as HTMLElement;
@@ -27,14 +27,14 @@ describe("Administration : Companion connecté", () => {
     expect(within(camille).getByText("vu il y a 12 s")).toBeInTheDocument();
     const inconnu = within(section).getByText("Joueur inconnu").closest("li") as HTMLElement;
     expect(within(inconnu).getByText("vu il y a 47 s")).toBeInTheDocument();
-    expect(within(section).queryByText("aucun Companion détecté")).not.toBeInTheDocument();
+    expect(within(section).queryByText("Aucun Companion détecté.")).not.toBeInTheDocument();
   });
 
   it("annonce « aucun Companion détecté » quand personne n'est connecté", async () => {
     mockApi({ ...base, "GET /companion/connectes": [] });
-    renderApp("/administration?onglet=serie-en-cours");
+    renderApp("/administration");
 
     const section = await screen.findByRole("region", { name: "Companion connecté" });
-    expect(await within(section).findByText("aucun Companion détecté")).toBeInTheDocument();
+    expect(await within(section).findByText("Aucun Companion détecté.")).toBeInTheDocument();
   });
 });

@@ -131,14 +131,14 @@ export function VotesDeLaDraft({
 /** Un avis centré qui laisse passer les clics : on peut continuer à regarder la draft. */
 function Avis({ titre, children }: { titre: string; children?: React.ReactNode }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-1/3 z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-4">
       <div
         role="status"
         data-testid="avis-de-vote"
-        className="flex max-w-md flex-col gap-1 rounded-lg border bg-background p-5 text-center shadow-lg"
+        className="surgit flex max-w-md flex-col gap-1 rounded-2xl bg-white p-5 text-center text-black shadow-2xl"
       >
-        <p className="text-lg font-semibold">{titre}</p>
-        {children && <div className="flex flex-col gap-1 text-sm text-muted-foreground">{children}</div>}
+        <p className="titre text-3xl">{titre}</p>
+        {children && <div className="flex flex-col gap-1 text-sm">{children}</div>}
       </div>
     </div>
   );

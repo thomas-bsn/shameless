@@ -147,7 +147,7 @@ describe("Fiche publique", () => {
     expect(within(resume).getByText("78").parentElement).toHaveTextContent("Note moyenne");
     expect(within(resume).getByText("MVP").parentElement).toHaveTextContent("× 4");
     expect(within(resume).getByText("ACE").parentElement).toHaveTextContent("× 2");
-    expect(within(resume).getByText("DOFD").parentElement).toHaveTextContent("× 1");
+    expect(within(resume).getByText("LA GROSSE MERDE").parentElement).toHaveTextContent("× 1");
   });
 
   it("montre le rôle principal dans l'en-tête et le rang Solo avec peak et Flex dans la colonne gauche", async () => {

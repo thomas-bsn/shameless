@@ -22,6 +22,23 @@ public class PlayerRepository : IPlayerRepository
         return players.Select(ToDto).ToList();
     }
 
+    public async Task<Dictionary<int, string>> GetChampionsFavorisAsync()
+    {
+        var parties = await _db.Set<CustomGameParticipant>().AsNoTracking()
+            .Select(p => new
+            {
+                p.PlayerId,
+                Champion = p.Corrections.Where(c => c.Champ == ChampCorrigeable.Champion).Select(c => c.Valeur).FirstOrDefault() ?? p.ChampionId
+            })
+            .Where(p => p.Champion != null)
+            .GroupBy(p => new { p.PlayerId, p.Champion })
+            .Select(g => new { g.Key.PlayerId, Champion = g.Key.Champion!, Games = g.Count() })
+            .ToListAsync();
+        return parties.GroupBy(p => p.PlayerId).ToDictionary(
+            g => g.Key,
+            g => g.OrderByDescending(p => p.Games).ThenBy(p => p.Champion, StringComparer.Ordinal).First().Champion);
+    }
+
     public async Task<PlayerDto?> GetDtoByIdAsync(int id)
     {
         var player = await _db.Players.Include(p => p.User).FirstOrDefaultAsync(p => p.Id == id);

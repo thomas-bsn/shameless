@@ -13,6 +13,8 @@ public sealed class ClipRepository : IClipRepository
 
     public void Add(Clip clip) => _db.Clips.Add(clip);
 
+    public void Remove(Clip clip) => _db.Clips.Remove(clip);
+
     public Task<Clip?> GetAsync(int id) => _db.Clips.SingleOrDefaultAsync(c => c.Id == id);
 
     public Task<Clip?> GetByAttachmentIdAsync(long discordAttachmentId) =>

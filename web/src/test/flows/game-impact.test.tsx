@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { mockApi } from "@/test/api";
@@ -117,7 +117,7 @@ function ouvrirApp(game: Schemas["GameRecapResponse"]) {
 async function ouvrirImpactDAlice() {
   await screen.findByRole("list", { name: "Équipe A · Blue side" });
   await userEvent.click(within(ligne("Alice")).getByText("7"));
-  return screen.findByRole("dialog");
+  return screen.findByRole("region", { name: "La note de Alice" });
 }
 
 const jeu = () =>
@@ -132,10 +132,9 @@ describe("Panneau Impact", () => {
 
     const panneau = await ouvrirImpactDAlice();
 
-    expect(panneau).toHaveAccessibleName("Alice");
     expect(router.state.location.pathname).toBe("/games/42");
-    expect(panneau).toHaveTextContent("Mid · Victoire · Équipe A");
     expect(within(panneau).getByRole("img", { name: "Note 74 sur 100" })).toBeInTheDocument();
+    expect(within(panneau).getByRole("link", { name: "Voir sa fiche" })).toHaveAttribute("href", "/joueurs/1");
   });
 
   it("ne mène au profil que par le pseudo, sans ouvrir l'Impact", async () => {
@@ -148,18 +147,19 @@ describe("Panneau Impact", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("s'ouvre au clavier sur la ligne, se ferme par Échap et rend le focus à la ligne", async () => {
+  it("s'ouvre et se referme au clavier depuis la note", async () => {
     ouvrirApp(jeu());
     await screen.findByRole("list", { name: "Équipe A · Blue side" });
-    const alice = ligne("Alice");
+    const note = within(ligne("Alice")).getByRole("button", { name: /Le détail de la note de Alice/ });
+    expect(note).toHaveAttribute("aria-expanded", "false");
 
-    alice.focus();
+    note.focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "La note de Alice" })).toBeInTheDocument();
+    expect(note).toHaveAttribute("aria-expanded", "true");
 
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(alice).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("region", { name: "La note de Alice" })).not.toBeInTheDocument();
   });
 
   it("Entrée sur le pseudo suit le lien au lieu d'ouvrir l'Impact", async () => {

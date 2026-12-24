@@ -128,6 +128,24 @@ public class ClipsDuFondTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Un_administrateur_supprime_un_clip_et_sa_video()
+    {
+        var admin = Factory.CreateAdminClient();
+        var joueur = Factory.CreateSignedInClient(discordId: "2601");
+        Factory.Clock.SetUtcNow(Soir);
+        var clip = await DeposerAsync("1300000000000000601");
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/clips/{clip}/fichier", Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Factory.CreateClient().DeleteAsync($"/clips/{clip}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await joueur.DeleteAsync($"/clips/{clip}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/clips/{clip}", Ct)).StatusCode);
+
+        Assert.Empty((await ReadJsonAsync(await admin.GetAsync("/clips", Ct))).GetProperty("items").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/clips/{clip}/fichier", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/clips/{clip}", Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Un_clip_masque_sort_du_fond_mais_reste_dans_la_liste_puis_revient_une_fois_reaffiche()
     {
         var admin = Factory.CreateAdminClient();

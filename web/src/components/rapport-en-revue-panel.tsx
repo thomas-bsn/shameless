@@ -1,16 +1,14 @@
 import { Check, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { Confirmer } from "@/components/confirmer";
 import { ErrorAlert } from "@/components/query-state";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { sideLabel } from "@/lib/series";
 import { sideTextClass } from "@/lib/tier-styles";
 
 type Revue = Schemas["RapportEnRevueResponse"];
-
 
 /**
  * Le rapport du Companion en revue pour la game en attente : ses joueurs détectés ne sont pas la
@@ -26,6 +24,7 @@ export function RapportEnRevuePanel({
   numero: number;
   onDecided: () => unknown;
 }) {
+  const [demande, setDemande] = useState(false);
   const champions = useChampions();
   const nomDuChampion = (id: string) => champions.data?.find((c) => c.id === id)?.name ?? id;
   const params = { params: { path: { id: revue.id } } };
@@ -34,19 +33,15 @@ export function RapportEnRevuePanel({
   const enCours = accepter.isPending || rejeter.isPending;
 
   return (
-    <section aria-labelledby="rapport-en-revue">
-      <Card className="border-amber-500/60">
-        <CardHeader>
-          <CardTitle id="rapport-en-revue">Rapport de la game {numero} en revue</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Alert>
-            <AlertTitle>Les joueurs détectés ne correspondent pas à la composition de la game</AlertTitle>
-            <AlertDescription>
-              Tant que tu n'as pas décidé, la game reste en attente : ni game suivante, ni Draft de champions, ni
-              saisie manuelle.
-            </AlertDescription>
-          </Alert>
+    <section aria-labelledby="rapport-en-revue" className="flex flex-col gap-4 rounded-xl bg-plan p-5 ring-2 ring-or">
+          <div>
+            <h2 id="rapport-en-revue" className="titre text-4xl">
+              Rapport de la game {numero} en revue
+            </h2>
+            <p className="mt-2 text-zinc-300">
+              Les joueurs détectés ne correspondent pas à la composition de la game. Elle reste en attente tant que tu n'as pas décidé.
+            </p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             {revue.absents.length > 0 && (
@@ -93,10 +88,7 @@ export function RapportEnRevuePanel({
             <Button
               variant="outline"
               disabled={enCours}
-              onClick={() => {
-                if (window.confirm("Rejeter ce rapport ? La game attendra un autre rapport ou une saisie manuelle."))
-                  rejeter.mutate(params);
-              }}
+              onClick={() => setDemande(true)}
             >
               <X />
               Rejeter le rapport
@@ -104,8 +96,18 @@ export function RapportEnRevuePanel({
           </div>
           {accepter.isError && <ErrorAlert error={accepter.error} />}
           {rejeter.isError && <ErrorAlert error={rejeter.error} />}
-        </CardContent>
-      </Card>
+          {demande && (
+            <Confirmer
+              titre="Rejeter ce rapport ?"
+              texte="La game attendra un autre rapport ou une saisie manuelle."
+              bouton="Rejeter"
+              onNon={() => setDemande(false)}
+              onOui={() => {
+                setDemande(false);
+                rejeter.mutate(params);
+              }}
+            />
+          )}
     </section>
   );
 }
@@ -113,7 +115,7 @@ export function RapportEnRevuePanel({
 function Ecart({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-muted-foreground">{titre}</h3>
+      <h3 className="font-semibold">{titre}</h3>
       <ul aria-label={titre} className="flex flex-col gap-1 text-sm">
         {children}
       </ul>

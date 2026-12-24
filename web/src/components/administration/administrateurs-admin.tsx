@@ -1,136 +1,109 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ShieldCheckIcon, ShieldOffIcon } from "lucide-react";
-import { useState } from "react";
+import { SearchIcon, ShieldCheckIcon, ShieldOffIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { dateLabel } from "@/lib/dates";
 
 type Utilisateur = Schemas["UtilisateurResponse"];
 
 const pseudoDe = (u: Utilisateur) => u.username ?? `Compte ${u.discordUserId}`;
 
-const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
-
-function BadgeDuRole({ role }: { role: Utilisateur["role"] }) {
-  if (role === "Superadministrateur") return <Badge>Superadmin</Badge>;
-  if (role === "Administrateur") return <Badge variant="secondary">Admin</Badge>;
-  return null;
-}
-
-function Promotion({ utilisateur }: { utilisateur: Utilisateur }) {
-  if (utilisateur.role !== "Administrateur" || !utilisateur.promotedBy || !utilisateur.promotedAt) return null;
-  return (
-    <span className="text-xs text-muted-foreground">
-      promu par {utilisateur.promotedBy} le {dateLabel(utilisateur.promotedAt)}
-    </span>
-  );
-}
-
-function Actions({ utilisateur, estMoi }: { utilisateur: Utilisateur; estMoi: boolean }) {
+/** L'onglet Admins : ceux qui ont le rôle, et les Utilisateurs à qui le donner (ADR 0017). */
+export function AdministrateursAdmin({ moiDiscordId }: { moiDiscordId: string | null | undefined }) {
   const queryClient = useQueryClient();
+  const utilisateurs = $api.useQuery("get", "/utilisateurs");
+  const [recherche, setRecherche] = useState("");
   const options = { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["get", "/utilisateurs"] }) };
   const promouvoir = $api.useMutation("put", "/utilisateurs/{discordId}/administrateur", options);
   const retirer = $api.useMutation("delete", "/utilisateurs/{discordId}/administrateur", options);
-  const params = { path: { discordId: utilisateur.discordUserId } };
-  const pseudo = pseudoDe(utilisateur);
-
-  if (utilisateur.role === "Superadministrateur") {
-    return <span className="text-xs text-muted-foreground">Superadministrateur : défini en ligne de commande, pas depuis le site.</span>;
-  }
-  if (estMoi) {
-    return <span className="text-xs text-muted-foreground">Un Administrateur ne peut pas se retirer son propre rôle.</span>;
-  }
-  const erreur = promouvoir.error ?? retirer.error;
-  return (
-    <div className="flex flex-col items-start gap-2">
-      {utilisateur.role === "Administrateur" ? (
-        <Button variant="outline" size="sm" aria-label={`Retirer le rôle de ${pseudo}`} disabled={retirer.isPending} onClick={() => retirer.mutate({ params })}>
-          <ShieldOffIcon />
-          Retirer le rôle
-        </Button>
-      ) : (
-        <Button size="sm" aria-label={`Promouvoir ${pseudo}`} disabled={promouvoir.isPending} onClick={() => promouvoir.mutate({ params })}>
-          <ShieldCheckIcon />
-          Promouvoir
-        </Button>
-      )}
-      {erreur && <ErrorAlert error={erreur} />}
-    </div>
-  );
-}
-
-/** L'onglet Administrateurs : les rôles des Utilisateurs (ADR 0017). */
-export function AdministrateursAdmin({ moiDiscordId }: { moiDiscordId: string | null | undefined }) {
-  const utilisateurs = $api.useQuery("get", "/utilisateurs");
-  const [recherche, setRecherche] = useState("");
 
   if (utilisateurs.isPending) return <LoadingRows />;
   if (utilisateurs.isError) return <ErrorAlert error={utilisateurs.error} />;
 
+  const enCours = promouvoir.isPending || retirer.isPending;
+  const params = (u: Utilisateur) => ({ params: { path: { discordId: u.discordUserId } } });
   const terme = recherche.trim().toLowerCase();
-  const visibles = utilisateurs.data.filter((u) => pseudoDe(u).toLowerCase().includes(terme));
+  const admins = utilisateurs.data
+    .filter((u) => u.role !== "Utilisateur")
+    .sort((a, b) => Number(b.role === "Superadministrateur") - Number(a.role === "Superadministrateur"));
+  const autres = utilisateurs.data.filter((u) => u.role === "Utilisateur" && pseudoDe(u).toLowerCase().includes(terme));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Administrateurs</CardTitle>
-        <CardDescription>
-          Un Administrateur promeut un Utilisateur ou retire ce rôle à un autre Administrateur. Seuls les Utilisateurs déjà connectés
-          apparaissent.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <Input
-          type="search"
-          aria-label="Rechercher un utilisateur"
-          placeholder="Rechercher par pseudo"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          className="max-w-sm"
-        />
-        {visibles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Aucun utilisateur.</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Utilisateur</TableHead>
-                <TableHead>Rôle</TableHead>
-                <TableHead>Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visibles.map((u) => (
-                <TableRow key={u.discordUserId}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="size-8">
-                        {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
-                        <AvatarFallback>{pseudoDe(u).slice(0, 2).toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium">{pseudoDe(u)}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col items-start gap-1">
-                      <BadgeDuRole role={u.role} />
-                      <Promotion utilisateur={u} />
-                    </div>
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <Actions utilisateur={u} estMoi={u.discordUserId === moiDiscordId} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <div className="grid gap-10 lg:grid-cols-2">
+      <section aria-labelledby="admins" className="flex flex-col gap-3">
+        <h2 id="admins" className="titre text-4xl">
+          Ils ont les clés
+        </h2>
+        <ul className="flex flex-col gap-2">
+          {admins.map((u) => (
+            <Ligne key={u.discordUserId} utilisateur={u} sous={sousTitre(u, u.discordUserId === moiDiscordId)}>
+              {u.role === "Administrateur" && u.discordUserId !== moiDiscordId && (
+                <Button variant="ghost" aria-label={`Retirer le rôle de ${pseudoDe(u)}`} disabled={enCours} onClick={() => retirer.mutate(params(u))}>
+                  <ShieldOffIcon />
+                  Retirer
+                </Button>
+              )}
+            </Ligne>
+          ))}
+        </ul>
+        {retirer.isError && <ErrorAlert error={retirer.error} />}
+      </section>
+
+      <section aria-labelledby="nommer" className="flex flex-col gap-3">
+        <h2 id="nommer" className="titre text-4xl">
+          Nommer quelqu'un
+        </h2>
+        <label className="relative">
+          <SearchIcon aria-hidden className="absolute top-3 left-3.5 size-5 text-doux" />
+          <Input
+            type="search"
+            aria-label="Rechercher un utilisateur"
+            placeholder="Pseudo Discord"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            className="pl-11"
+          />
+        </label>
+        {promouvoir.isError && <ErrorAlert error={promouvoir.error} />}
+        {autres.length === 0 && <p className="text-doux">Aucun utilisateur.</p>}
+        <ul className="flex flex-col gap-2">
+          {autres.map((u) => (
+            <Ligne key={u.discordUserId} utilisateur={u}>
+              <Button variant="outline" aria-label={`Promouvoir ${pseudoDe(u)}`} disabled={enCours} onClick={() => promouvoir.mutate(params(u))}>
+                <ShieldCheckIcon />
+                Nommer admin
+              </Button>
+            </Ligne>
+          ))}
+        </ul>
+        <p className="text-sm text-doux">Seuls ceux qui se sont déjà connectés au site apparaissent ici.</p>
+      </section>
+    </div>
+  );
+}
+
+const sousTitre = (u: Utilisateur, estMoi: boolean) => {
+  if (u.role === "Superadministrateur") return "Superadmin, défini en ligne de commande";
+  const promotion = u.promotedBy && u.promotedAt ? `Admin, promu par ${u.promotedBy} le ${dateLabel(u.promotedAt)}` : "Admin";
+  return estMoi ? `${promotion}. Tu ne peux pas te retirer ton propre rôle.` : promotion;
+};
+
+function Ligne({ utilisateur: u, sous, children }: { utilisateur: Utilisateur; sous?: string; children?: ReactNode }) {
+  return (
+    <li className="flex items-center gap-4 rounded-xl bg-plan p-3">
+      <Avatar className="size-12">
+        {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
+        <AvatarFallback>{pseudoDe(u).slice(0, 2).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{pseudoDe(u)}</span>
+        {sous && <span className="text-sm text-doux">{sous}</span>}
+      </span>
+      {children}
+    </li>
   );
 }

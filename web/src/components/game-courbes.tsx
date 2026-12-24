@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import type { Schemas } from "@/api/client";
 import type { Participant, Side } from "@/components/game-equipe-table";
 import { sidesOf } from "@/components/game-scoreboard";
@@ -27,21 +27,15 @@ import { cn } from "@/lib/utils";
 
 type Recap = Schemas["GameRecapResponse"];
 
-const TRAIT: Record<Side, string> = { blue: "stroke-sky-400", red: "stroke-red-400" };
-const AIRE: Record<Side, string> = { blue: "fill-sky-400/15", red: "fill-red-400/15" };
-const POINT: Record<Side, string> = { blue: "fill-sky-400", red: "fill-red-400" };
-const TEXTE: Record<Side, string> = { blue: "text-sky-400", red: "text-red-400" };
-
-const FOND_NATURE: Record<Nature, string> = {
-  reelle: "bg-emerald-300",
-  estimee: "bg-amber-400",
-  indisponible: "bg-red-400",
-};
+const TRAIT: Record<Side, string> = { blue: "stroke-bleu", red: "stroke-rouge" };
+const AIRE: Record<Side, string> = { blue: "fill-bleu/25", red: "fill-rouge/25" };
+const POINT: Record<Side, string> = { blue: "fill-bleu", red: "fill-rouge" };
+const TEXTE: Record<Side, string> = { blue: "text-bleu", red: "text-rouge" };
 
 /** La nature d'une série : réel, estimé ou indisponible. */
 function PastilleDeNature({ nature }: { nature: Nature }) {
   return (
-    <span className={cn("rounded-full px-1.5 py-px text-[10px] leading-4 font-bold text-zinc-950", FOND_NATURE[nature])}>
+    <span className={"text-xs font-normal opacity-70"}>
       {NATURE_LABEL[nature]}
     </span>
   );
@@ -61,7 +55,7 @@ interface Cadre {
   bas: number;
 }
 
-const GRAND: Cadre = { largeur: 800, hauteur: 300, gauche: 52, droite: 12, haut: 40, bas: 30 };
+const GRAND: Cadre = { largeur: 800, hauteur: 340, gauche: 52, droite: 12, haut: 40, bas: 30 };
 const PETIT: Cadre = { largeur: 220, hauteur: 84, gauche: 2, droite: 8, haut: 10, bas: 16 };
 
 /** Le repère d'un graphe : du temps (en secondes) vers x, de la valeur vers y. */
@@ -97,11 +91,11 @@ function Grille({
             x2={cadre.largeur - cadre.droite}
             y1={y(v)}
             y2={y(v)}
-            className={v === zero ? "stroke-muted-foreground/50" : "stroke-foreground/10"}
+            className={v === zero ? "stroke-doux" : "stroke-trait"}
             strokeDasharray={v === zero ? "4 4" : undefined}
           />
           {etiquettes && (
-            <text x={cadre.gauche - 6} y={y(v) + 4} textAnchor="end" className="fill-muted-foreground text-[11px]">
+            <text x={cadre.gauche - 6} y={y(v) + 4} textAnchor="end" className="fill-doux text-[13px]">
               {etiquettes(v)}
             </text>
           )}
@@ -120,6 +114,7 @@ function Courbe({
   aire,
   epaisseur,
   rayon,
+  sansPoint = false,
 }: {
   trace: Trace;
   x: (t: number) => number;
@@ -128,6 +123,7 @@ function Courbe({
   aire: boolean;
   epaisseur: number;
   rayon: number;
+  sansPoint?: boolean;
 }) {
   const xy = trace.points.map((p): [number, number] => [x(p.t), y(p.v)]);
   const dernier = xy[xy.length - 1];
@@ -149,9 +145,21 @@ function Courbe({
           className={TRAIT[trace.cote]}
         />
       )}
-      <circle cx={dernier[0]} cy={dernier[1]} r={rayon} className={cn("stroke-none", POINT[trace.cote])} />
+      {!sansPoint && <circle cx={dernier[0]} cy={dernier[1]} r={rayon} className={cn("stroke-none", POINT[trace.cote])} />}
     </g>
   );
+}
+
+/** La largeur réelle d'une boîte : le graphe se redessine à sa taille, ses textes restent lisibles sur téléphone. */
+function useLargeur() {
+  const [largeur, setLargeur] = useState(GRAND.largeur);
+  const mesurer = useCallback((boite: HTMLDivElement | null) => {
+    if (!boite || typeof ResizeObserver === "undefined") return;
+    const observateur = new ResizeObserver(([entree]) => entree && setLargeur(Math.max(280, entree.contentRect.width)));
+    observateur.observe(boite);
+    return () => observateur.disconnect();
+  }, []);
+  return [largeur, mesurer] as const;
 }
 
 const OBJECTIFS: Record<string, { nom: string; objectif: Objectif }> = {
@@ -167,12 +175,12 @@ const COTE_EQUIPE: Record<Side, string> = { blue: "bleue", red: "rouge" };
 
 /** L'infobulle d'un marqueur, dessinée au-dessus du reste du graphe et gardée dans ses bords. */
 function Infobulle({ id, texte, cx, cy, largeurGraphe }: { id: string; texte: string; cx: number; cy: number; largeurGraphe: number }) {
-  const largeur = texte.length * 6.2 + 16;
+  const largeur = texte.length * 7.2 + 16;
   const gauche = Math.min(Math.max(cx - largeur / 2, 2), largeurGraphe - largeur - 2);
   return (
     <g id={id} role="tooltip" className="pointer-events-none">
-      <rect x={gauche} y={cy + 14} width={largeur} height={22} rx={4} className="fill-popover stroke-border" />
-      <text x={gauche + largeur / 2} y={cy + 29} textAnchor="middle" className="fill-popover-foreground text-[11px]">
+      <rect x={gauche} y={cy + 14} width={largeur} height={22} rx={4} className="fill-plan2 stroke-trait" />
+      <text x={gauche + largeur / 2} y={cy + 29} textAnchor="middle" className="fill-white text-[13px]">
         {texte}
       </text>
     </g>
@@ -216,8 +224,8 @@ function Marqueurs({
           onBlur={() => activer((a) => (a === cle ? null : a))}
           className="outline-none [&:focus-visible>circle]:stroke-[3]"
         >
-          <line x1={x(t)} x2={x(t)} y1={cadre.haut - 12} y2={cadre.hauteur - cadre.bas} className="stroke-foreground/25" />
-          <circle cx={x(t)} cy={cadre.haut - 20} r={10} className={cn("fill-muted", TRAIT[cote])} />
+          <line x1={x(t)} x2={x(t)} y1={cadre.haut - 12} y2={cadre.hauteur - cadre.bas} className="stroke-trait" />
+          <circle cx={x(t)} cy={cadre.haut - 20} r={10} className={cn("fill-plan2", TRAIT[cote])} />
           <g aria-hidden>
             <IconeObjectifSvg objectif={objectif} equipe={cote === "blue" ? 100 : 200} cx={x(t)} cy={cadre.haut - 20} taille={20} />
           </g>
@@ -250,7 +258,7 @@ function RepresDeTemps({
 }) {
   const minutes = (t: number) => String(Math.round(t / 60));
   return (
-    <g className={cn("fill-muted-foreground", taille)}>
+    <g className={cn("fill-doux", taille)}>
       <text x={x(0)} y={cadre.hauteur - 4}>
         0
       </text>
@@ -266,7 +274,7 @@ function RepresDeTemps({
 
 function SansDonnees() {
   return (
-    <p className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
+    <p className="rounded-md border border-dashed py-10 text-center text-sm text-doux">
       Pas assez de données pour tracer cette courbe.
     </p>
   );
@@ -294,10 +302,10 @@ function PetitGraphe({ game, chronologie, id, tMax }: { game: Recap; chronologie
     <Card role="group" aria-label={titre} className={cn("gap-2 py-4", indisponible && "opacity-50")}>
       <CardContent className="flex flex-col gap-2 px-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">{titre}</h3>
+          <h3 className="titre text-2xl">{titre}</h3>
           <PastilleDeNature nature={nature} />
         </div>
-        <div className="flex flex-wrap gap-x-4 font-mono text-xl leading-tight font-bold tabular-nums">
+        <div className="flex flex-wrap gap-x-4 titre text-3xl">
           {traces.map((t) => (
             <span key={t.cote} className={TEXTE[t.cote]}>
               {t.points.length > 0 ? nombreLabel(t.points[t.points.length - 1].v, m.moyenne ? 1 : 0) : "–"}
@@ -305,7 +313,7 @@ function PetitGraphe({ game, chronologie, id, tMax }: { game: Recap; chronologie
           ))}
         </div>
         {indisponible || traces.every((t) => t.points.length === 0) ? (
-          <p className="py-4 text-xs text-muted-foreground">Pas de courbe</p>
+          <p className="py-4 text-xs text-doux">Pas de courbe</p>
         ) : (
           <svg viewBox={`0 0 ${PETIT.largeur} ${PETIT.hauteur}`} className="block w-full" role="img" aria-label={`${titre} au fil de la game`}>
             <Grille cadre={PETIT} y={y} valeurs={[0, max / 2]} />
@@ -328,6 +336,10 @@ const metriqueParDefaut = (chronologie: Chronologie): Metrique =>
 function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Chronologie; tMax: number }) {
   const [choix, choisir] = useState<Metrique["id"] | null>(null);
   const [joueurId, choisirJoueur] = useState<number | null>(null);
+  const [vise, viser] = useState<number | null>(null);
+  const [largeur, mesurer] = useLargeur();
+  const idDecoupe = useId();
+  const cadre = { ...GRAND, largeur };
   const m = choix ? metrique(choix) : metriqueParDefaut(chronologie);
   const cotes = sidesOf(game);
   const joueurs = cotes.flatMap((c) => c.players.map((p) => ({ p, side: c.side })));
@@ -335,7 +347,6 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
 
   const [bleu, rouge] = cotes.map((c) => courbeDeGroupe(chronologie, idsDe(c.players), m));
   const points = joueur ? courbeDeGroupe(chronologie, [joueur.p.playerId], m) : ecart(bleu, rouge);
-  const cote: Side = joueur?.side ?? "blue";
   const titre = joueur ? m.deJoueur(joueur.p.prenom) : m.avantage;
 
   const finale = points[points.length - 1];
@@ -347,14 +358,41 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
 
   const extremum = Math.max(1, ...points.map((p) => Math.abs(p.v)));
   const bas = joueur ? 0 : -extremum;
-  const { x, y } = repere(GRAND, tMax, bas, extremum);
+  const { x, y } = repere(cadre, tMax, bas, extremum);
   const ligneZero = joueur ? undefined : 0;
+
+  // Au survol, au doigt ou aux flèches, on lit la valeur du moment ; sinon celle de la fin.
+  const lu = points[Math.min(vise ?? points.length - 1, points.length - 1)];
+  const devant: Side | null = joueur ? joueur.side : !lu || lu.v === 0 ? null : lu.v > 0 ? "blue" : "red";
+  const quand = !lu ? "" : vise === null ? "à la fin" : `à ${horloge(lu.t)}`;
+  const viserA = (e: React.PointerEvent<HTMLDivElement>) => {
+    const { left } = e.currentTarget.getBoundingClientRect();
+    const t = ((e.clientX - left - cadre.gauche) / (cadre.largeur - cadre.gauche - cadre.droite)) * tMax;
+    viser(points.reduce((proche, p, i) => (Math.abs(p.t - t) < Math.abs(points[proche]!.t - t) ? i : proche), 0));
+  };
+  const fleches = (e: React.KeyboardEvent) => {
+    const pas = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!pas) return;
+    e.preventDefault();
+    viser((i) => Math.max(0, Math.min(points.length - 1, (i ?? points.length - 1) + pas)));
+  };
 
   return (
     <Card className="gap-3 py-5">
       <CardContent className="flex flex-col gap-4 px-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">{titre}</h2>
+        <div>
+          <h2 className="titre text-3xl">{titre}</h2>
+          {lu && (
+            <div aria-live="polite">
+              <p className={cn("titre mt-2 text-6xl", devant && TEXTE[devant])}>{joueur ? nombreLabel(lu.v, decimales) : signeLabel(Math.abs(lu.v), decimales)}</p>
+              <p className="text-zinc-300">
+                {!joueur && (devant ? `pour l'équipe ${COTE_EQUIPE[devant]}, ` : "Égalité, ")}
+                {quand}
+              </p>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
           {METRIQUES.map((mt) => {
             const nature = natureDe(chronologie, mt.serie);
             const indisponible = nature === "indisponible";
@@ -367,9 +405,8 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
                 aria-label={`${mt.nom}, ${NATURE_LABEL[nature]}`}
                 onClick={() => choisir(mt.id)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                  mt.id === m.id ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:text-foreground",
-                  indisponible && "cursor-not-allowed opacity-40 hover:text-muted-foreground",
+                  "seg flex items-center gap-1.5",
+                  indisponible && "cursor-not-allowed opacity-40",
                 )}
               >
                 {mt.nom}
@@ -382,24 +419,55 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
         {points.length === 0 ? (
           <SansDonnees />
         ) : (
-          <svg viewBox={`0 0 ${GRAND.largeur} ${GRAND.hauteur}`} className="block w-full">
+          <div
+            ref={mesurer}
+            tabIndex={0}
+            role="group"
+            aria-label="Graphique : flèches gauche et droite pour lire minute par minute"
+            className="touch-pan-y rounded-lg select-none"
+            onPointerMove={viserA}
+            onPointerDown={viserA}
+            onPointerLeave={() => viser(null)}
+            onBlur={() => viser(null)}
+            onKeyDown={fleches}
+          >
+          <svg viewBox={`0 0 ${cadre.largeur} ${cadre.hauteur}`} className="block w-full">
             <Grille
-              cadre={GRAND}
+              cadre={cadre}
               y={y}
               valeurs={joueur ? [0, extremum / 2, extremum] : [-extremum, 0, extremum]}
               etiquettes={(v) => (joueur ? nombreLabel(v, decimales) : signeLabel(v, decimales))}
               zero={ligneZero}
             />
             <g role="img" aria-label={nom}>
-              <Courbe trace={{ cote, points }} x={x} y={y} base={y(0)} aire epaisseur={2.5} rayon={4} />
+              {joueur ? (
+                <Courbe trace={{ cote: joueur.side, points }} x={x} y={y} base={y(0)} aire epaisseur={3} rayon={5} />
+              ) : (
+                // Bleue au-dessus de l'égalité, rouge en dessous : la même courbe, découpée à la ligne du zéro.
+                (["blue", "red"] as const).map((c) => (
+                  <g key={c} clipPath={`url(#${idDecoupe}${c})`}>
+                    <clipPath id={`${idDecoupe}${c}`}>
+                      <rect x={0} width={cadre.largeur} y={c === "blue" ? 0 : y(0)} height={c === "blue" ? y(0) : cadre.hauteur - y(0)} />
+                    </clipPath>
+                    <Courbe trace={{ cote: c, points }} x={x} y={y} base={y(0)} aire epaisseur={3} rayon={5} sansPoint={c !== (devant ?? "blue") || vise !== null} />
+                  </g>
+                ))
+              )}
             </g>
-            <Marqueurs evenements={chronologie.evenements} tMax={tMax} cadre={GRAND} x={x} />
-            <RepresDeTemps tMax={tMax} cadre={GRAND} x={x} taille="text-[11px]" />
+            {vise !== null && lu && (
+              <g className="pointer-events-none">
+                <line x1={x(lu.t)} x2={x(lu.t)} y1={cadre.haut} y2={cadre.hauteur - cadre.bas} strokeOpacity={0.6} className="stroke-white" />
+                <circle cx={x(lu.t)} cy={y(lu.v)} r={6} strokeWidth={3} className={cn("stroke-plan", devant ? POINT[devant] : "fill-white")} />
+              </g>
+            )}
+            <Marqueurs evenements={chronologie.evenements} tMax={tMax} cadre={cadre} x={x} />
+            <RepresDeTemps tMax={tMax} cadre={cadre} x={x} taille="text-[13px]" />
           </svg>
+          </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Joueurs :</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="mr-1 text-doux">Un joueur :</span>
           {joueurs.map(({ p, side }) => (
             <button
               key={p.playerId}
@@ -407,9 +475,9 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
               aria-pressed={p.playerId === joueurId}
               onClick={() => choisirJoueur(p.playerId === joueurId ? null : p.playerId)}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                "flex min-h-9 items-center gap-1.5 rounded-lg border-b-3 bg-plan2 pr-2.5 pl-1",
                 sideBorderClass(side),
-                p.playerId === joueurId ? "bg-foreground/10 text-foreground" : "opacity-70 hover:opacity-100",
+                p.playerId === joueurId ? "bg-white text-black" : "text-white hover:brightness-125",
               )}
             >
               <span aria-hidden className="flex">

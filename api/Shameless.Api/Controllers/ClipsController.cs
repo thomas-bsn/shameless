@@ -116,6 +116,18 @@ public sealed class ClipsController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<MasqueDuFondDuClip>> Reafficher(int id) => await Masquer(id, false);
 
+    /// <summary>Supprime le clip et sa vidéo (Administrateur). Sans retour possible.</summary>
+    [HttpDelete("clips/{id:int}")]
+    [Authorize(Policy = Policies.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> Supprimer(int id)
+    {
+        var result = await _clips.SupprimerAsync(id);
+        return result.IsOk ? NoContent() : this.Refusal(result);
+    }
+
     private async Task<ActionResult<MasqueDuFondDuClip>> Masquer(int id, bool masque)
     {
         var result = await _clips.MasquerDuFondAsync(id, masque);

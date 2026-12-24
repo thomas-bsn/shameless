@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { SkipForwardIcon } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { $api } from "@/api/client";
 import { clipVideoUrl } from "@/components/clip-video";
+import { Button } from "@/components/ui/button";
+import { splashUrl } from "@/lib/images-de-champion";
 import { sessionQuery } from "@/lib/session";
 
-/** Écran étroit : sous le point de rupture `md` de Tailwind (la sidebar devient un tiroir). */
+/** Écran étroit : sous le point de rupture `md` de Tailwind. Pas de vidéo sur la connexion d'un téléphone. */
 const ECRAN_ETROIT = "(max-width: 767px)";
 const MOINS_D_ANIMATIONS = "(prefers-reduced-motion: reduce)";
 
@@ -19,11 +22,11 @@ function useMediaQuery(query: string): boolean {
 }
 
 /**
- * Le Fond : derrière les pages à session, une vidéo muette qui enchaîne des Clips de l'Instance, floutée
- * sous un voile sombre dans les deux thèmes. Un décor fixe prend le relais sans session, sans Clip, sur écran étroit, avec la
- * réduction des animations, ou quand aucun clip ne se lit. Un seul clip est chargé à la fois.
+ * Le Fond de « Ce soir » : des Clips de l'Instance qui s'enchaînent. Une seule vidéo est chargée, nette dans la carte et
+ * recopiée floue derrière la page, donc toujours synchronisée. Une image fixe prend le relais sans Clip, sur écran
+ * étroit, avec la réduction des animations, ou quand aucun clip ne se lit.
  */
-export function Fond() {
+export function useFond(): { fond: ReactNode; carte: ReactNode } {
   const session = useQuery(sessionQuery);
   const etroit = useMediaQuery(ECRAN_ETROIT);
   const mouvementReduit = useMediaQuery(MOINS_D_ANIMATIONS);
@@ -48,14 +51,23 @@ export function Fond() {
     return () => document.removeEventListener("visibilitychange", surVisibilite);
   }, [actif]);
 
-  // Le thème clair en dépend : avec la vidéo, le Fond est assombri et le texte posé dessus devient clair (index.css).
+  // 640 px de large suffisent : le flou cache le reste, et la copie ne coûte presque rien.
+  const toile = useRef<HTMLCanvasElement>(null);
   const avecVideo = courant !== undefined;
   useEffect(() => {
     if (!avecVideo) return;
-    document.documentElement.dataset.fond = "video";
-    return () => {
-      delete document.documentElement.dataset.fond;
+    let id = 0;
+    let avant = 0;
+    const peindre = (t: number) => {
+      id = requestAnimationFrame(peindre);
+      const source = video.current;
+      const copie = toile.current;
+      if (!source || !copie || t - avant < 33 || source.readyState < 2) return;
+      avant = t;
+      copie.getContext("2d")?.drawImage(source, 0, 0, copie.width, copie.height);
     };
+    id = requestAnimationFrame(peindre);
+    return () => cancelAnimationFrame(id);
   }, [avecVideo]);
 
   // Le clip suivant n'est préchargé qu'en métadonnées, hors de l'écran : un seul clip est chargé en entier.
@@ -74,48 +86,52 @@ export function Fond() {
 
   const suivant = () => setRang((r) => r + 1);
 
-  return (
-    <>
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div data-testid="fond-fixe" className="absolute inset-0 bg-background" />
+  return {
+    fond: (
+      <div aria-hidden className="absolute inset-0 overflow-hidden">
+        <img data-testid="fond-fixe" src={splashUrl("Jinx")} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-[4px]" />
         {courant && (
-          <>
-            <video
-              key={courant.id}
-              ref={video}
-              src={clipVideoUrl(courant.id)}
-              autoPlay
-              muted
-              playsInline
-              loop={lisibles.length === 1}
-              preload="metadata"
-              onEnded={suivant}
-              // Un clip illisible est sauté : le suivant prend sa place dans la liste.
-              onError={() => setIllisibles((ids) => [...ids, courant.id])}
-              className="absolute inset-0 size-full scale-105 object-cover blur-[12px]"
-            />
-            <div className="absolute inset-0 bg-black/55" />
-          </>
+          <canvas ref={toile} width={640} height={360} className="absolute inset-0 size-full scale-110 object-cover blur-[4px] brightness-125 saturate-125" />
         )}
+        <span className="absolute inset-0 bg-[#000]/15" />
       </div>
-      {courant && (
-        <div className="fixed right-4 bottom-4 z-10 flex items-center gap-3 rounded-full border bg-card px-4 py-2 text-xs text-card-foreground shadow-sm">
-          <span>
-            Fond : clip de <strong>{courant.auteurNom}</strong>
+    ),
+    carte: courant && (
+      <div className="flex w-full max-w-md flex-col gap-3">
+        <video
+          key={courant.id}
+          ref={video}
+          src={clipVideoUrl(courant.id)}
+          autoPlay
+          muted
+          playsInline
+          loop={lisibles.length === 1}
+          preload="metadata"
+          onEnded={suivant}
+          // Un clip illisible est sauté : le suivant prend sa place dans la liste.
+          onError={() => setIllisibles((ids) => [...ids, courant.id])}
+          className="croise aspect-video w-full rounded-xl bg-[#000] object-cover shadow-2xl"
+        />
+        <div className="flex items-center justify-between gap-3">
+          <p>
+            Clip de <strong>{courant.auteurNom}</strong>
             {courant.gameId != null && (
               <>
-                {" · "}
-                <Link to="/games/$gameId" params={{ gameId: String(courant.gameId) }} className="underline-offset-2 hover:underline">
+                ,{" "}
+                <Link to="/games/$gameId" params={{ gameId: String(courant.gameId) }} className="underline underline-offset-4">
                   Game {courant.gameId}
                 </Link>
               </>
             )}
-          </span>
-          <button type="button" onClick={suivant} className="font-bold">
-            Suivant
-          </button>
+          </p>
+          {lisibles.length > 1 && (
+            <Button variant="outline" onClick={suivant}>
+              <SkipForwardIcon />
+              Suivant
+            </Button>
+          )}
         </div>
-      )}
-    </>
-  );
+      </div>
+    ),
+  };
 }

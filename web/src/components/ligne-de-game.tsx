@@ -25,7 +25,7 @@ function Contexte({ game: g }: { game: Game }) {
   return (
     <div className="flex w-24 shrink-0 flex-col gap-0.5 leading-tight">
       <span
-        className="text-xs text-muted-foreground"
+        className="text-xs text-doux"
         title={dateHeureLabel(g.playedAt)}
       >
         {g.dureeSecondes != null && <>{dureeLabel(g.dureeSecondes)} </>}
@@ -34,8 +34,8 @@ function Contexte({ game: g }: { game: Game }) {
       <span className="text-base font-bold text-foreground">Custom</span>
       <span
         className={cn(
-          "text-xs font-semibold",
-          g.victoire ? "text-emerald-400" : "text-red-400",
+          "font-semibold",
+          g.victoire ? "text-vert" : "text-rouge",
         )}
       >
         {g.victoire ? "Victoire" : "Défaite"}
@@ -51,14 +51,14 @@ function Portrait({ game: g }: { game: Game }) {
       <IconeChampion
         championId={g.championId}
         className={cn(
-          "size-16 rounded-xl border-2",
-          g.victoire ? "border-emerald-400" : "border-red-400",
+          "size-14 rounded-lg border-2",
+          g.victoire ? "border-vert" : "border-rouge",
         )}
       />
       {g.role && (
         <IconeRole
           role={g.role}
-          className="absolute -bottom-1 -left-1 size-5 rounded bg-background p-0.5 text-sky-400"
+          className="absolute -bottom-1 -left-1 size-5 rounded bg-fond p-0.5"
         />
       )}
     </div>
@@ -70,11 +70,11 @@ function Kda({ game: g }: { game: Game }) {
   const v = (n: number | null | undefined) => (n == null ? "–" : String(n));
   return (
     <div className="flex min-w-24 shrink-0 flex-col items-center gap-1 leading-tight whitespace-nowrap">
-      <span className="font-mono text-[28px] leading-none font-bold whitespace-nowrap tabular-nums">
+      <span className="titre text-4xl whitespace-nowrap">
         {v(g.stats?.kills)}
-        <span className="font-light text-muted-foreground"> / </span>
-        <span className="text-red-300">{v(g.stats?.deaths)}</span>
-        <span className="font-light text-muted-foreground"> / </span>
+        <span className="font-light text-doux"> / </span>
+        <span className="text-rouge">{v(g.stats?.deaths)}</span>
+        <span className="font-light text-doux"> / </span>
         {v(g.stats?.assists)}
       </span>
       <span className="flex flex-nowrap gap-1 whitespace-nowrap">
@@ -89,9 +89,9 @@ function Ratios({ game: g }: { game: Game }) {
   const kda = g.stats ? ratioKda(g.stats) : null;
   const cs = g.stats ? csParMinute(g.stats, g.dureeSecondes) : null;
   return (
-    <div className="hidden w-20 shrink-0 flex-col text-xs leading-relaxed whitespace-nowrap text-foreground/80 @min-[36rem]:flex">
+    <div className="hidden w-20 shrink-0 flex-col text-xs leading-relaxed whitespace-nowrap text-zinc-300 @min-[36rem]:flex">
       {kda != null && (
-        <span className="font-semibold text-sky-300">
+        <span className="font-semibold">
           {decimalLabel(kda)} KDA
         </span>
       )}
@@ -108,7 +108,7 @@ function Equipement({ game: g }: { game: Game }) {
   const s = g.stats;
   const items = s?.items ?? [];
   return (
-    <div className="hidden shrink-0 items-center gap-2 rounded-xl border bg-background/70 p-1.5 @min-[47rem]:flex">
+    <div className="hidden shrink-0 items-center gap-2 p-1.5 @min-[47rem]:flex">
       <div className="grid grid-cols-2 gap-0.5">
         <IconeSort
           sortId={s?.spell1Id}
@@ -171,11 +171,11 @@ function Adversaire({ championId }: { championId: string }) {
 
 function Note({ game: g }: { game: Game }) {
   if (!g.performance)
-    return <span className="ml-auto shrink-0 text-muted-foreground">–</span>;
+    return <span className="ml-auto shrink-0 text-doux">–</span>;
   return (
     <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
       {g.place != null && (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-doux">
           {placeLabel(g.place)}
         </span>
       )}
@@ -185,9 +185,8 @@ function Note({ game: g }: { game: Game }) {
 }
 
 const FOND = {
-  victoire:
-    "border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 to-card to-50%",
-  defaite: "border-red-500/35 bg-gradient-to-r from-red-500/15 to-card to-50%",
+  victoire: "border-vert",
+  defaite: "border-rouge",
 } as const;
 
 /**
@@ -199,7 +198,7 @@ export function LigneDeGame({ game: g }: { game: Game }) {
   return (
     <div
       className={cn(
-        "@container rounded-xl border transition-shadow hover:shadow-[0_8px_24px_rgba(0,0,0,0.5)] hover:outline hover:outline-white/30",
+        "@container overflow-hidden rounded-xl border-l-6 bg-plan",
         g.victoire ? FOND.victoire : FOND.defaite,
       )}
     >
@@ -208,13 +207,13 @@ export function LigneDeGame({ game: g }: { game: Game }) {
           to="/games/$gameId"
           params={{ gameId: String(g.gameId) }}
           aria-label={`Voir la game ${g.gameId}`}
-          className="flex min-h-24 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl flex-1 py-2 pr-3 pl-4 @min-[30rem]:flex-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-h-20 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 flex-1 hover:bg-plan2 py-2 pr-3 pl-4 @min-[30rem]:flex-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Contexte game={g} />
           {g.stats == null ? (
             <span className="flex flex-1 flex-col text-sm leading-tight">
               <span className="font-medium">Stats non saisies</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-doux">
                 Une fois le Rapport importé, la ligne se remplit.
               </span>
             </span>
@@ -237,9 +236,7 @@ export function LigneDeGame({ game: g }: { game: Game }) {
           aria-expanded={depliee}
           onClick={() => setDepliee((d) => !d)}
           className={cn(
-            "flex w-11 shrink-0 items-center justify-center border-l-2 text-muted-foreground hover:bg-white/10 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-            depliee ? "rounded-tr-xl" : "rounded-r-xl",
-            g.victoire ? "border-emerald-500/60" : "border-red-500/60",
+            "flex w-11 shrink-0 items-center justify-center text-doux hover:bg-plan2 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           )}
         >
           <svg

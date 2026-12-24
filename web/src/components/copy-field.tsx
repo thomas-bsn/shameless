@@ -1,11 +1,12 @@
-import { Check, Copy } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { CheckIcon, CopyIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
-/** Une valeur secrète en lecture seule (lien, code), avec un bouton pour la copier et des actions en plus. */
-export function CopyField({ id, label, value, children }: { id: string; label: string; value: string; children?: ReactNode }) {
+/** Une valeur en lecture seule (lien, code), avec un bouton pour la copier et des actions en plus. */
+export function CopyField({ id, label, value, cache = false, children }: { id: string; label: string; value: string; cache?: boolean; children?: ReactNode }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -16,11 +17,22 @@ export function CopyField({ id, label, value, children }: { id: string; label: s
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-doux">
+        {label}
+      </Label>
       <div className="flex flex-wrap gap-2">
-        <Input id={id} readOnly value={value} className="min-w-64 flex-1 font-mono text-xs" onFocus={(e) => e.target.select()} />
-        <Button variant="outline" onClick={() => void copy()}>
-          {copied ? <Check /> : <Copy />}
+        {/* Le type « password » cache la valeur à l'écran, sans empêcher de la copier. */}
+        <Input
+          id={id}
+          readOnly
+          type={cache ? "password" : "text"}
+          autoComplete="off"
+          value={value}
+          className="chiffre min-w-48 flex-1 text-sm"
+          onFocus={(e) => e.target.select()}
+        />
+        <Button variant="outline" className={cn(copied && "bg-vert text-black hover:bg-vert")} onClick={() => void copy()}>
+          {copied ? <CheckIcon /> : <CopyIcon />}
           {copied ? "Copié" : "Copier"}
         </Button>
         {children}

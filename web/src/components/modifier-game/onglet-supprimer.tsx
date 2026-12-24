@@ -30,12 +30,12 @@ export function OngletSupprimer({ game, onFermer, onSupprimee }: { game: Recap; 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <TriangleAlertIcon className="size-5 text-destructive" aria-hidden />
-        <h3 className="font-semibold">Supprimer la game #{game.id} ?</h3>
+        <TriangleAlertIcon className="size-6 text-rouge" aria-hidden />
+        <h3 className="titre text-3xl">Supprimer la game #{game.id} ?</h3>
       </div>
-      <p className="text-sm">La game disparaît de l'historique, des stats et des votes. Cette action ne peut pas être annulée.</p>
-      <div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-3 text-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ce qui sera recalculé</p>
+      <p>La game disparaît de l'historique, des stats et des votes. Cette action ne peut pas être annulée.</p>
+      <div className="flex flex-col gap-1.5 rounded-lg bg-plan2 p-4">
+        <p className="font-semibold">Ce qui sera recalculé</p>
         {game.seriesId != null &&
           (serieVidee ? (
             <p>La Série n'a plus de game : elle est effacée.</p>
@@ -50,11 +50,11 @@ export function OngletSupprimer({ game, onFermer, onSupprimee }: { game: Recap; 
           ))}
         <p className="flex justify-between gap-2">
           <span>Costs du mois</span>{" "}
-          <span className="text-muted-foreground">10 joueurs</span>
+          <span className="text-doux">10 joueurs</span>
         </p>
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={compris} onChange={(e) => setCompris(e.target.checked)} />
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="size-5" checked={compris} onChange={(e) => setCompris(e.target.checked)} />
         Je comprends que c'est définitif
       </label>
       <Pied retour={retour}>

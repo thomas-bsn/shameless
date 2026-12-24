@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ClipsTous, FilDeClips } from "@/components/fil-de-clips";
-import { PageHeader } from "@/components/page-header";
+import { Page } from "@/components/page";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Vue = "soiree" | "tous";
@@ -16,8 +16,8 @@ function Clips() {
   const navigate = useNavigate({ from: Route.fullPath });
 
   return (
-    <>
-      <PageHeader title="Clips" description="Les clips de la communauté, rangés par soirée puis par game." />
+    <Page>
+      <h1 className="titre mb-6 text-6xl">Clips</h1>
       <Tabs value={vue} onValueChange={(valeur) => navigate({ search: (valeur as Vue) === "tous" ? { vue: "tous" } : {} })} className="mb-5">
         <TabsList>
           <TabsTrigger value="soiree">Par soirée</TabsTrigger>
@@ -25,6 +25,6 @@ function Clips() {
         </TabsList>
       </Tabs>
       {vue === "tous" ? <ClipsTous /> : <FilDeClips />}
-    </>
+    </Page>
   );
 }

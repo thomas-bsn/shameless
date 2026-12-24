@@ -23,7 +23,7 @@ function RunesDuJoueur({ p, side }: { p: Participant; side: "blue" | "red" }) {
     <li
       role="group"
       aria-label={`Runes de ${p.prenom}`}
-      className="flex flex-col items-center gap-2 rounded-xl bg-muted/30 px-2 py-3"
+      className="flex flex-col items-center gap-2 rounded-xl bg-fond px-2 py-3"
     >
       <div className="relative">
         <IconeChampion
@@ -64,7 +64,7 @@ export function OngletRunes({ game }: { game: Schemas["GameRecapResponse"] }) {
       {sidesOf(game).map((c) => (
         <Card key={c.side}>
           <CardHeader>
-            <CardTitle className={cn("text-sm", sideTextClass(c.side))}>
+            <CardTitle className={sideTextClass(c.side)}>
               Équipe {c.team} · {sideName(c.side)} side
             </CardTitle>
           </CardHeader>

@@ -64,6 +64,7 @@ wait_for() { # wait_for <secondes> <description> <commande...>
 }
 api_healthy() { [ "$(curl -s "$BASE/api/health")" = "Healthy" ]; }
 code_from_logs() { dc logs --no-color wizard 2>&1 | grep -o "Code d'accès : [A-Z0-9-]*" | tail -1 | sed 's/.*: //'; }
+sert_le_wizard() { curl -s "$BASE/" | grep -q "Installation de Shameless"; }
 has_code() { [ -n "$(code_from_logs)" ]; }
 wizard_stopped() { [ "$(dc ps -a --format '{{.State}}' wizard)" = "exited" ]; }
 
@@ -110,7 +111,8 @@ parcours() {
   wait_for 60 "le wizard affiche son code dans les logs" has_code
   local code; code=$(code_from_logs)
 
-  curl -s "$BASE/" | grep -q "Installation de Shameless" || fail "GET / ne sert pas le wizard"
+  # Le code peut s'afficher avant que le proxy n'écoute.
+  wait_for 30 "GET / sert le wizard" sert_le_wizard
   ok "GET / sert le wizard (aucune variable d'Instance n'a été fournie)"
   ! api_healthy || fail "l'API répond avant l'installation"
   ok "l'API n'est pas démarrée avant l'installation"

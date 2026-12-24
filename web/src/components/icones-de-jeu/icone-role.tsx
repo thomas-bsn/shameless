@@ -20,14 +20,14 @@ const POSITIONS: Record<Role, string> = {
 };
 
 /** L'icône officielle d'un des cinq rôles ; son nom accessible est celui du rôle (Top, Jungle, Mid, ADC, Support). Rôle inconnu ou image indisponible : emplacement neutre. */
-export function IconeRole({ role, className }: { role: Role; className?: string }) {
+export function IconeRole({ role, className, decoratif = false }: { role: Role; className?: string; /** Le rôle est déjà écrit à côté. */ decoratif?: boolean }) {
   const [enEchec, setEnEchec] = useState(false);
   const position = POSITIONS[role];
   if (!position || enEchec) return <EmplacementNeutre className={cn("size-5", className)} />;
   return (
     <img
       src={`${BASE_ICONES_DE_POSITION}/position-${position}.svg`}
-      alt={NOMS[role]}
+      alt={decoratif ? "" : NOMS[role]}
       onError={() => setEnEchec(true)}
       className={cn("inline-block size-5 shrink-0", className)}
     />

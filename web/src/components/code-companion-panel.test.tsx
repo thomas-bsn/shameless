@@ -26,12 +26,12 @@ describe("CodeCompanionPanel", () => {
       "GET /series/5/code-companion": { seriesId: 5, code: "code-secret-1" },
       "POST /series/5/code-companion/renouveler": renouveler,
     });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = userEvent.setup();
 
     renderComponent(<CodeCompanionPanel seriesId={5} />);
     await screen.findByLabelText("Code Companion");
     await user.click(screen.getByRole("button", { name: "Renouveler" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /Renouveler/ }));
 
     expect(await screen.findByDisplayValue("code-secret-2")).toBeInTheDocument();
     expect(renouveler).toHaveBeenCalledOnce();

@@ -46,3 +46,13 @@ export const tailleLabel = (octets: number) => (octets < 1_000_000 ? "< 1 Mo" : 
 /** « Soirée du 17 octobre » à partir de « 2026-10-17 ». */
 export const soireeLabel = (jour: string) =>
   `Soirée du ${new Date(`${jour}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+
+/** Les clips par jour d'ajout, du plus récent au plus ancien ; dans un jour, l'ordre reçu est gardé. */
+export function grouperParJourDAjout(clips: Clip[]): { jour: string; clips: Clip[] }[] {
+  const parJour = new Map<string, Clip[]>();
+  for (const clip of clips) {
+    const jour = jourLocal(clip.publieLe);
+    parJour.set(jour, [...(parJour.get(jour) ?? []), clip]);
+  }
+  return [...parJour.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([jour, duJour]) => ({ jour, clips: duJour }));
+}

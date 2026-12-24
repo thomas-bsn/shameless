@@ -102,13 +102,13 @@ describe("Votes DOFD", () => {
 
     renderApp("/games/42");
 
-    const dofd = await screen.findByRole("group", { name: "DOFD" });
+    const dofd = await screen.findByRole("group", { name: "LA GROSSE MERDE" });
     expect(within(dofd).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringContaining("Alice"),
       expect.stringContaining("Bob"),
       expect.stringContaining("Chloé"),
     ]);
-    expect(within(dofd).getAllByText("Gagnant")).toHaveLength(2);
+    expect(within(dofd).getByText("Alice, Bob")).toBeInTheDocument();
     expect(within(dofd).getByText("1 voix")).toBeInTheDocument();
     expect(screen.getByText("Votes clos · 4 votants")).toBeInTheDocument();
   });
@@ -124,7 +124,7 @@ describe("Votes DOFD", () => {
 
     expect(await screen.findByText(/Votes ouverts dans Discord jusqu'à .* · 1 votant$/)).toBeInTheDocument();
     expect(screen.getByText("Les gagnants et le décompte des voix seront dévoilés à la clôture.")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "DOFD" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "LA GROSSE MERDE" })).not.toBeInTheDocument();
   });
 
   it("annonce l'ouverture des votes à la fin de la Game", async () => {
@@ -139,7 +139,7 @@ describe("Votes DOFD", () => {
     expect(await screen.findByText("Les votes ouvriront dans Discord à la fin de la Game.")).toBeInTheDocument();
   });
 
-  it("montre le titre de DOFD sur la fiche du Joueur", async () => {
+  it("montre les titres de LA GROSSE MERDE sur la fiche du Joueur", async () => {
     mockApi({
       "GET /auth/me": user(),
       "GET /players/7": player({ id: 7, prenom: "Kélio" }),
@@ -149,6 +149,6 @@ describe("Votes DOFD", () => {
     renderApp("/joueurs/7");
 
     const titres = await screen.findByRole("group", { name: "Titres" });
-    expect(await within(titres).findByText("1 DOFD")).toBeInTheDocument();
+    expect(titres).toHaveTextContent("1LA GROSSE MERDE");
   });
 });

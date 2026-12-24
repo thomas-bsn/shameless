@@ -57,11 +57,11 @@ export function OngletRapport({ gameId, onFermer }: { gameId: number; onFermer: 
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-prose text-doux">
         Déposez le Fichier de Rapport d'un joueur dont le Companion n'a pas pu envoyer. Ses participants, ses Sides et son vainqueur doivent
         être ceux de la game : le vainqueur et la composition ne changent jamais, les stats, les champions et les costs si.
       </p>
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-dashed p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border-2 border-dashed border-doux/50 p-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <Label htmlFor={`rapport-${gameId}`} className="text-xs">
             Fichier de Rapport
@@ -74,22 +74,22 @@ export function OngletRapport({ gameId, onFermer }: { gameId: number; onFermer: 
       </div>
 
       {ecarts && (
-        <div className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-          <p className="text-sm font-semibold text-destructive">Import refusé : rien n'a été importé</p>
+        <div className="flex flex-col gap-3 rounded-lg p-4 ring-2 ring-rouge ring-inset">
+          <p className="text-lg font-semibold text-rouge">Import refusé : rien n'a été importé</p>
           <p className="text-xs">Le fichier ne correspond pas à la game. {ecarts.length} écart{ecarts.length > 1 ? "s" : ""}, regroupés :</p>
           <ul className="flex flex-col gap-1.5">
             {groupes.map((g) => (
-              <li key={g.titre} className={`flex justify-between gap-3 rounded-md bg-background px-3 py-2 text-sm ${g.nombre === 0 ? "text-muted-foreground" : ""}`}>
+              <li key={g.titre} className={`flex justify-between gap-3 rounded-md bg-plan2 px-3 py-2 text-sm ${g.nombre === 0 ? "text-doux" : ""}`}>
                 <span>{g.titre}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-doux">
                   {g.titre === "Vainqueur différent" ? (g.nombre > 0 ? "oui" : "non") : g.nombre === 0 ? "0" : `${g.nombre} · ${resume(g.noms)}`}
                 </span>
               </li>
             ))}
             {autres.length > 0 && (
-              <li className="flex justify-between gap-3 rounded-md bg-background px-3 py-2 text-sm">
+              <li className="flex justify-between gap-3 rounded-md bg-plan2 px-3 py-2 text-sm">
                 <span>Autres écarts</span>
-                <span className="text-xs text-muted-foreground">{autres.length}</span>
+                <span className="text-xs text-doux">{autres.length}</span>
               </li>
             )}
           </ul>

@@ -1,26 +1,30 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
-import { PageHeader } from "@/components/page-header";
-import { ChoixCapitaineDialog, PileOuFaceDialog } from "@/components/picker-draft";
-import { reduireLesAnimations, TirageDialog } from "@/components/picker-tirage";
+import { IconeRole } from "@/components/icones-de-jeu/icone-role";
+import { Page } from "@/components/page";
+import { DraftDesJoueurs, PileOuFace } from "@/components/picker-draft";
+import { Tirage, TirageDeRole } from "@/components/picker-tirage";
+import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
+import { ReperesDeSoiree } from "@/components/reperes-de-soiree";
+import { BoutonRetour } from "@/components/retour";
+import { Seg } from "@/components/seg";
 import { SeriesOptionsForm } from "@/components/series-options-form";
 import { TeamCard } from "@/components/team-card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { points } from "@/lib/cost";
-import { ajouterCandidats, type PickerStep, pickerStep, pickerSteps } from "@/lib/picker";
+import { anime, reduireLesAnimations } from "@/lib/anime";
+import { costTier } from "@/lib/cost";
+import { splashUrl } from "@/lib/images-de-champion";
+import { ajouterCandidats, plusGrosCost, pickerStep } from "@/lib/picker";
 import { matchesPlayer } from "@/lib/players";
+import { roleDeJeu } from "@/lib/ranks";
+import { costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
-import { AvatarJoueur } from "@/components/avatar-joueur";
 
 // « soiree_ » : la page n'est pas imbriquée dans le layout de l'écran Soirée.
 export const Route = createFileRoute("/_connecte/soiree_/picker")({
@@ -28,20 +32,15 @@ export const Route = createFileRoute("/_connecte/soiree_/picker")({
 });
 
 type Picker = Schemas["PickerResponse"];
-type Participant = Schemas["GameParticipantDto"];
+type Joueur = Schemas["PlayerDto"];
 type Equipe = "A" | "B";
 
 const SELECTION_SIZE = 10;
+/** Au-delà, les moins présents attendent derrière « Voir les autres ». */
+const TOUS_VISIBLES = 24;
+const HABITUES = 11;
 
-const stepDescriptions: Record<PickerStep, string> = {
-  selection: "Coche les dix joueurs de la prochaine série.",
-  methode: "Forme les deux Équipes par Draft ou par Roulette.",
-  draft: "Les capitaines choisissent leurs joueurs à tour de rôle.",
-  equipes: "Voilà les équipes : garde-les, relance le tirage ou change de méthode.",
-  capitaines: "Désigne le Capitaine de chaque Équipe : ils mèneront la draft de champions.",
-  autorole: "Attribue les rôles (hors rôle ou aléatoire), ou passe cette étape.",
-  serie: "Choisis le format et Fearless, puis crée la Série.",
-};
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 /** Toute commande du Picker renvoie l'état à jour : on relit la Soirée ouverte qui le porte. */
 function usePickerRefresh() {
@@ -52,11 +51,9 @@ function usePickerRefresh() {
 function PickerPage() {
   const soiree = $api.useQuery("get", "/soirees/open");
 
-  if (soiree.isPending) return <LoadingRows />;
-  if (soiree.isError) return <ErrorAlert error={soiree.error} />;
-  if (!soiree.data.soiree) {
-    return <SoireeFermee />;
-  }
+  if (soiree.isPending) return <Page><LoadingRows /></Page>;
+  if (soiree.isError) return <Page><ErrorAlert error={soiree.error} /></Page>;
+  if (!soiree.data.soiree) return <SoireeFermee />;
   return <PickerSession picker={soiree.data.soiree.picker} />;
 }
 
@@ -66,165 +63,87 @@ function SoireeFermee() {
   const ouvrir = $api.useMutation("post", "/soirees", { onSuccess: () => refresh() });
 
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-        <h1 className="text-2xl font-bold">La soirée s'est fermée</h1>
-        <p className="max-w-md text-muted-foreground">
-          Une soirée se ferme toute seule après un moment sans game, et le Picker qui y était rattaché n'est plus.
-          Ouvre une nouvelle soirée pour reformer les équipes.
-        </p>
-        {ouvrir.isError && <ErrorAlert error={ouvrir.error} />}
+    <Page className="flex flex-col items-start gap-5">
+      <h1 className="titre text-6xl">La soirée s'est fermée</h1>
+      <p className="max-w-xl text-lg text-zinc-300">
+        Elle se ferme toute seule après un moment sans game, et les équipes en cours partent avec elle. Ouvre une nouvelle soirée pour les
+        refaire.
+      </p>
+      {ouvrir.isError && <ErrorAlert error={ouvrir.error} />}
+      <div className="flex flex-wrap gap-2">
         <Button size="lg" disabled={ouvrir.isPending} onClick={() => ouvrir.mutate({})}>
           Ouvrir une nouvelle soirée
         </Button>
-        <Button asChild variant="ghost">
-          <Link to="/soiree">Retour à la Soirée</Link>
+        <Button asChild size="lg" variant="ghost">
+          <Link to="/soiree">Retour à Ce soir</Link>
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </Page>
   );
 }
 
 function PickerSession({ picker }: { picker: Picker | null }) {
-  const [editingSelection, setEditingSelection] = useState(false);
-  const [changingMethode, setChangingMethode] = useState(false);
-  // Autorole et Série ne se lisent pas dans l'état de l'API : l'écran s'en souvient.
-  const [apresEquipes, setApresEquipes] = useState<"equipes" | "capitaines" | "autorole" | "serie">("equipes");
-  // Après une Roulette, les Capitaines se désignent ici ; après une Draft, ils le sont déjà.
-  const [capitaines, setCapitaines] = useState<CapitainesChoisis | null>(null);
+  // Un retour en arrière montre une étape déjà passée sans rien défaire tant que l'organisateur n'a pas rechoisi.
+  const [retour, setRetour] = useState<"selection" | "methode" | null>(null);
   const [tirage, setTirage] = useState(false);
   const [pileOuFace, setPileOuFace] = useState(false);
-  const base = editingSelection ? "selection" : pickerStep(picker);
-  const step: PickerStep = base === "equipes" ? apresEquipes : base;
-
-  // Un nouveau tirage ou une nouvelle Draft repart des Équipes ; le mouvement s'arrête si demandé.
-  const nouveauxTirage = () => {
-    setApresEquipes("equipes");
-    setCapitaines(null);
-    if (!reduireLesAnimations()) setTirage(true);
-  };
+  const step = retour ?? pickerStep(picker);
+  const revenir = (vers: "selection" | "methode" | null) => anime(() => setRetour(vers));
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Picker" description={stepDescriptions[step]} actions={<Steps current={step} picker={picker} />} />
-      {tirage && picker && <TirageDialog picker={picker} onClose={() => setTirage(false)} />}
-      {step === "selection" || !picker ? (
-        <Selection
-          initial={picker?.players.map((p) => p.playerId) ?? []}
-          onDone={() => {
-            setEditingSelection(false);
-            setChangingMethode(false);
-          }}
-          onCancel={picker ? () => setEditingSelection(false) : undefined}
-        />
-      ) : (
-        <>
-          <SelectedPlayers picker={picker} onEdit={() => setEditingSelection(true)} />
-          {(step === "methode" || changingMethode) && (
-            <Methode
-              picker={picker}
-              onDraft={(tirageAuSort) => {
-                setPileOuFace(tirageAuSort);
-                setApresEquipes("equipes");
-                setChangingMethode(false);
-              }}
-              onRoulette={() => {
-                nouveauxTirage();
-                setChangingMethode(false);
-              }}
-              onCancel={step === "methode" ? undefined : () => setChangingMethode(false)}
-            />
-          )}
-          {step === "draft" && (
-            <DraftEnCours picker={picker} pileOuFace={pileOuFace} onPileOuFaceDone={() => setPileOuFace(false)} />
-          )}
-          {step === "equipes" && (
-            <EquipesFormees
-              picker={picker}
-              onRelancer={nouveauxTirage}
-              onGarder={() => setApresEquipes(picker.methode === "Roulette" ? "capitaines" : "autorole")}
-            />
-          )}
-          {step === "capitaines" && (
-            <div className="flex flex-col gap-4">
-              <Teams picker={picker} />
-              <DesignerCapitaines
-                picker={picker}
-                onDone={(choisis) => {
-                  setCapitaines(choisis);
-                  setApresEquipes("autorole");
-                }}
-                onBack={() => setApresEquipes("equipes")}
-              />
-            </div>
-          )}
-          {step === "autorole" && (
-            <div className="flex flex-col gap-4">
-              <Teams picker={picker} />
-              <Autorole picker={picker} onDone={() => setApresEquipes("serie")} />
-            </div>
-          )}
-          {step === "serie" && (
-            <div className="flex flex-col gap-4">
-              <Teams picker={picker} />
-              <Valider capitaines={picker.methode === "Roulette" ? capitaines : null} />
-              <div>
-                <Button variant="ghost" onClick={() => setApresEquipes("autorole")}>
-                  Retour à l'Autorole
-                </Button>
-              </div>
-            </div>
-          )}
-          {(step === "draft" || step === "equipes") && !changingMethode && (
-            <div>
-              <Button variant="outline" onClick={() => setChangingMethode(true)}>
-                {picker.methode === "Draft" ? "Relancer la Draft ou passer à la Roulette" : "Passer à la Draft"}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
+    <>
+      <ReperesDeSoiree actuel={step === "selection" ? "joueurs" : "equipes"} />
+      <Page className="pt-2">
+        {step === "selection" || !picker ? (
+          <Selection picker={picker} onDone={() => setRetour(picker ? "methode" : null)} onCancel={picker ? () => revenir(null) : undefined} />
+        ) : step === "methode" ? (
+          <Methode
+            picker={picker}
+            onRetour={() => revenir("selection")}
+            onGarder={picker.methode ? () => revenir(null) : undefined}
+            onDraft={(auSort) => {
+              setPileOuFace(auSort);
+              revenir(null);
+            }}
+            onRoulette={() => {
+              setTirage(!reduireLesAnimations());
+              revenir(null);
+            }}
+          />
+        ) : step === "draft" ? (
+          pileOuFace ? (
+            <PileOuFace picker={picker} onFin={() => setPileOuFace(false)} />
+          ) : (
+            <>
+              <BoutonRetour onClick={() => revenir("methode")}>Retour au choix roulette ou draft</BoutonRetour>
+              <DraftDesJoueurs picker={picker} />
+            </>
+          )
+        ) : tirage ? (
+          <Tirage picker={picker} onFin={() => setTirage(false)} />
+        ) : (
+          <EquipesFormees
+            // Un nouveau tirage repart de ses propres Capitaines.
+            key={picker.teamA.map((p) => p.playerId).join()}
+            picker={picker}
+            onRetour={() => revenir("methode")}
+            onTirage={() => setTirage(!reduireLesAnimations())}
+          />
+        )}
+      </Page>
+    </>
   );
 }
 
-function Steps({ current, picker }: { current: PickerStep; picker: Picker | null }) {
-  const etapes = pickerSteps(picker);
-  const courante = etapes.findIndex(([step]) => step === current);
-  return (
-    <ol aria-label="Étapes du Picker" className="flex flex-wrap gap-3 text-sm">
-      {etapes.map(([step, label], i) => {
-        const faite = i < courante;
-        const active = i === courante;
-        return (
-          <li
-            key={step}
-            aria-current={active ? "step" : undefined}
-            className={cn("flex items-center gap-2", active ? "font-semibold" : "text-muted-foreground")}
-          >
-            <span
-              className={cn(
-                "flex size-6 items-center justify-center rounded-full border text-xs",
-                active && "border-primary bg-primary text-primary-foreground",
-                faite && "border-primary text-foreground",
-              )}
-            >
-              {faite ? <Check aria-hidden className="size-3.5" /> : i + 1}
-            </span>
-            {label}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
+// --- Les dix joueurs ---------------------------------------------------------------------------
 
-// --- Sélection des dix -----------------------------------------------------------------------
-
-function Selection({ initial, onDone, onCancel }: { initial: number[]; onDone: () => void; onCancel?: () => void }) {
+function Selection({ picker, onDone, onCancel }: { picker: Picker | null; onDone: () => void; onCancel?: () => void }) {
   const players = $api.useQuery("get", "/players");
-  const [selected, setSelected] = useState<number[]>(initial);
+  const classement = $api.useQuery("get", "/classements/5v5");
+  const [selected, setSelected] = useState<number[]>(picker?.players.map((p) => p.playerId) ?? []);
   const [search, setSearch] = useState("");
+  const [tous, setTous] = useState(false);
+  const champ = useRef<HTMLInputElement>(null);
   const refresh = usePickerRefresh();
   const select = $api.useMutation("put", "/soirees/open/picker/selection", {
     onSuccess: async () => {
@@ -239,505 +158,369 @@ function Selection({ initial, onDone, onCancel }: { initial: number[]; onDone: (
       setSelected((current) => ajouterCandidats(current, candidats.joueurs.map((j) => j.playerId), SELECTION_SIZE)),
   });
 
+  const plein = selected.length >= SELECTION_SIZE;
   const toggle = (id: number) =>
-    setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
+    setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : plein ? current : [...current, id]));
+  const choisir = (id: number) => {
+    toggle(id);
+    if (search) {
+      setSearch("");
+      champ.current?.focus();
+    }
+  };
 
-  const shown = (players.data ?? [])
-    .filter((p) => matchesPlayer(p, search))
-    .sort((a, b) => a.prenom.localeCompare(b.prenom, "fr"));
+  const parNom = [...(players.data ?? [])].sort((a, b) => a.prenom.localeCompare(b.prenom, "fr", { numeric: true }));
+  const trouves = parNom.filter((p) => matchesPlayer(p, search));
+  const enVocal = new Set(vocal.data?.joueurs.map((j) => j.playerId));
+  const hors = parNom.filter((p) => !enVocal.has(p.id));
+  const games = new Map(classement.data?.joueurs.map((l) => [l.playerId, l.gamesJouees]));
+  const habitues = hors.length <= TOUS_VISIBLES ? hors : [...hors].sort((a, b) => (games.get(b.id) ?? 0) - (games.get(a.id) ?? 0)).slice(0, HABITUES);
+  const autres = hors.filter((p) => !habitues.includes(p));
+
+  const groupe = (titre: string, joueurs: Joueur[], icone?: ReactNode) =>
+    joueurs.length > 0 && (
+      <section aria-label={titre} className="flex flex-col gap-2">
+        <h2 className="titre flex items-center gap-2 text-3xl">
+          {icone}
+          {titre}
+        </h2>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2">
+          {joueurs.map((p) => (
+            <li key={p.id}>
+              <CarteACocher joueur={p} coche={selected.includes(p.id)} bloque={plein && !selected.includes(p.id)} onClick={() => choisir(p.id)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle>
-          Joueurs cochés{" "}
-          <span className={cn("ml-1", selected.length === SELECTION_SIZE ? "text-emerald-400" : "text-muted-foreground")}>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="titre text-6xl">Qui joue ?</h1>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={vocal.isPending || plein} onClick={() => vocal.mutate({})}>
+            <HeadphonesIcon />
+            Ajouter ceux en vocal
+          </Button>
+          <div className="relative">
+            <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-3.5 size-5 text-doux" />
+            <Input
+              ref={champ}
+              type="search"
+              aria-label="Rechercher un joueur"
+              placeholder="Chercher un joueur"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                const premier = trouves.find((p) => !selected.includes(p.id));
+                if (e.key === "Enter" && search && premier && !plein) choisir(premier.id);
+              }}
+              className="w-56 pl-11"
+            />
+          </div>
+        </div>
+      </div>
+      {vocal.isError && <ErrorAlert error={vocal.error} />}
+      {vocal.data && <CandidatsVocauxAjoutes candidats={vocal.data} />}
+      {players.isPending ? (
+        <LoadingRows />
+      ) : players.isError ? (
+        <ErrorAlert error={players.error} onRetry={() => players.refetch()} />
+      ) : search ? (
+        groupe("Résultats", trouves) || <p className="text-doux">Personne à ce nom.</p>
+      ) : (
+        <>
+          {groupe("En vocal", parNom.filter((p) => enVocal.has(p.id)), <HeadphonesIcon aria-hidden className="size-6 text-vert" />)}
+          {groupe(autres.length > 0 ? "Les habitués" : "Les joueurs", habitues)}
+          {tous
+            ? groupe("Les autres", autres)
+            : autres.length > 0 && (
+                <Button variant="outline" className="self-center" onClick={() => setTous(true)}>
+                  Voir les {autres.length} autres joueurs
+                </Button>
+              )}
+        </>
+      )}
+      {select.isError && <ErrorAlert error={select.error} />}
+      <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-plan2 p-3 shadow-2xl">
+        <div className="flex items-center gap-3">
+          <span role="status" className={cn("titre w-16 text-4xl", plein && "text-vert")}>
             {selected.length}/{SELECTION_SIZE}
           </span>
-        </CardTitle>
-        <Input
-          aria-label="Rechercher un joueur"
-          placeholder="Rechercher un joueur"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-xs"
-        />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {players.isPending ? (
-          <LoadingRows />
-        ) : players.isError ? (
-          <ErrorAlert error={players.error} onRetry={() => players.refetch()} />
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((p) => {
-              const checked = selected.includes(p.id);
+          <ol aria-label="Joueurs choisis" className="hidden gap-1 md:flex">
+            {Array.from({ length: SELECTION_SIZE }, (_, i) => {
+              const joueur = parNom.find((p) => p.id === selected[i]);
               return (
-                <li key={p.id}>
-                  <label
-                    className={cn(
-                      "flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm hover:bg-accent",
-                      checked && "border-primary bg-accent/50",
-                    )}
-                  >
-                    <Checkbox checked={checked} onCheckedChange={() => toggle(p.id)} />
-                    <AvatarJoueur prenom={p.prenom} avatarUrl={p.avatarUrl} className="size-6 text-[10px]" />
-                    <span className="flex-1 truncate">
-                      {p.prenom} <span className="text-xs text-muted-foreground">{p.riotId}</span>
-                    </span>
-                    <span className="text-xs text-muted-foreground">{points(p.currentCost)}</span>
-                  </label>
+                <li key={i} className="relative size-10 overflow-hidden rounded-md bg-fond">
+                  {joueur && (
+                    <button
+                      type="button"
+                      aria-label={`Retirer ${joueur.prenom}`}
+                      title={`Retirer ${joueur.prenom}`}
+                      onClick={() => toggle(joueur.id)}
+                      className="tampon absolute inset-0"
+                    >
+                      <PortraitJoueur playerId={joueur.id} prenom={joueur.prenom} />
+                    </button>
+                  )}
                 </li>
               );
             })}
-          </ul>
-        )}
-        {vocal.isError && <ErrorAlert error={vocal.error} />}
-        {vocal.data && <CandidatsVocauxAjoutes candidats={vocal.data} />}
-        {select.isError && <ErrorAlert error={select.error} />}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={selected.length !== SELECTION_SIZE || select.isPending}
-            onClick={() => select.mutate({ body: { playerIds: selected } })}
-          >
-            {selected.length >= SELECTION_SIZE
-              ? "Choisir la méthode"
-              : `Choisir la méthode · encore ${pluriel(SELECTION_SIZE - selected.length, "joueur")}`}
-          </Button>
-          <Button variant="outline" disabled={vocal.isPending} onClick={() => vocal.mutate({})}>
-            Ajouter les joueurs en vocal
-          </Button>
-          {selected.length > 0 && (
-            <Button variant="ghost" onClick={() => setSelected([])}>
-              Tout décocher
-            </Button>
-          )}
+          </ol>
+        </div>
+        <span className="flex flex-wrap gap-2">
           {onCancel && (
             <Button variant="ghost" onClick={onCancel}>
               Annuler
             </Button>
           )}
-        </div>
-      </CardContent>
-    </Card>
+          {selected.length > 0 && (
+            <Button variant="ghost" onClick={() => setSelected([])}>
+              Vider
+            </Button>
+          )}
+          <Button disabled={!plein || select.isPending} onClick={() => select.mutate({ body: { playerIds: selected } })}>
+            {plein ? "Former les équipes" : `Encore ${pluriel(SELECTION_SIZE - selected.length, "joueur")}`}
+          </Button>
+        </span>
+      </div>
+    </div>
   );
 }
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+function CarteACocher({ joueur, coche, bloque, onClick }: { joueur: Joueur; coche: boolean; bloque: boolean; onClick: () => void }) {
+  const tier = costTier(joueur.currentCost);
+  const role = roleDeJeu(joueur.mainRole);
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={coche}
+      aria-label={`${joueur.prenom}, cost ${joueur.currentCost.toFixed(1)}`}
+      disabled={bloque}
+      onClick={onClick}
+      className={cn(
+        "group relative block aspect-[4/5] w-full overflow-hidden rounded-lg text-left transition duration-200",
+        coche ? "ring-3 ring-white" : "opacity-55 grayscale enabled:hover:opacity-100 enabled:hover:grayscale-0",
+      )}
+    >
+      <PortraitJoueur playerId={joueur.id} prenom={joueur.prenom} className={cn("transition-transform duration-500", coche && "scale-110")} />
+      <span className="absolute inset-0 bg-linear-to-t from-black/90 to-transparent to-65%" />
+      {coche && (
+        <span className="tampon absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-white text-black">
+          <CheckIcon className="size-4.5" strokeWidth={3} />
+        </span>
+      )}
+      <span className="absolute inset-x-2 bottom-2">
+        <span className="titre block truncate text-[26px]">{joueur.prenom}</span>
+        <span className="mt-1 flex items-center gap-1.5 text-sm">
+          {role && <IconeRole role={role} className="size-4" />}
+          <span className={cn("titre text-lg", costTierTexte[tier])}>{tier}</span>
+          <span className="chiffre text-xs text-zinc-300">{joueur.currentCost.toFixed(1)}</span>
+        </span>
+      </span>
+    </button>
+  );
+}
 
 function CandidatsVocauxAjoutes({ candidats }: { candidats: Schemas["CandidatsVocaux"] }) {
-  if (!candidats.channelId) return <p className="text-sm text-muted-foreground">Personne n'est en vocal.</p>;
+  const n = candidats.joueurs.length;
   return (
-    <p className="text-sm text-muted-foreground">
-      {pluriel(candidats.joueurs.length, "joueur")} en vocal ajouté{candidats.joueurs.length > 1 ? "s" : ""}
-      {candidats.membresNonLies > 0 && ` · ${pluriel(candidats.membresNonLies, "membre")} en vocal sans joueur lié`}
+    <p role="status" className="surgit flex items-center gap-2 text-doux">
+      <img src="/logos/discord.svg" alt="" className="size-4.5" />
+      {!candidats.channelId
+        ? "Personne n'est en vocal."
+        : `${pluriel(n, "joueur")} en vocal${candidats.membresNonLies > 0 ? `, ${pluriel(candidats.membresNonLies, "membre")} en vocal sans joueur lié` : ""}`}
     </p>
   );
 }
 
-function SelectedPlayers({ picker, onEdit }: { picker: Picker; onEdit: () => void }) {
+// --- Roulette ou draft ---------------------------------------------------------------------------
+
+function Scene({ champion, titre, texte, children }: { champion: string; titre: string; texte: string; children: ReactNode }) {
   return (
-    <section aria-label="Les dix joueurs" className="flex flex-wrap items-center gap-2">
-      {picker.players.map((p) => (
-        <Badge key={p.playerId} variant="secondary" className="gap-1.5 pl-1">
-          <AvatarJoueur prenom={p.prenom} avatarUrl={p.avatarUrl} className="size-5 text-[9px]" />
-          {p.prenom}
-        </Badge>
-      ))}
-      <Button variant="link" size="sm" onClick={onEdit}>
-        Changer la sélection
-      </Button>
+    <section aria-label={titre} className="relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-xl p-6">
+      <img src={splashUrl(champion)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_15%]" />
+      <span className="absolute inset-0 bg-linear-to-t from-black via-black/75 to-black/10" />
+      <div className="relative flex flex-col gap-4">
+        <h2 className="titre text-6xl">{titre}</h2>
+        <p className="max-w-md text-zinc-200">{texte}</p>
+        {children}
+      </div>
     </section>
   );
 }
 
-// --- Méthode : Draft ou Roulette ---------------------------------------------------------------
+function useRoulette(onDone: () => void) {
+  const refresh = usePickerRefresh();
+  return $api.useMutation("post", "/soirees/open/picker/roulette", {
+    onSuccess: async () => {
+      await refresh();
+      onDone();
+    },
+  });
+}
 
 function Methode({
   picker,
+  onRetour,
+  onGarder,
   onDraft,
   onRoulette,
-  onCancel,
 }: {
   picker: Picker;
-  onDraft: (tirageAuSort: boolean) => void;
+  onRetour: () => void;
+  onGarder?: () => void;
+  onDraft: (auSort: boolean) => void;
   onRoulette: () => void;
-  onCancel?: () => void;
 }) {
+  const roulette = useRoulette(onRoulette);
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <LancerDraft picker={picker} onDone={onDraft} />
-        <TirerRoulette onDone={onRoulette} />
-      </div>
-      {onCancel && (
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Button variant="ghost" onClick={onCancel}>
-            Garder les Équipes actuelles
-          </Button>
+          <BoutonRetour onClick={onRetour}>Retour aux joueurs</BoutonRetour>
+          <h1 className="titre text-6xl">On fait les équipes comment ?</h1>
         </div>
-      )}
+        {onGarder && (
+          <Button variant="outline" onClick={onGarder}>
+            Garder les équipes actuelles
+          </Button>
+        )}
+      </div>
+      <ul aria-label="Les dix joueurs" className="flex flex-wrap gap-1.5">
+        {picker.players.map((p) => (
+          <li key={p.playerId} className="flex items-center gap-2 rounded-lg bg-plan py-1 pr-3 pl-1">
+            <span className="relative size-8 overflow-hidden rounded-md">
+              <PortraitJoueur playerId={p.playerId} prenom={p.prenom} />
+            </span>
+            {p.prenom}
+          </li>
+        ))}
+      </ul>
+      {roulette.isError && <ErrorAlert error={roulette.error} />}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Scene champion="TwistedFate" titre="La roulette" texte="Équilibrée : au plus 1 point de cost d'écart. Au hasard : aucune pitié.">
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={roulette.isPending} onClick={() => roulette.mutate({ body: { variante: "Equilibree" } })}>
+              <ScaleIcon />
+              Équilibrée
+            </Button>
+            <Button variant="outline" disabled={roulette.isPending} onClick={() => roulette.mutate({ body: { variante: "Aleatoire" } })}>
+              <DicesIcon />
+              Au hasard
+            </Button>
+          </div>
+        </Scene>
+        <Scene champion="Azir" titre="La draft" texte="Deux capitaines choisissent leurs joueurs, un par un, chacun son tour.">
+          <LancerDraft picker={picker} onDone={onDraft} />
+        </Scene>
+      </div>
     </div>
   );
 }
 
-type CapitainesChoisis = Record<Equipe, number>;
-
-/**
- * Après une Roulette : un Capitaine par Équipe, choisi parmi les joueurs de cette Équipe. Les deux
- * listes s'excluent donc (une Équipe n'a aucun joueur de l'autre) ; l'API le refuse aussi.
- */
-function DesignerCapitaines({
-  picker,
-  onDone,
-  onBack,
-}: {
-  picker: Picker;
-  onDone: (choisis: CapitainesChoisis) => void;
-  onBack: () => void;
-}) {
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Capitaines</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
-          <CapitaineSelect label="Capitaine A" players={picker.teamA} value={a} exclu={b} onChange={setA} />
-          <CapitaineSelect label="Capitaine B" players={picker.teamB} value={b} exclu={a} onChange={setB} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={a === "" || b === "" || a === b} onClick={() => onDone({ A: Number(a), B: Number(b) })}>
-            Valider les capitaines
-          </Button>
-          <Button variant="ghost" onClick={onBack}>
-            Retour aux équipes
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-const designations: [Schemas["DesignationCapitaines"], string][] = [
-  ["PlusGrosCosts", "Les deux plus gros costs"],
-  ["AuHasard", "Au hasard"],
-  ["Manuels", "À la main"],
-];
-
-const PILE_OU_FACE = "pile-ou-face";
-
-function LancerDraft({ picker, onDone }: { picker: Picker; onDone: (tirageAuSort: boolean) => void }) {
+function LancerDraft({ picker, onDone }: { picker: Picker; onDone: (auSort: boolean) => void }) {
   const [designation, setDesignation] = useState<Schemas["DesignationCapitaines"]>("PlusGrosCosts");
-  const [capitaineA, setCapitaineA] = useState<string>("");
-  const [capitaineB, setCapitaineB] = useState<string>("");
-  const [premierPick, setPremierPick] = useState<string>(PILE_OU_FACE);
+  const [capitaines, setCapitaines] = useState<Record<Equipe, string>>({ A: "", B: "" });
+  const [premier, setPremier] = useState<"sort" | Equipe>("sort");
   const refresh = usePickerRefresh();
   const draft = $api.useMutation("post", "/soirees/open/picker/draft", {
     onSuccess: async () => {
       await refresh();
-      onDone(premierPick === PILE_OU_FACE);
+      onDone(premier === "sort");
     },
   });
-
   const manuels = designation === "Manuels";
-  const ready = !manuels || (capitaineA !== "" && capitaineB !== "");
+  const pret = !manuels || (capitaines.A !== "" && capitaines.B !== "");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Draft</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <Field label="Capitaines">
-          <Select value={designation} onValueChange={(v) => setDesignation(v as Schemas["DesignationCapitaines"])}>
-            <SelectTrigger aria-label="Capitaines" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {designations.map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        {manuels && (
-          <div className="grid grid-cols-2 gap-3">
-            <CapitaineSelect
-              label="Capitaine A"
-              players={picker.players}
-              value={capitaineA}
-              exclu={capitaineB}
-              onChange={setCapitaineA}
-            />
-            <CapitaineSelect
-              label="Capitaine B"
-              players={picker.players}
-              value={capitaineB}
-              exclu={capitaineA}
-              onChange={setCapitaineB}
-            />
-          </div>
-        )}
-        <Field label="Premier pick">
-          <Select value={premierPick} onValueChange={setPremierPick}>
-            <SelectTrigger aria-label="Premier pick" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={PILE_OU_FACE}>Pile ou face</SelectItem>
-              <SelectItem value="A">Équipe A</SelectItem>
-              <SelectItem value="B">Équipe B</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        {draft.isError && <ErrorAlert error={draft.error} />}
-        <div>
-          <Button
-            disabled={!ready || draft.isPending}
-            onClick={() =>
-              draft.mutate({
-                body: {
-                  capitaines: designation,
-                  capitaineA: manuels ? Number(capitaineA) : null,
-                  capitaineB: manuels ? Number(capitaineB) : null,
-                  premierPick: premierPick === PILE_OU_FACE ? null : premierPick,
-                },
-              })
-            }
-          >
-            Lancer la Draft
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function CapitaineSelect({
-  label,
-  players,
-  value,
-  exclu,
-  onChange,
-}: {
-  label: string;
-  players: Participant[];
-  value: string;
-  /** Le joueur déjà capitaine de l'autre Équipe : il n'est pas sélectionnable ici. */
-  exclu: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field label={label}>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger aria-label={label} className="w-full">
-          <SelectValue placeholder="Choisir" />
-        </SelectTrigger>
-        <SelectContent>
-          {players.map((p) => (
-            <SelectItem key={p.playerId} value={String(p.playerId)} disabled={String(p.playerId) === exclu}>
-              {p.prenom}
-            </SelectItem>
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="w-28 text-zinc-300">Capitaines</span>
+        <Seg
+          label="Capitaines"
+          valeur={designation}
+          onChange={setDesignation}
+          options={[
+            ["PlusGrosCosts", "Plus gros costs"],
+            ["AuHasard", "Au hasard"],
+            ["Manuels", "À la main"],
+          ]}
+        />
+      </div>
+      {manuels && (
+        <div className="surgit grid grid-cols-2 gap-2">
+          {(["A", "B"] as const).map((equipe) => (
+            <Select key={equipe} value={capitaines[equipe]} onValueChange={(v) => setCapitaines({ ...capitaines, [equipe]: v })}>
+              <SelectTrigger aria-label={`Capitaine ${equipe}`} className="w-full">
+                <SelectValue placeholder={`Capitaine ${equipe}`} />
+              </SelectTrigger>
+              <SelectContent>
+                {picker.players.map((p) => (
+                  <SelectItem key={p.playerId} value={String(p.playerId)} disabled={String(p.playerId) === capitaines[equipe === "A" ? "B" : "A"]}>
+                    {p.prenom}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ))}
-        </SelectContent>
-      </Select>
-    </Field>
-  );
-}
-
-function TirerRoulette({ onDone }: { onDone: () => void }) {
-  const refresh = usePickerRefresh();
-  const roulette = $api.useMutation("post", "/soirees/open/picker/roulette", {
-    onSuccess: async () => {
-      await refresh();
-      onDone();
-    },
-  });
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Roulette</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          Aléatoire : deux équipes au pur hasard. Équilibrée : au hasard parmi les tirages dont l'écart de cost est
-          d'au plus 1 point.
-        </p>
-        {roulette.isError && <ErrorAlert error={roulette.error} />}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={roulette.isPending}
-            onClick={() => roulette.mutate({ body: { variante: "Equilibree" } })}
-          >
-            Roulette Équilibrée
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={roulette.isPending}
-            onClick={() => roulette.mutate({ body: { variante: "Aleatoire" } })}
-          >
-            Roulette Aléatoire
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// --- Draft en cours ------------------------------------------------------------------------------
-
-/** La Draft : le capitaine au trait choisit dans une fenêtre ; le pile ou face la précède. */
-function DraftEnCours({
-  picker,
-  pileOuFace,
-  onPileOuFaceDone,
-}: {
-  picker: Picker;
-  pileOuFace: boolean;
-  onPileOuFaceDone: () => void;
-}) {
-  const [choixOuvert, setChoixOuvert] = useState(true);
-  const auTrait = picker.equipeAuTrait as Equipe;
-  const capitaine = picker.players.find((p) => p.playerId === (auTrait === "A" ? picker.capitaineA : picker.capitaineB));
-
-  return (
-    <div className="flex flex-col gap-4">
-      <Teams picker={picker} highlight={auTrait} />
-      <div>
-        <Button onClick={() => setChoixOuvert(true)}>
-          {capitaine ? `${capitaine.prenom}, choisis un joueur` : `Équipe ${auTrait}, choisis un joueur`}
-        </Button>
-      </div>
-      {pileOuFace ? (
-        <PileOuFaceDialog picker={picker} onClose={onPileOuFaceDone} />
-      ) : (
-        choixOuvert && <ChoixCapitaineDialog picker={picker} onClose={() => setChoixOuvert(false)} />
-      )}
-    </div>
-  );
-}
-
-// --- Équipes formées : Autorole et validation ---------------------------------------------------
-
-function EquipesFormees({
-  picker,
-  onRelancer,
-  onGarder,
-}: {
-  picker: Picker;
-  onRelancer: () => void;
-  onGarder: () => void;
-}) {
-  return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Voilà les équipes</h2>
-      <Teams picker={picker} />
-      {picker.methode === "Roulette" && picker.variante ? (
-        <RelancerRoulette variante={picker.variante} onRelancer={onRelancer} onGarder={onGarder} />
-      ) : (
-        <div>
-          <Button onClick={onGarder}>Garder ces équipes</Button>
         </div>
       )}
-    </div>
-  );
-}
-
-function RelancerRoulette({
-  variante,
-  onRelancer,
-  onGarder,
-}: {
-  variante: NonNullable<Schemas["RouletteVariante"]>;
-  onRelancer: () => void;
-  onGarder: () => void;
-}) {
-  const refresh = usePickerRefresh();
-  const roulette = $api.useMutation("post", "/soirees/open/picker/roulette", {
-    onSuccess: async () => {
-      await refresh();
-      onRelancer();
-    },
-  });
-  const other = variante === "Equilibree" ? "Aleatoire" : "Equilibree";
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">
-          Roulette {variante === "Equilibree" ? "équilibrée" : "aléatoire"}
-        </span>
-        <Button variant="outline" disabled={roulette.isPending} onClick={() => roulette.mutate({ body: { variante } })}>
-          Relancer le tirage
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={roulette.isPending}
-          onClick={() => roulette.mutate({ body: { variante: other } })}
-        >
-          Tirer en {other === "Equilibree" ? "Équilibrée" : "Aléatoire"}
-        </Button>
-        <Button onClick={onGarder}>Garder ces équipes</Button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="w-28 text-zinc-300">Premier choix</span>
+        <Seg
+          label="Premier choix"
+          valeur={premier}
+          onChange={setPremier}
+          options={[
+            ["sort", "Pile ou face"],
+            ["A", "Équipe A"],
+            ["B", "Équipe B"],
+          ]}
+        />
       </div>
-      {roulette.isError && <ErrorAlert error={roulette.error} />}
-    </div>
+      {draft.isError && <ErrorAlert error={draft.error} />}
+      <Button
+        className="self-start"
+        disabled={!pret || draft.isPending}
+        onClick={() =>
+          draft.mutate({
+            body: {
+              capitaines: designation,
+              capitaineA: manuels ? Number(capitaines.A) : null,
+              capitaineB: manuels ? Number(capitaines.B) : null,
+              premierPick: premier === "sort" ? null : premier,
+            },
+          })
+        }
+      >
+        <CrownIcon />
+        Lancer la draft
+      </Button>
+    </>
   );
 }
 
-function Autorole({ picker, onDone }: { picker: Picker; onDone: () => void }) {
-  const [variante, setVariante] = useState<Schemas["AutoroleVariante"]>("HorsRole");
+// --- Les équipes formées : couronnes, rôles et options de la Série --------------------------------
+
+function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onRetour: () => void; onTirage: () => void }) {
+  const navigate = useNavigate();
   const refresh = usePickerRefresh();
+  const parRoulette = picker.methode === "Roulette";
+  // Après une Draft, les Capitaines sont déjà désignés ; après une Roulette, le plus gros cost de chaque Équipe, au choix.
+  const [choisis, setChoisis] = useState<Record<Equipe, number>>({ A: plusGrosCost(picker.teamA), B: plusGrosCost(picker.teamB) });
+  const capitaine = (equipe: Equipe) => (parRoulette ? choisis[equipe] : equipe === "A" ? picker.capitaineA : picker.capitaineB);
+  const [rolesEnTirage, setRolesEnTirage] = useState(0);
+
+  const roulette = useRoulette(onTirage);
   const autorole = $api.useMutation("post", "/soirees/open/picker/autorole", {
     onSuccess: async () => {
       await refresh();
-      onDone();
+      if (!reduireLesAnimations()) setRolesEnTirage(picker.players.length);
     },
   });
-  const done = [...picker.teamA, ...picker.teamB].some((p) => p.role);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          Autorole <span className="text-sm font-normal text-muted-foreground">facultatif</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <Field label="Variante">
-          <Select value={variante} onValueChange={(v) => setVariante(v as Schemas["AutoroleVariante"])}>
-            <SelectTrigger aria-label="Variante d'Autorole" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="HorsRole">Hors rôle (personne sur son rôle principal)</SelectItem>
-              <SelectItem value="Aleatoire">Aléatoire</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        {autorole.isError && <ErrorAlert error={autorole.error} />}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={autorole.isPending} onClick={() => autorole.mutate({ body: { variante } })}>
-            {done ? "Relancer l'Autorole" : "Lancer l'Autorole"}
-          </Button>
-          <Button variant="ghost" onClick={onDone}>
-            Passer
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Valider({ capitaines }: { capitaines: CapitainesChoisis | null }) {
-  const refresh = usePickerRefresh();
-  const navigate = useNavigate();
   const validate = $api.useMutation("post", "/soirees/open/picker/validate", {
     onSuccess: async ({ seriesId }) => {
       await refresh();
@@ -745,58 +528,93 @@ function Valider({ capitaines }: { capitaines: CapitainesChoisis | null }) {
     },
   });
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Créer la Série</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <SeriesOptionsForm
-          submitLabel="Créer la série"
-          pending={validate.isPending}
-          error={validate.isError ? validate.error : null}
-          onSubmit={(options) =>
-            validate.mutate({
-              body: { ...options, capitaineA: capitaines?.A ?? null, capitaineB: capitaines?.B ?? null },
-            })
-          }
-        />
-      </CardContent>
-    </Card>
+  const rolesTires = [...picker.teamA, ...picker.teamB].some((p) => p.role);
+  const occupe = roulette.isPending || autorole.isPending || rolesEnTirage > 0;
+  const surJoueur = (equipe: Equipe) => (joueur: Schemas["GameParticipantDto"], rang: number) => (
+    <>
+      {rolesEnTirage > 0 && joueur.role && (
+        <TirageDeRole role={joueur.role} rang={rang * 2 + (equipe === "B" ? 1 : 0)} onFin={() => setRolesEnTirage((n) => n - 1)} />
+      )}
+      {parRoulette && joueur.playerId !== capitaine(equipe) && (
+        <button
+          type="button"
+          aria-label={`${joueur.prenom} capitaine de l'équipe ${equipe}`}
+          title="Donner la couronne"
+          onClick={() => setChoisis({ ...choisis, [equipe]: joueur.playerId })}
+          className="absolute top-0 left-0 flex size-11 items-start p-1.5 text-[#fff] opacity-60 hover:text-or hover:opacity-100 focus-visible:opacity-100"
+        >
+          <span className="flex size-7 items-center justify-center rounded-md bg-[#000]/70">
+            <CrownIcon className="size-4.5" />
+          </span>
+        </button>
+      )}
+    </>
   );
-}
 
-// --- Composants communs --------------------------------------------------------------------------
-
-function Teams({ picker, highlight }: { picker: Picker; highlight?: Equipe }) {
   return (
-    <section aria-label="Équipes" className="flex flex-col gap-2">
-      <div className="grid gap-4 md:grid-cols-2">
-        <TeamCard
-          equipe="A"
-          players={picker.teamA}
-          cost={picker.teamACost}
-          highlighted={highlight === "A"}
-        />
-        <TeamCard
-          equipe="B"
-          players={picker.teamB}
-          cost={picker.teamBCost}
-          highlighted={highlight === "B"}
-        />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <BoutonRetour onClick={onRetour}>Retour au choix roulette ou draft</BoutonRetour>
+          <h1 className="titre text-6xl">Voilà les équipes</h1>
+        </div>
+        {parRoulette && (
+          <div className="flex flex-wrap gap-2">
+            {(["Equilibree", "Aleatoire"] as const).map((variante) => (
+              <Button key={variante} variant="outline" disabled={occupe} onClick={() => roulette.mutate({ body: { variante } })}>
+                {variante === "Equilibree" ? <ScaleIcon /> : <DicesIcon />}
+                {picker.variante === variante ? "Relancer" : variante === "Equilibree" ? "Tirer en équilibrée" : "Tirer au hasard"}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        Écart de cost : {points(picker.ecartCost)}
-      </p>
-    </section>
+      {roulette.isError && <ErrorAlert error={roulette.error} />}
+      <section aria-label="Équipes" className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
+        <TeamCard equipe="A" players={picker.teamA} cost={picker.teamACost} capitaine={capitaine("A")} surJoueur={surJoueur("A")} />
+        <TeamCard equipe="B" players={picker.teamB} cost={picker.teamBCost} capitaine={capitaine("B")} surJoueur={surJoueur("B")} />
+      </section>
+      <Balance a={picker.teamACost} b={picker.teamBCost} ecart={picker.ecartCost} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button variant="outline" disabled={occupe} onClick={() => autorole.mutate({ body: { variante: "Aleatoire" } })}>
+          <DicesIcon className={cn(rolesEnTirage > 0 && "animate-spin")} />
+          {rolesTires ? "Relancer les rôles" : "Tirer les rôles au hasard"}
+        </Button>
+        <span className="text-doux">
+          {!rolesTires && "Sinon, on voit ça en jeu. "}
+          {parRoulette && "Clique une couronne pour changer de capitaine."}
+        </span>
+      </div>
+      {autorole.isError && <ErrorAlert error={autorole.error} />}
+      <SeriesOptionsForm
+        submitLabel="Créer la série"
+        pending={validate.isPending || occupe}
+        error={validate.isError ? validate.error : null}
+        onSubmit={(options) =>
+          validate.mutate({
+            body: { ...options, capitaineA: parRoulette ? choisis.A : null, capitaineB: parRoulette ? choisis.B : null },
+          })
+        }
+      />
+    </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+/** L'écart entre les deux Équipes, qui penche du côté le plus fort. */
+function Balance({ a, b, ecart }: { a: number; b: number; ecart: number }) {
+  const equilibre = ecart <= 1;
+  const penche = ecart < 0.1 ? "" : `${ecart > 2.5 ? "tres" : "vers"}-${a > b ? "a" : "b"}`;
   return (
-    <div className="flex flex-col gap-2">
-      <Label>{label}</Label>
-      {children}
+    <div className="flex flex-col items-center gap-1 py-1">
+      <div aria-hidden className={cn("balance flex w-full max-w-md items-center", penche)}>
+        <span className="size-4 rounded-full bg-white" />
+        <span className="h-1 flex-1 bg-white" />
+        <span className="size-4 rounded-full bg-white" />
+      </div>
+      <span aria-hidden className="size-0 border-x-[10px] border-b-[16px] border-x-transparent border-b-white" />
+      <p role="status" className={equilibre ? "text-vert" : "text-or"}>
+        {equilibre ? `Équilibré, ${ecart.toFixed(1)} d'écart` : `${ecart.toFixed(1)} d'écart, équipe ${a > b ? "A" : "B"} favorite`}
+      </p>
     </div>
   );
 }

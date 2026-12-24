@@ -30,6 +30,7 @@ export const player = (overrides: Partial<Schemas["PlayerDto"]> = {}): Schemas["
   peakLp: 0,
   currentCost: 3,
   costEvolution: null,
+  championFavori: null,
   avatarUrl: null,
   ...overrides,
 });

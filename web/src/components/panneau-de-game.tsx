@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 export function PanneauDeGame({ gameId }: { gameId: number }) {
   const game = $api.useQuery("get", "/games/{id}", { params: { path: { id: gameId } } });
   return (
-    <div className="flex flex-col gap-3 rounded-b-xl border-t border-white/10 bg-black/25 p-3">
+    <div className="flex flex-col gap-3 border-t border-trait bg-black/25 p-3">
       {game.isPending ? (
         <LoadingRows />
       ) : game.isError ? (
@@ -28,7 +28,7 @@ export function PanneauDeGame({ gameId }: { gameId: number }) {
       <Link
         to="/games/$gameId"
         params={{ gameId: String(gameId) }}
-        className="self-center text-sm text-muted-foreground hover:text-foreground"
+        className="btn creux self-start"
       >
         Voir la game complète ›
       </Link>

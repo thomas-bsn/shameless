@@ -31,7 +31,7 @@ const calme = {
 
 const liste = (clips: () => Clip[]) => () => json({ items: clips(), total: clips().length, page: 1, taille: 50 });
 
-describe("Administration : onglet Clips du Fond", () => {
+describe("Administration : onglet Clips", () => {
   it("liste tous les clips avec leur état et laisse masquer puis réafficher un clip", async () => {
     let clips = [clip({ id: 1, nomFichier: "pentakill.mp4" }), clip({ id: 2, nomFichier: "baron.mp4", masqueDuFond: true })];
     const api = mockApi({
@@ -50,16 +50,16 @@ describe("Administration : onglet Clips du Fond", () => {
 
     const premier = (await screen.findByText("pentakill.mp4")).closest("li") as HTMLElement;
     const second = screen.getByText("baron.mp4").closest("li") as HTMLElement;
-    expect(within(premier).getByText("Dans le Fond")).toBeInTheDocument();
-    expect(within(second).getByText("Masqué")).toBeInTheDocument();
+    expect(within(premier).queryByText("Masqué du fond")).not.toBeInTheDocument();
+    expect(within(second).getByText("Masqué du fond")).toBeInTheDocument();
 
-    await userEvent.click(within(premier).getByRole("switch", { name: "Clip dans le Fond" }));
+    await userEvent.click(within(premier).getByRole("button", { name: "Masquer pentakill.mp4" }));
     await vi.waitFor(() => expect(api.mock.calls.some(([r]) => r.method === "PUT")).toBe(true));
-    expect(await within(premier).findByText("Masqué")).toBeInTheDocument();
+    expect(await within(premier).findByText("Masqué du fond")).toBeInTheDocument();
 
-    await userEvent.click(within(premier).getByRole("switch", { name: "Clip dans le Fond" }));
+    await userEvent.click(within(premier).getByRole("button", { name: "Remettre pentakill.mp4" }));
     await vi.waitFor(() => expect(api.mock.calls.some(([r]) => r.method === "DELETE")).toBe(true));
-    expect(await within(premier).findByText("Dans le Fond")).toBeInTheDocument();
+    expect(await within(premier).findByRole("button", { name: "Masquer pentakill.mp4" })).toBeInTheDocument();
   });
 
   it("n'affiche que les clips masqués avec le filtre « Masqués »", async () => {
@@ -75,10 +75,52 @@ describe("Administration : onglet Clips du Fond", () => {
     renderApp("/administration?onglet=clips");
 
     await screen.findByText("pentakill.mp4");
-    await userEvent.click(screen.getByRole("switch", { name: "Masqués" }));
+    await userEvent.click(screen.getByRole("button", { name: "Masqués" }));
 
     await vi.waitFor(() => expect(screen.queryByText("pentakill.mp4")).not.toBeInTheDocument());
     expect(screen.getByText("baron.mp4")).toBeInTheDocument();
     expect(api.mock.calls.some(([r]) => new URL(r.url).searchParams.get("masques") === "true")).toBe(true);
+  });
+
+  it("range les clips par jour d'ajout, le plus récent d'abord", async () => {
+    mockApi({
+      ...calme,
+      "GET /clips": liste(() => [
+        clip({ id: 2, nomFichier: "ancien.mp4", publieLe: "2026-10-12T13:30:00Z" }),
+        clip({ id: 1, nomFichier: "recent.mp4", publieLe: "2026-10-17T13:30:00Z" }),
+      ]),
+    });
+    renderApp("/administration?onglet=clips");
+
+    await screen.findByText("recent.mp4");
+    const [recent, ancien] = ["samedi 17 octobre 2026", "lundi 12 octobre 2026"].map((name) => screen.getByRole("region", { name }));
+    expect(within(recent!).getByText("recent.mp4")).toBeInTheDocument();
+    expect(within(ancien!).getByText("ancien.mp4")).toBeInTheDocument();
+    expect(recent!.compareDocumentPosition(ancien!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("ne supprime un clip qu'après confirmation", async () => {
+    let clips = [clip()];
+    const api = mockApi({
+      ...calme,
+      "GET /clips": liste(() => clips),
+      "DELETE /clips/1": () => {
+        clips = [];
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderApp("/administration?onglet=clips");
+    const supprimes = () => api.mock.calls.filter(([r]) => r.method === "DELETE");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Supprimer pentakill.mp4" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Annuler" }));
+    expect(supprimes()).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "Supprimer pentakill.mp4" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Supprimer" }));
+
+    expect(await screen.findByText("Clip supprimé.")).toBeInTheDocument();
+    expect(supprimes()).toHaveLength(1);
+    expect(screen.queryByText("pentakill.mp4")).not.toBeInTheDocument();
   });
 });

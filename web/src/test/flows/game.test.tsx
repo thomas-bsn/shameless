@@ -106,22 +106,15 @@ describe("Page d'une Game", () => {
 
     renderApp("/games/42");
 
-    expect(await screen.findByRole("heading", { name: "Victoire de l'Équipe B · 30:34" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Game 2" })).toBeInTheDocument();
     const entete = screen.getByRole("region", { name: "En-tête de la game" });
-    const bleue = within(entete).getByRole("group", { name: "Équipe B (côté bleu)" });
-    expect(bleue).toHaveTextContent("Équipe B");
-    expect(bleue).toHaveTextContent("Victoire");
-    const rouge = within(entete).getByRole("group", { name: "Équipe A (côté rouge)" });
-    expect(rouge).toHaveTextContent("Équipe A");
-    expect(rouge).toHaveTextContent("Défaite");
-    expect(within(rouge).getAllByRole("img")).toHaveLength(2);
-    const centre = within(entete).getByRole("group", { name: "Score" });
-    expect(centre).toHaveTextContent("3 : 8");
-    expect(centre).toHaveTextContent("30:34");
-    expect(centre).toHaveTextContent("Game 2 · BO3 · 1 – 1");
-    expect(centre).toHaveTextContent(/16 oct/);
-    expect(within(entete).getByRole("link", { name: "Voir la Série" })).toHaveAttribute("href", "/series/5");
-    expect(screen.getByRole("tab", { name: "Général" })).toBeInTheDocument();
+    expect(within(within(entete).getByRole("list", { name: "Équipe A" })).getAllByRole("link")).toHaveLength(2);
+    expect(within(entete).getByRole("list", { name: "Équipe B" })).toBeInTheDocument();
+    expect(within(entete).getByLabelText("Kills")).toHaveTextContent("8 – 3");
+    expect(entete).toHaveTextContent(/L'équipe B gagne\s*en 30:34/);
+    expect(entete).toHaveTextContent(/Série BO3, 1 – 1, .*16 oct/);
+    expect(within(entete).getByRole("link", { name: "Série BO3" })).toHaveAttribute("href", "/series/5");
+    expect(screen.getByRole("tab", { name: "Scores" })).toBeInTheDocument();
   });
 
   it("masque le score de kills quand les stats ne les donnent pas, sans rien inventer", async () => {
@@ -136,10 +129,10 @@ describe("Page d'une Game", () => {
 
     renderApp("/games/42");
 
-    const centre = await screen.findByRole("group", { name: "Score" });
-    expect(centre).not.toHaveTextContent(/\d+ : \d+/);
-    expect(centre).not.toHaveTextContent("30:34");
-    expect(centre).toHaveTextContent("Game 2 · BO3 · 1 – 1");
+    const entete = await screen.findByRole("region", { name: "En-tête de la game" });
+    expect(within(entete).queryByLabelText("Kills")).not.toBeInTheDocument();
+    expect(entete).not.toHaveTextContent("30:34");
+    expect(entete).toHaveTextContent("L'équipe B gagne");
   });
 
   it("affiche les joueurs des deux équipes dans deux tableaux avec leurs stats et leur note sur 100", async () => {
@@ -176,10 +169,10 @@ describe("Page d'une Game", () => {
 
     renderApp("/games/42");
 
-    expect(await within(await screen.findByRole("listitem", { name: "Dan" })).findByText("DOFD")).toBeInTheDocument();
-    expect(within(ligne("Bob")).queryByText("DOFD")).not.toBeInTheDocument();
+    expect(await within(await screen.findByRole("listitem", { name: "Dan" })).findByText("LA GROSSE MERDE")).toBeInTheDocument();
+    expect(within(ligne("Bob")).queryByText("LA GROSSE MERDE")).not.toBeInTheDocument();
 
-    const dofd = screen.getByRole("group", { name: "DOFD" });
+    const dofd = screen.getByRole("group", { name: "LA GROSSE MERDE" });
     expect(within(dofd).getByText("2 voix")).toBeInTheDocument();
   });
 
@@ -236,7 +229,7 @@ describe("Page d'une Game", () => {
 
     renderApp("/games/42");
 
-    expect(await screen.findByRole("heading", { name: "Victoire de l'Équipe B" })).toBeInTheDocument();
+    expect(await screen.findByText("L'équipe B gagne")).toBeInTheDocument();
     expect(screen.getByText(/Résultat saisi à la main/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Équipe A · Red side" })).getByText("Alice")).toBeInTheDocument();

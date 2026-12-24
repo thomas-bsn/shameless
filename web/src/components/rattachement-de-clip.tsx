@@ -26,6 +26,7 @@ export function useRelireLesClips() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["get", "/clips"] }),
       queryClient.invalidateQueries({ queryKey: ["get", "/clips/sans-game"] }),
+      queryClient.invalidateQueries({ queryKey: ["get", "/clips/fond"] }),
       queryClient.invalidateQueries({ queryKey: ["get", "/games/{gameId}/clips"] }),
     ]);
 }

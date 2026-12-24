@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
 import { type Participant, type Side, sideName } from "@/components/game-equipe-table";
@@ -8,7 +8,7 @@ import { BadgeDeTitre, type Titre } from "@/components/icones-de-jeu/badge-de-ti
 import { IconeObjectif, type Objectif } from "@/components/icones-de-jeu/icone-objectif";
 import { IconeRole, type Role } from "@/components/icones-de-jeu/icone-role";
 import { IconeChampion, IconeObjet, IconeRune, IconeSort } from "@/components/icones-de-jeu/icones-catalogue";
-import { PanneauImpact } from "@/components/panneau-impact";
+import { NoteDuJoueur } from "@/components/note-du-joueur";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { millierLabel, nombreLabel, parMinuteLabel, partLabel, statLabel, titreDeBadge, trierParRole } from "@/lib/game";
@@ -89,18 +89,18 @@ const DENSITES = {
     portrait: "size-10 rounded-lg border-2 @min-[64rem]:size-12",
     niveau: "h-4 min-w-4 px-0.5 text-[10px] @min-[64rem]:h-5 @min-[64rem]:min-w-5 @min-[64rem]:px-1 @min-[64rem]:text-[11px]",
     nom: "gap-2 @min-[64rem]:gap-2.5",
-    sousTexte: "text-[11px] @min-[64rem]:text-xs",
+    sousTexte: "text-xs",
     place: "text-xs",
     sorts: "size-5 @min-[48rem]:size-6 @min-[64rem]:size-7",
     objet: "size-5 @min-[48rem]:size-6 @min-[64rem]:size-7",
     objetsGrille:
       "grid-cols-[repeat(4,1.25rem)] @min-[48rem]:grid-cols-[repeat(4,1.5rem)] @min-[64rem]:grid-cols-[repeat(4,1.75rem)]",
     objetDeRole: "size-5 @min-[48rem]:size-6 @min-[64rem]:size-8",
-    kda: "gap-0.5 text-base @min-[48rem]:text-sm @min-[64rem]:gap-1 @min-[64rem]:text-lg",
+    kda: "gap-0.5 text-2xl @min-[64rem]:gap-1",
     mesure: "text-sm @min-[64rem]:text-base",
-    legende: "text-[9px] @min-[64rem]:text-[10px]",
+    legende: "text-xs",
     barre: "h-2",
-    degats: "text-[10px] @min-[64rem]:text-xs",
+    degats: "text-xs",
     degatsBloc: "min-w-28 flex-1 @min-[48rem]:min-w-0",
     note: "size-9 @min-[64rem]:size-12",
     pos: {
@@ -130,9 +130,9 @@ const DENSITES = {
     objet: "size-5",
     objetsGrille: "grid-cols-[repeat(4,1.25rem)]",
     objetDeRole: "size-5",
-    kda: "gap-0.5 text-sm",
+    kda: "gap-0.5 text-lg",
     mesure: "text-xs",
-    legende: "text-[8px]",
+    legende: "text-[11px]",
     barre: "h-1",
     degats: "text-[10px]",
     degatsBloc: "min-w-24 flex-1 @min-[40rem]:min-w-0",
@@ -177,20 +177,20 @@ export function ScoreboardEquipe({
   const dim: Densite = DENSITES[compact ? "compacte" : "normale"];
   const titres = useTitres(game.id);
   const [ouvert, setOuvert] = useState<number | null>(null);
-  const ligneOuverte = useRef<HTMLElement | null>(null);
-  const maxDegats = Math.max(0, ...sidesOf(game).flatMap((s) => s.players.map((p) => p.stats?.damageToChampions ?? 0)));
-  const joueurOuvert = players.find((p) => p.playerId === ouvert);
+  const basculer = (playerId: number) => setOuvert((o) => (o === playerId ? null : playerId));
+  const joueurs = [...game.teamA, ...game.teamB];
+  const maxDegats = Math.max(0, ...joueurs.map((p) => p.stats?.damageToChampions ?? 0));
   const label = `Équipe ${team} · ${sideName(side)} side`;
   const objectifs = team === "A" ? game.teamAObjectifs : game.teamBObjectifs;
 
   return (
-    <section className={cn("@container flex flex-col rounded-xl border bg-card", compact ? "gap-1 p-2" : "gap-2 p-4")}>
+    <section className={cn("@container flex flex-col", compact ? "gap-1" : "gap-2")}>
       <header className={cn("flex flex-wrap items-center gap-y-1", compact ? "gap-x-4" : "gap-x-6 gap-y-2")}>
         <div className="flex items-baseline gap-2">
-          <h2 className={cn("font-semibold", compact ? "text-base" : "text-xl", sideTextClass(side))}>
+          <h2 className={cn("titre", compact ? "text-xl" : "text-3xl", sideTextClass(side))}>
             {game.winner === team ? "Victoire" : "Défaite"}
           </h2>
-          <span className={cn("text-muted-foreground", compact ? "text-xs" : "text-sm")}>{label}</span>
+          <span className={cn("text-doux", compact ? "text-xs" : "text-sm")}>{label}</span>
         </div>
         <ObjectifsEnIcones objectifs={objectifs} side={side} compact={compact} />
       </header>
@@ -209,29 +209,22 @@ export function ScoreboardEquipe({
               <li
                 key={p.playerId}
                 aria-label={p.prenom}
-                {...(p.impact && {
-                  tabIndex: 0,
-                  "aria-haspopup": "dialog" as const,
-                  onClick: (e: React.MouseEvent) => {
-                    if ((e.target as HTMLElement).closest("a")) return;
-                    ligneOuverte.current = e.currentTarget as HTMLElement;
-                    setOuvert(p.playerId);
-                  },
-                  onKeyDown: (e: React.KeyboardEvent) => {
-                    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
-                    e.preventDefault();
-                    ligneOuverte.current = e.currentTarget as HTMLElement;
-                    setOuvert(p.playerId);
-                  },
-                })}
+                className="scroll-mt-32"
+              >
+              <div
+                // Toute la ligne déplie la note, à la souris ; au clavier, c'est le bouton de la note.
+                onClick={(e) => {
+                  if (p.impact && !(e.target as HTMLElement).closest("a, button")) basculer(p.playerId);
+                }}
                 className={cn(
-                  "grid items-center rounded-xl border border-transparent bg-muted/20 focus-visible:border-foreground/70 focus-visible:outline-none",
+                  "grid items-center",
                   dim.colonnes,
-                  p.impact && "cursor-pointer hover:border-foreground/70 hover:bg-muted/40",
+                  ouvert === p.playerId ? "rounded-t-lg bg-plan2" : "rounded-lg bg-plan",
+                  p.impact && "cursor-pointer hover:bg-plan2",
                 )}
               >
                 <div className={cn("flex flex-col items-center gap-0.5 text-center", dim.pos.place)}>
-                  <span className={cn("font-semibold whitespace-nowrap text-muted-foreground", dim.place)}>
+                  <span className={cn("font-semibold whitespace-nowrap text-doux", dim.place)}>
                     {p.place == null ? "–" : placeLabel(p.place)}
                   </span>
                   {badge && <BadgeDeTitre titre={badge} />}
@@ -261,31 +254,38 @@ export function ScoreboardEquipe({
                       </Link>
                       {estDofd && <BadgeDeTitre titre="DOFD" />}
                     </span>
-                    <span className={cn("truncate text-muted-foreground", dim.sousTexte)}>
+                    <span className={cn("truncate text-doux", dim.sousTexte)}>
                       {rankLabel(p.rankTier, p.rankDivision, null)}
                     </span>
                   </div>
                 </div>
 
-                <div className={cn("flex items-baseline justify-center font-mono font-medium tabular-nums", dim.kda, dim.pos.kda)}>
+                <div className={cn("titre flex items-baseline justify-center", dim.kda, dim.pos.kda)}>
                   <span>{statLabel(s?.kills ?? null)}</span>
-                  <span className="text-muted-foreground">/</span>
-                  <span className="text-red-300">{statLabel(s?.deaths ?? null)}</span>
-                  <span className="text-muted-foreground">/</span>
+                  <span className="text-doux">/</span>
+                  <span className="text-rouge">{statLabel(s?.deaths ?? null)}</span>
+                  <span className="text-doux">/</span>
                   <span>{statLabel(s?.assists ?? null)}</span>
                 </div>
 
                 <div className={cn("flex justify-center", dim.pos.note)}>
                   {p.performance ? (
-                    <AnneauDeNote note={p.performance.note} className={dim.note} />
+                    p.impact ? (
+                      <button type="button" aria-expanded={ouvert === p.playerId} onClick={() => basculer(p.playerId)} className="rounded-full">
+                        <AnneauDeNote note={p.performance.note} className={dim.note} />
+                        <span className="sr-only">Le détail de la note de {p.prenom}</span>
+                      </button>
+                    ) : (
+                      <AnneauDeNote note={p.performance.note} className={dim.note} />
+                    )
                   ) : (
-                    <span className="text-muted-foreground">–</span>
+                    <span className="text-doux">–</span>
                   )}
                 </div>
 
                 <div className={dim.reste}>
                   <div className={cn("flex justify-center", dim.pos.role)}>
-                    {role && <IconeRole role={role} className={cn("text-foreground/80", dim.role)} />}
+                    {role && <IconeRole role={role} className={dim.role} />}
                   </div>
                   <div className={cn("grid grid-cols-2", compact ? "gap-0.5" : "gap-1", dim.pos.sorts)}>
                     <IconeSort sortId={d?.spell1Id ?? s?.spell1Id} className={dim.sorts} />
@@ -316,37 +316,28 @@ export function ScoreboardEquipe({
                       max={maxDegats || 1}
                       className={cn(
                         dim.barre,
-                        "w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-emerald-700 [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-emerald-700",
-                        meilleur &&
-                          "shadow-[0_0_10px_rgb(187_247_208/0.6)] [&::-moz-progress-bar]:bg-emerald-200 [&::-webkit-progress-value]:bg-emerald-200",
+                        "w-full appearance-none overflow-hidden rounded-full bg-fond [&::-webkit-progress-bar]:bg-fond",
+                        side === "red"
+                          ? "[&::-moz-progress-bar]:bg-rouge [&::-webkit-progress-value]:bg-rouge"
+                          : "[&::-moz-progress-bar]:bg-bleu [&::-webkit-progress-value]:bg-bleu",
+                        !meilleur && "opacity-60",
                       )}
                     />
-                    <span className={cn("flex flex-wrap gap-x-1 font-mono tabular-nums text-muted-foreground", dim.degats)}>
+                    <span className={cn("flex flex-wrap gap-x-1 font-mono tabular-nums text-doux", dim.degats)}>
                       <span>{millierLabel(degats)}</span>
                       <span>({parMinuteLabel(d?.degatsParMinute ?? null)})</span>
                     </span>
                   </div>
                 </div>
+              </div>
+              {ouvert === p.playerId && p.impact && (
+                <NoteDuJoueur joueur={p} impact={p.impact} adversaire={joueurs.find((j) => j.playerId === p.impact?.faceAFace?.adversaireId) ?? null} side={side} />
+              )}
               </li>
             );
           })}
         </ul>
       </div>
-      {joueurOuvert?.impact && (
-        <PanneauImpact
-          joueur={joueurOuvert}
-          impact={joueurOuvert.impact}
-          adversaire={
-            sidesOf(game)
-              .flatMap((s) => s.players)
-              .find((j) => j.playerId === joueurOuvert.impact?.faceAFace?.adversaireId) ?? null
-          }
-          equipe={team}
-          victoire={game.winner === team}
-          onFermer={() => setOuvert(null)}
-          retour={ligneOuverte}
-        />
-      )}
     </section>
   );
 }
@@ -355,7 +346,7 @@ function Mesure({ valeur, legende, dim, className }: { valeur: string; legende: 
   return (
     <div className={cn("flex flex-col items-center leading-tight", className)}>
       <span className={cn("font-mono font-semibold tabular-nums", dim.mesure)}>{valeur}</span>
-      <span className={cn("text-muted-foreground", dim.legende)}>{legende}</span>
+      <span className={cn("text-doux", dim.legende)}>{legende}</span>
     </div>
   );
 }
@@ -393,7 +384,7 @@ function Objets({
         <div
           role="group"
           aria-label={fini ? "Objet de rôle terminé" : "Objet de rôle en cours"}
-          className={cn("rounded-lg", fini ? "ring-2 ring-amber-400" : "opacity-50 grayscale")}
+          className={cn("rounded-lg", fini ? "ring-2 ring-or" : "opacity-50 grayscale")}
         >
           <IconeObjet objetId={roleItem.id} className={tailleRole} />
         </div>
@@ -411,7 +402,7 @@ export function EquipeSansStats({ team, side, players, won }: { team: string; si
     <Card role="group" aria-label={label}>
       <CardHeader className="flex-row items-center justify-between gap-2">
         <CardTitle className={cn("text-sm", sideTextClass(side))}>{label}</CardTitle>
-        <span className="text-sm font-medium text-muted-foreground">{won ? "Victoire" : "Défaite"}</span>
+        <span className="text-sm font-medium text-doux">{won ? "Victoire" : "Défaite"}</span>
       </CardHeader>
       <CardContent>
         <ul className="flex flex-wrap gap-2">

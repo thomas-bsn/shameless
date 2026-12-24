@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { $api, type Schemas } from "@/api/client";
 import { DraftChampionsView, useMaintenant } from "@/components/draft-champions-view";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { mainALOrganisateur } from "@/lib/draft-champions";
 import { POLLING_DRAFT_MS, useChampions } from "@/lib/draft-champions-queries";
 import { problemStatus } from "@/lib/problem";
@@ -27,12 +26,10 @@ export function DraftChampionsOrganisateur({ series, gameId }: { series: Series;
   const nonOuverte = draft.isError && !draft.data && problemStatus(draft.error) === 404;
 
   return (
-    <section aria-labelledby="draft-champions">
-      <Card>
-        <CardHeader>
-          <CardTitle id="draft-champions">Draft de champions</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+    <section aria-labelledby="draft-champions" className="flex flex-col gap-3">
+      <h2 id="draft-champions" className="titre text-4xl">
+        Draft de champions
+      </h2>
           {draft.isPending ? (
             <LoadingRows />
           ) : nonOuverte ? (
@@ -45,8 +42,6 @@ export function DraftChampionsOrganisateur({ series, gameId }: { series: Series;
           ) : (
             <ErrorAlert error={draft.error} />
           )}
-        </CardContent>
-      </Card>
     </section>
   );
 }
@@ -80,7 +75,7 @@ function DraftPasOuverte({ series }: { series: Series }) {
     <p className="text-sm text-muted-foreground">
       {capitaines
         ? "La Draft de champions s'ouvre quand les deux Capitaines sont prêts, depuis leur Lien capitaine."
-        : "Désignez le capitaine de chaque Équipe : la Draft s'ouvre quand les deux sont prêts."}
+        : "Désigne le capitaine de chaque Équipe : la Draft s'ouvre quand les deux sont prêts."}
     </p>
   );
 }
@@ -109,13 +104,12 @@ function DraftEnDirect({ draft, onDraft }: { draft: Draft; onDraft: (data: Draft
           tour === null
             ? undefined
             : aLaPlace
-              ? `Temps écoulé : vous pouvez jouer à la place de l'Équipe ${tour.equipe}`
+              ? `Temps écoulé : tu peux jouer à la place de l'Équipe ${tour.equipe}`
               : `Au tour du capitaine de l'Équipe ${tour.equipe}`
         }
         jeu={
           aLaPlace
             ? {
-                titre: `${tour.action === "ban" ? "Bannir" : "Choisir"} à la place de l'Équipe ${tour.equipe}`,
                 pending: jouer.isPending,
                 error: jouer.isError ? jouer.error : null,
                 onJouer: (numero, championId) =>

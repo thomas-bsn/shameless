@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChatDeLaDraft } from "@/components/draft-champions-chat";
+import { BoutonDuChat, ChatDeLaDraft, useChatDeLaDraft } from "@/components/draft-champions-chat";
 import { json, mockApi, problem } from "@/test/api";
 import { renderComponent } from "@/test/render";
 
@@ -18,6 +18,15 @@ const message = (
   envoyeLe: new Date().toISOString(),
 });
 
+/** Le chat comme la page de la draft le monte : ouvert par son bouton sur un écran étroit. */
+function Chat() {
+  const chat = useChatDeLaDraft("lien-spec", true);
+  return chat.ouvert ? <ChatDeLaDraft lien="lien-spec" chat={chat} /> : <BoutonDuChat chat={chat} />;
+}
+
+beforeEach(() => localStorage.setItem("shameless:chat-ouvert", "oui"));
+afterEach(() => localStorage.clear());
+
 describe("Chat de la draft", () => {
   it("affiche les messages de la draft avec leur auteur", async () => {
     mockApi({
@@ -28,7 +37,7 @@ describe("Chat de la draft", () => {
         ],
       },
     });
-    renderComponent(<ChatDeLaDraft lien="lien-spec" />);
+    renderComponent(<Chat />);
 
     expect(await screen.findByText("gl hf")).toBeInTheDocument();
     expect(screen.getByText("allez B")).toBeInTheDocument();
@@ -44,7 +53,7 @@ describe("Chat de la draft", () => {
         return json(message(1, "Spectateur 1", "salut"), 201);
       },
     });
-    renderComponent(<ChatDeLaDraft lien="lien-spec" />);
+    renderComponent(<Chat />);
 
     const champ = await screen.findByLabelText("Message");
     await userEvent.type(champ, "salut");
@@ -66,7 +75,7 @@ describe("Chat de la draft", () => {
         "Vous écrivez trop vite : patientez.",
       ),
     });
-    renderComponent(<ChatDeLaDraft lien="lien-spec" />);
+    renderComponent(<Chat />);
 
     await userEvent.type(await screen.findByLabelText("Message"), "spam");
     await userEvent.click(screen.getByRole("button", { name: "Envoyer" }));
@@ -74,5 +83,21 @@ describe("Chat de la draft", () => {
     expect(
       await screen.findByText(/Vous écrivez trop vite/),
     ).toBeInTheDocument();
+  });
+
+  it("rabattu, compte les messages arrivés depuis, et l'ouvrir les marque lus", async () => {
+    localStorage.setItem("shameless:chat-ouvert", "non");
+    let messages = [message(1, "A1", "gl hf", "A")];
+    mockApi({ "GET /liens/lien-spec/draft-champions/messages": () => json({ messages }) });
+    renderComponent(<Chat />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ouvrir le chat" }));
+    expect(await screen.findByText("gl hf")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Rabattre le chat" }));
+    messages = [...messages, message(2, "Spectateur 1", "allez B")];
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ouvrir le chat, 1 non lus" }, { timeout: 4000 }));
+    await userEvent.click(screen.getByRole("button", { name: "Rabattre le chat" }));
+    expect(screen.getByRole("button", { name: "Ouvrir le chat" })).toBeInTheDocument();
   });
 });

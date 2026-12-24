@@ -1,11 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { $api, type Schemas } from "@/api/client";
 import { ChampionsJoues } from "@/components/champions-joues";
 import { DraftChampionsTerminee } from "@/components/draft-champions-organisateur";
+import { GameLinkCard } from "@/components/game-link-card";
+import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
+import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
 import { TeamCard } from "@/components/team-card";
 import { Badge } from "@/components/ui/badge";
-import { GameLinkCard } from "@/components/game-link-card";
 import { Button } from "@/components/ui/button";
 import { avecRolesJoues, outcomeLabel, sideLabel } from "@/lib/series";
 import { sideTextClass } from "@/lib/tier-styles";
@@ -23,9 +26,10 @@ function SeriePage() {
   const series = $api.useQuery("get", "/series/{id}", { params: { path: { id } } });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <Link to="/soiree" className="text-sm text-muted-foreground hover:text-foreground">
-        ← Soirée
+    <Page className="flex flex-col gap-8">
+      <Link to="/soiree" className={cn(formeDeRetour, "mb-0")}>
+        <FlecheDeRetour />
+        Ce soir
       </Link>
       {series.isPending ? (
         <LoadingRows />
@@ -34,7 +38,7 @@ function SeriePage() {
       ) : (
         <SerieView series={series.data} />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -48,27 +52,28 @@ function SerieView({ series }: { series: Series }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="titre flex items-center gap-3 text-6xl">
             Série BO{series.format}
             {series.fearless && <Badge variant="outline">Fearless</Badge>}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{outcomeLabel(series)}</p>
+          <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <Button asChild variant="outline">
             <Link to="/series/$seriesId/organisateur" params={{ seriesId: String(series.seriesId) }}>
+              <SlidersHorizontalIcon />
               Espace organisateur
             </Link>
           </Button>
-          <p aria-label="Score" className="text-3xl font-bold tabular-nums">
-            <span className={cn(series.winningTeam === "A" && "text-emerald-400")}>A {series.teamAWins}</span>
-            <span className="mx-3 text-muted-foreground">–</span>
-            <span className={cn(series.winningTeam === "B" && "text-emerald-400")}>{series.teamBWins} B</span>
+          <p aria-label="Score" className="titre text-7xl">
+            <span className={cn(series.winningTeam === "B" && "opacity-35")}>A {series.teamAWins}</span>
+            <span className="mx-3 text-zinc-600">–</span>
+            <span className={cn(series.winningTeam === "A" && "opacity-35")}>{series.teamBWins} B</span>
           </p>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
         <TeamCard equipe="A" players={avecRolesJoues(series.teamA, series.games, "A")} />
         <TeamCard equipe="B" players={avecRolesJoues(series.teamB, series.games, "B")} />
       </div>
@@ -83,7 +88,7 @@ function GamesList({ series }: { series: Series }) {
 
   return (
     <section aria-labelledby="games-serie" className="flex flex-col gap-3">
-      <h2 id="games-serie" className="text-lg font-semibold">
+      <h2 id="games-serie" className="titre text-4xl">
         Games
       </h2>
       <ol aria-label="Games de la série" className="flex flex-col gap-2">

@@ -1,7 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { isLocalPath, loginUrl, sessionQuery } from "@/lib/session";
+import { AccueilVisiteur } from "@/components/accueil-visiteur";
+import { isLocalPath, sessionQuery } from "@/lib/session";
 
 export const Route = createFileRoute("/connexion")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
@@ -16,18 +15,5 @@ export const Route = createFileRoute("/connexion")({
 
 function Connexion() {
   const { redirect: returnTo } = Route.useSearch();
-
-  return (
-    <Card className="mx-auto max-w-md">
-      <CardHeader>
-        <CardTitle>Connexion</CardTitle>
-        <CardDescription>Shameless est réservé aux membres du serveur Discord de la communauté.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button asChild className="w-full">
-          <a href={loginUrl(returnTo ?? "/")}>Se connecter avec Discord</a>
-        </Button>
-      </CardContent>
-    </Card>
-  );
+  return <AccueilVisiteur retour={returnTo ?? "/soiree"} />;
 }

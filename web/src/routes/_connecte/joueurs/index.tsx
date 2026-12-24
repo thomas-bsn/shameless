@@ -1,75 +1,120 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ListIcon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { $api } from "@/api/client";
 import { AddPlayerDialog } from "@/components/add-player-dialog";
-import { PageHeader } from "@/components/page-header";
-import { PlayersTable } from "@/components/players-table";
+import { EscalierDesJoueurs } from "@/components/escalier-des-joueurs";
+import { Crottin } from "@/components/grosse-merde";
+import { ListeDesJoueurs } from "@/components/liste-des-joueurs";
+import { Page } from "@/components/page";
+import { HallDeLaHonte, Victoires } from "@/components/podiums-des-joueurs";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
+import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { matchesPlayerOrRole } from "@/lib/players";
+import { anime } from "@/lib/anime";
+import { cn } from "@/lib/utils";
+
+const VUES = ["cost", "soloq", "victoires", "honte", "liste"] as const;
+type Vue = (typeof VUES)[number];
 
 export const Route = createFileRoute("/_connecte/joueurs/")({
+  validateSearch: (search: Record<string, unknown>): { vue?: Vue } => {
+    const vue = VUES.find((v) => v === search.vue && v !== "cost");
+    return vue ? { vue } : {};
+  },
   component: Joueurs,
 });
 
 function Joueurs() {
+  const { vue = "cost" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   const players = $api.useQuery("get", "/players");
-  // Le winrate en customs vient du classement 5v5 ; s'il manque, le tableau s'affiche sans.
+  // Le classement et le Hall complètent les joueurs ; sur l'escalier et la liste, leur absence ne bloque rien.
   const classement = $api.useQuery("get", "/classements/5v5");
-  const [search, setSearch] = useState("");
-  const [adding, setAdding] = useState(false);
+  const hall = $api.useQuery("get", "/hall-de-la-honte");
+  const [recherche, setRecherche] = useState("");
+  const [ajout, setAjout] = useState(false);
+  const [palier, setPalier] = useState("");
 
-  const winrates = useMemo(() => {
-    const map = new Map<number, number>();
-    for (const ligne of classement.data?.joueurs ?? []) {
-      if (ligne.winrate !== null) map.set(ligne.playerId, ligne.winrate);
-    }
-    return map;
-  }, [classement.data]);
-  const shown = useMemo(
-    () => (players.data ?? []).filter((p) => matchesPlayerOrRole(p, search)),
-    [players.data, search],
+  const victoires = useMemo(
+    () => new Map((classement.data?.joueurs ?? []).flatMap((l) => (l.winrate === null ? [] : [[l.playerId, l.winrate] as const]))),
+    [classement.data],
   );
+  const hontes = useMemo(() => new Map((hall.data?.joueurs ?? []).map((l) => [l.playerId, l.dofd] as const)), [hall.data]);
+  const aller = (suivante: Vue, sur = "") => {
+    setPalier(sur);
+    anime(() => void navigate({ search: suivante === "cost" ? {} : { vue: suivante } }));
+  };
+  const escalier = vue === "cost" || vue === "soloq";
+  const source = vue === "victoires" ? classement : vue === "honte" ? hall : players;
 
   return (
-    <>
-      <PageHeader
-        title="Joueurs"
-        description={players.data ? `${players.data.length} joueurs` : undefined}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
+    <div className={cn("relative flex min-h-[calc(100vh-64px)] flex-col overflow-hidden", escalier && "scene")}>
+      <h1 className="sr-only">Joueurs</h1>
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6">
+        <Seg
+          label="Classer par"
+          valeur={vue}
+          onChange={(v) => aller(v)}
+          options={[
+            ["cost", "Cost"],
+            ["soloq", "SoloQ"],
+            ["victoires", "Victoires"],
+            [
+              "honte",
+              <>
+                <Crottin className="size-5" />
+                Hall de la Honte
+              </>,
+            ],
+            [
+              "liste",
+              <>
+                <ListIcon className="size-4.5" />
+                {players.data ? `Les ${players.data.length} joueurs` : "Tous"}
+              </>,
+            ],
+          ]}
+        />
+        <div className="flex flex-wrap gap-2">
+          {escalier && (
             <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+              <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-3.5 size-5 text-doux" />
               <Input
                 type="search"
                 aria-label="Chercher un joueur"
-                placeholder="Chercher un joueur…"
-                className="w-56 pl-8"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Chercher un joueur"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                className="w-52 pl-11"
               />
             </div>
-            <Button onClick={() => setAdding(true)}>Ajouter un joueur</Button>
-          </div>
-        }
-      />
-      {players.isPending ? (
-        <LoadingRows />
-      ) : players.isError ? (
-        <ErrorAlert error={players.error} />
-      ) : shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {players.data.length === 0 ? "Aucun joueur pour l'instant." : "Aucun joueur ne correspond."}
-        </p>
+          )}
+          <Button variant="outline" onClick={() => setAjout(true)}>
+            <UserPlusIcon />
+            Ajouter un joueur
+          </Button>
+        </div>
+      </div>
+      {source.isPending ? (
+        <Page><LoadingRows /></Page>
+      ) : source.isError ? (
+        <Page><ErrorAlert error={source.error} /></Page>
+      ) : escalier ? (
+        players.data!.length === 0 ? (
+          <Page><p className="titre text-5xl">Aucun joueur pour l'instant</p></Page>
+        ) : (
+          <EscalierDesJoueurs relief={vue} joueurs={players.data!} recherche={recherche} victoires={victoires} hontes={hontes} onReste={(p) => aller("liste", p)} />
+        )
       ) : (
-        <Card className="p-2">
-          <PlayersTable players={shown} winrates={winrates} />
-        </Card>
+        <Page className="pt-5">
+          {vue === "victoires" && <Victoires lignes={classement.data!.joueurs} />}
+          {vue === "honte" && <HallDeLaHonte joueurs={hall.data!.joueurs} />}
+          {vue === "liste" && <ListeDesJoueurs key={palier} joueurs={players.data!} victoires={victoires} hontes={hontes} palierDeDepart={palier} />}
+        </Page>
       )}
-      <AddPlayerDialog open={adding} onOpenChange={setAdding} />
-    </>
+      <AddPlayerDialog open={ajout} onOpenChange={setAjout} />
+    </div>
   );
 }

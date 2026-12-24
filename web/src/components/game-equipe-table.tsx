@@ -48,7 +48,7 @@ export interface ColonneDuTableau {
 }
 
 export interface LigneDuTableau {
-  /** Classes de la ligne (entourage du MVP ou du DOFD). */
+  /** Classes de la ligne (entourage du MVP ou de LA GROSSE MERDE). */
   className?: string;
   /** Les pastilles à côté du prénom. */
   badges?: ReactNode;
@@ -88,12 +88,12 @@ export function TableauEquipe({
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle className={cn("text-sm", sideTextClass(side))}>{label}</CardTitle>
-        <span className="text-sm font-medium text-muted-foreground">{resume}</span>
+        <CardTitle className={sideTextClass(side)}>{label}</CardTitle>
+        <span className="text-sm font-medium text-doux">{resume}</span>
       </CardHeader>
       <CardContent className="px-2 sm:px-6">
         <table aria-label={label} className="w-full border-separate border-spacing-y-1 text-xs sm:text-sm">
-          <thead className="text-xs text-muted-foreground">
+          <thead className="text-xs text-doux">
             <tr>
               {colonneAvant && (
                 <th scope="col" className="px-1 text-left font-medium sm:px-2">
@@ -118,7 +118,7 @@ export function TableauEquipe({
                 <tr
                   key={p.playerId}
                   aria-label={p.prenom}
-                  className={cn("[&>td]:bg-muted/30 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg", className)}
+                  className={cn("[&>td]:bg-fond [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg", className)}
                 >
                   {colonneAvant && <td className="px-1 font-medium sm:px-2">{avant}</td>}
                   <td className="px-1 py-2 sm:px-2">
@@ -130,7 +130,7 @@ export function TableauEquipe({
                           <span className="truncate">{p.prenom}</span>
                           {badges}
                         </span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-doux">
                           {[champion?.name ?? p.championId, posteLabel(p.stats?.position)].filter(Boolean).join(" · ") || "Champion inconnu"}
                         </span>
                       </div>

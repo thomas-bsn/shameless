@@ -187,9 +187,9 @@ export function OngletStats({ game, onglet }: { game: Recap; onglet: NomOnglet }
         {tuiles.map((t) => (
           <Card key={t.nom} role="group" aria-label={t.nom} className="gap-2 py-4">
             <CardHeader className="px-4">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{t.nom}</CardTitle>
+              <CardTitle className="text-base text-doux">{t.nom}</CardTitle>
             </CardHeader>
-            <CardContent className="flex items-baseline justify-between gap-2 px-4 font-mono text-lg font-semibold tabular-nums">
+            <CardContent className="flex items-baseline justify-between gap-2 px-4 titre text-3xl">
               {cotes.map((c) => {
                 const somme = sommeDe(c.players, t.mesure);
                 const manquants = somme == null ? 0 : c.players.filter((p) => valeur(p, t.mesure) == null).length;
@@ -247,7 +247,7 @@ export function OngletDetails({ game }: { game: Recap }) {
       <SelecteurDeJoueur game={game} />
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold">Comparer les équipes</h2>
+          <h2 className="titre mr-2 text-3xl">Comparer les équipes</h2>
           {COMPARAISONS.map(([nom, titre]) => (
             <Button
               key={nom}
@@ -264,24 +264,5 @@ export function OngletDetails({ game }: { game: Recap }) {
         <OngletStats game={game} onglet={comparaison} />
       </section>
     </div>
-  );
-}
-
-/** L'onglet Replay : grisé, il dit pourquoi le replay 3D n'existe pas encore (Phase 3). */
-export function OngletReplay() {
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Le replay 3D arrive bientôt</h2>
-        <p className="text-sm text-muted-foreground">
-          Il rejouera les déplacements des dix joueurs, les kills et les objectifs, avec une frise pour avancer dans la
-          game.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Il a besoin des positions des joueurs, que Shameless ne récupère pas encore. Elles viendront du Companion et
-          du proxchat.
-        </p>
-      </CardContent>
-    </Card>
   );
 }

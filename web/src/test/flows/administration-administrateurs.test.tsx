@@ -19,7 +19,7 @@ const utilisateur = (overrides: Partial<Schemas["UtilisateurResponse"]> = {}): S
 
 const calme = { "GET /games/pending": [], "GET /series/active": { series: [] }, "GET /players": [] };
 
-const ligne = async (pseudo: string) => (await within(await screen.findByRole("table")).findByText(pseudo)).closest("tr") as HTMLElement;
+const ligne = async (pseudo: string) => (await screen.findByText(pseudo)).closest("li") as HTMLElement;
 
 describe("Administration : onglet Administrateurs", () => {
   it("liste les Utilisateurs avec leur rôle et la mention de promotion", async () => {
@@ -34,12 +34,11 @@ describe("Administration : onglet Administrateurs", () => {
     });
     renderApp("/administration?onglet=administrateurs");
 
-    expect(within(await ligne("Sam")).getByText("Superadmin")).toBeInTheDocument();
+    expect(within(await ligne("Sam")).getByText(/^Superadmin/)).toBeInTheDocument();
     const admin = await ligne("Thomas");
-    expect(within(admin).getByText("Admin")).toBeInTheDocument();
-    expect(within(admin).getByText(/promu par Sam le 18\/10\/2026/)).toBeInTheDocument();
+    expect(within(admin).getByText(/^Admin, promu par Sam le 18\/10\/2026/)).toBeInTheDocument();
     const simple = await ligne("Camille");
-    expect(within(simple).queryByText("Admin")).not.toBeInTheDocument();
+    expect(within(simple).queryByText(/^Admin/)).not.toBeInTheDocument();
     expect(within(simple).queryByText(/promu par/)).not.toBeInTheDocument();
   });
 
@@ -74,8 +73,7 @@ describe("Administration : onglet Administrateurs", () => {
     await userEvent.click(within(await ligne("Camille")).getByRole("button", { name: "Promouvoir Camille" }));
 
     const apres = await ligne("Camille");
-    expect(await within(apres).findByText("Admin")).toBeInTheDocument();
-    expect(within(apres).getByText(/promu par Thomas le 19\/10\/2026/)).toBeInTheDocument();
+    expect(await within(apres).findByText(/^Admin, promu par Thomas le 19\/10\/2026/)).toBeInTheDocument();
     expect(api.mock.calls.some(([req]) => (req as Request).method === "PUT")).toBe(true);
   });
 
@@ -114,7 +112,7 @@ describe("Administration : onglet Administrateurs", () => {
     expect(within(sam).getByText(/défini en ligne de commande/i)).toBeInTheDocument();
     const thomas = await ligne("Thomas");
     expect(within(thomas).queryByRole("button")).not.toBeInTheDocument();
-    expect(within(thomas).getByText(/ne peut pas se retirer/i)).toBeInTheDocument();
+    expect(within(thomas).getByText(/ne peux pas te retirer/i)).toBeInTheDocument();
   });
 
   it("affiche l'erreur de l'API quand l'action est refusée", async () => {

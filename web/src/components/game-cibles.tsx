@@ -66,7 +66,7 @@ export function VueEnCibles({ game }: { game: Schemas["GameRecapResponse"] }) {
     <section role="group" aria-label="Cibles" className="flex flex-col gap-3">
       <div className="relative mx-auto aspect-square w-full max-w-2xl">
         {ANNEAUX_TRACES.map((classe) => (
-          <div key={classe} aria-hidden className={cn("absolute rounded-full border border-dashed border-border", classe)} />
+          <div key={classe} aria-hidden className={cn("absolute rounded-full border border-dashed border-trait", classe)} />
         ))}
         {places.map((p) => (
           <Pastille key={p.joueur.playerId} place={p} />
@@ -75,7 +75,7 @@ export function VueEnCibles({ game }: { game: Schemas["GameRecapResponse"] }) {
       <div
         role="group"
         aria-label="Légende"
-        className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground"
+        className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-doux"
       >
         <span className="flex items-center gap-1.5">
           <span className={cn("size-3 rounded-full border-2", sideBorderClass("blue"))} /> Équipe bleue

@@ -11,11 +11,6 @@ export const decimalLabel = (value: number | null, digits = 1): string =>
 /** Un nombre entier arrondi ; absent, « – ». */
 export const entierLabel = (value: number | null): string => (value == null ? "–" : String(Math.round(value)));
 
-/** « 9 / 2 / 7 » ; chaque stat absente s'écrit « – ». */
-export const kdaDetailLabel = (
-  stats: { kills: number | null; deaths: number | null; assists: number | null } | null,
-): string => [stats?.kills, stats?.deaths, stats?.assists].map((v) => (v == null ? "–" : String(v))).join(" / ");
-
 const mois = (iso: string, format: "long" | "short") =>
   new Date(iso).toLocaleDateString("fr-FR", { month: format, timeZone: "UTC" });
 

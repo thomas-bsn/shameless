@@ -136,12 +136,11 @@ describe("Sons de la draft de champions", () => {
     expect(await screen.findByRole("button", { name: "Remettre le son" })).toBeInTheDocument();
   }, 15000);
 
-  it("sans sons configurés, la draft marche en silence et sans bouton", async () => {
+  it("sans sons configurés, la draft marche en silence", async () => {
     const joues = lecteurSimule(false);
     api(draftAu(1));
     rendre();
     expect(await screen.findByText(TOUR_AFFICHE)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /son/i })).not.toBeInTheDocument();
     expect(joues).toEqual([]);
   });
 });

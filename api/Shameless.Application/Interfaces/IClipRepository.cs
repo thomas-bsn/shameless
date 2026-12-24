@@ -8,6 +8,8 @@ public interface IClipRepository
 {
     void Add(Clip clip);
 
+    void Remove(Clip clip);
+
     Task<Clip?> GetAsync(int id);
 
     /// <summary>Le clip déposé pour cette pièce jointe Discord, tel qu'enregistré en base, ou null.</summary>

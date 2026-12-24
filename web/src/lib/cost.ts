@@ -3,9 +3,6 @@ export const COST_TIERS = ["SS", "S", "A", "B", "C", "D"] as const;
 
 export type CostTier = (typeof COST_TIERS)[number];
 
-/** Le cost qui correspond à chaque tier. */
-export const COST_POINTS: Record<CostTier, number> = { SS: 6, S: 5, A: 4, B: 3, C: 2, D: 1 };
-
 /** Un cost en points, à deux décimales au plus (« 2.5 pts »). */
 export const points = (cost: number) => `${Number(cost.toFixed(2))} pts`;
 
@@ -25,24 +22,8 @@ export function groupByCostTier<P extends { prenom: string; currentCost: number 
   );
 }
 
-/** Les six marches de l'escalier, du D au SS ; dans une marche, par prénom (le cost ne départage pas). */
-export function stairSteps<P extends { prenom: string; currentCost: number }>(players: P[]) {
-  return [...COST_TIERS].reverse().map((tier) => ({
-    tier,
-    players: players.filter((p) => costTier(p.currentCost) === tier).sort((a, b) => a.prenom.localeCompare(b.prenom, "fr")),
-  }));
-}
-
-/** Les Joueurs du plus gros cost au plus petit, à égalité par prénom. */
-export function rankByCost<P extends { prenom: string; currentCost: number }>(players: P[]) {
-  return [...players].sort((a, b) => b.currentCost - a.currentCost || a.prenom.localeCompare(b.prenom, "fr"));
-}
-
 /** Un cost à une décimale, à la française (« 4,5 »). */
 export const costText = (cost: number) => cost.toFixed(1).replace(".", ",");
-
-/** Le rang en toutes lettres : « 1er », « 2e »… */
-export const placeText = (rang: number) => (rang === 1 ? "1er" : `${rang}e`);
 
 /**
  * L'évolution du cost depuis le mois précédent, prête à afficher ; null quand l'API ne la connaît

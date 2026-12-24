@@ -1,3 +1,4 @@
+import { SwordsIcon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { ErrorAlert } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
@@ -37,37 +38,37 @@ export function SeriesOptionsForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm leading-none font-medium">Format</legend>
-        <div className="flex flex-wrap gap-2">
-          {formats.map((f) => (
-            <label
-              key={f}
-              className="flex h-9 min-w-14 cursor-pointer items-center justify-center rounded-md border px-3 text-sm font-medium has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-2 has-focus-visible:ring-ring"
-            >
-              <input
-                type="radio"
-                name={`${id}-format`}
-                value={f}
-                checked={format === String(f)}
-                onChange={() => setFormat(String(f))}
-                className="sr-only"
-              />
-              BO{f}
-            </label>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-plan p-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <fieldset>
+            <legend className="sr-only">Format</legend>
+            <div className="flex flex-wrap gap-1">
+              {formats.map((f) => (
+                <label key={f} className="seg flex cursor-pointer items-center has-checked:bg-white has-checked:font-semibold has-checked:text-black has-focus-visible:ring-2 has-focus-visible:ring-white">
+                  <input
+                    type="radio"
+                    name={`${id}-format`}
+                    value={f}
+                    checked={format === String(f)}
+                    onChange={() => setFormat(String(f))}
+                    className="sr-only"
+                  />
+                  BO{f}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex min-h-11 items-center gap-2" title="Un champion joué ne peut plus être repris dans la série">
+            <Checkbox id={`${id}-fearless`} checked={fearless} onCheckedChange={(v) => setFearless(v === true)} className="size-5" />
+            <Label htmlFor={`${id}-fearless`} className="text-[15px]">Fearless</Label>
+          </div>
         </div>
-      </fieldset>
-      <div className="flex items-center gap-2">
-        <Checkbox id={`${id}-fearless`} checked={fearless} onCheckedChange={(v) => setFearless(v === true)} />
-        <Label htmlFor={`${id}-fearless`}>Fearless</Label>
-      </div>
-      {error ? <ErrorAlert error={error} /> : null}
-      <div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending}>
+          <SwordsIcon />
           {submitLabel}
         </Button>
       </div>
+      {error ? <ErrorAlert error={error} /> : null}
     </form>
   );
 }

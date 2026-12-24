@@ -1,26 +1,24 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Une tuile : icône colorée, libellé, valeur et détail optionnel. Le groupe porte le libellé comme nom. */
+/** Une tuile : icône, libellé, valeur et détail optionnel. Le groupe porte le libellé comme nom. */
 export function TuileDeProfil({
   libelle,
   valeur,
   detail,
   icone,
-  couleur,
 }: {
   libelle: string;
   valeur?: string;
   detail?: string;
   icone: ReactNode;
-  couleur: string;
 }) {
   return (
-    <div role="group" aria-label={libelle} className="flex flex-col items-center gap-1 rounded-xl border bg-background/40 px-2 py-3 text-center">
-      <span className={cn("flex size-12 items-center justify-center", couleur)}>{icone}</span>
-      <span className="text-xs text-muted-foreground">{libelle}</span>
-      {valeur && <span className={cn("text-base font-bold tabular-nums", couleur)}>{valeur}</span>}
-      {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
+    <div role="group" aria-label={libelle} className="flex flex-col items-center gap-1 rounded-lg bg-plan2 px-2 py-4 text-center">
+      <span className="flex size-12 items-center justify-center">{icone}</span>
+      <span className="text-sm text-doux">{libelle}</span>
+      {valeur && <span className="titre text-2xl">{valeur}</span>}
+      {detail && <span className="text-sm text-doux">{detail}</span>}
     </div>
   );
 }

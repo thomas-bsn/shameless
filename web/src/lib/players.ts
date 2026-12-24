@@ -34,7 +34,7 @@ export function matchesPlayerOrRole(player: { prenom: string; riotId: string; ma
   return matchesPlayer(player, search) || fold(roleLabel(player.mainRole) ?? "").includes(needle);
 }
 
-export type PlayerSortKey = "joueur" | "cost" | "role" | "rang" | "peak" | "winrate";
+export type PlayerSortKey = "joueur" | "cost" | "role" | "rang" | "peak" | "winrate" | "honte";
 export type SortDirection = "asc" | "desc";
 
 /**
@@ -46,6 +46,7 @@ export function sortPlayers(
   key: PlayerSortKey,
   direction: SortDirection,
   winrates: ReadonlyMap<number, number>,
+  hontes: ReadonlyMap<number, number> = new Map(),
 ): Schemas["PlayerDto"][] {
   const value = (p: Schemas["PlayerDto"]): number | string | RankKey | null => {
     switch (key) {
@@ -61,6 +62,8 @@ export function sortPlayers(
         return p.peakTier ? { tier: normalizeTier(p.peakTier), division: p.peakDivision, lp: p.peakLp } : null;
       case "winrate":
         return winrates.get(p.id) ?? null;
+      case "honte":
+        return hontes.get(p.id) ?? 0;
     }
   };
   const sign = direction === "asc" ? 1 : -1;

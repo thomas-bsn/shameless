@@ -24,179 +24,131 @@ const players = [
   player({ id: 5, prenom: "Éva", rankTier: "GOLD", rankDivision: 3, lp: 0, currentCost: 4.5, costEvolution: 1.2 }),
 ];
 
-describe("Classements, Master+", () => {
+const vise = () => screen.findByRole("region", { name: "Joueur visé" });
+const marches = async () =>
+  (await screen.findAllByRole("region", { name: /^Marche / })).map((m) => [
+    m.getAttribute("aria-label"),
+    within(m).queryAllByRole("link").map((l) => l.lastElementChild!.textContent),
+  ]);
+
+describe("Joueurs en escalier", () => {
+  beforeEach(() => {
+    mockApi({ "GET /auth/me": user(), "GET /players": players });
+  });
+
+  it("opens on the six cost steps from D to SS, each player standing on the step of their tier", async () => {
+    renderApp("/joueurs");
+
+    expect(await marches()).toEqual([
+      ["Marche D", ["Dan"]],
+      ["Marche C", ["Alice"]],
+      ["Marche B", ["Bob"]],
+      ["Marche A", []],
+      ["Marche S", ["Éva"]],
+      ["Marche SS", ["Chloé"]],
+    ]);
+  });
+
+  it("shows the best player first, with cost, month trend and peak, then the hovered one", async () => {
+    renderApp("/joueurs");
+
+    expect(await vise()).toHaveTextContent("Chloé");
+    expect(await vise()).toHaveTextContent("6.0");
+    expect(within(await vise()).getByLabelText("Évolution du cost : +0,4")).toBeInTheDocument();
+    expect(await vise()).toHaveTextContent("SoloQ, peak S24");
+
+    await userEvent.hover(screen.getByRole("link", { name: "Alice" }));
+    expect(await vise()).toHaveTextContent("Alice");
+    expect(within(await vise()).getByLabelText("Évolution du cost : -0,3")).toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("link", { name: "Dan" }));
+    expect(within(await vise()).queryByLabelText(/^Évolution du cost/)).not.toBeInTheDocument();
+    expect(within(await vise()).getByRole("link", { name: "Ouvrir sa fiche" })).toHaveAttribute("href", "/joueurs/4");
+  });
+
+  it("points at the player found by the search", async () => {
+    renderApp("/joueurs");
+
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Chercher un joueur" }), "bob");
+    expect(await vise()).toHaveTextContent("Bob");
+  });
+
+  it("switches to SoloQ, kept in the URL, counting a better peak, and back", async () => {
+    const { router } = renderApp("/joueurs");
+
+    await userEvent.click(await screen.findByRole("button", { name: "SoloQ" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ vue: "soloq" }));
+    const parRang = new Map((await marches()) as [string, string[]][]);
+    expect(parRang.get("Marche Platinum")).toEqual(["Chloé"]);
+    expect(parRang.get("Marche Gold")).toEqual(["Bob", "Éva", "Alice"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Cost" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
+
   it("keeps the Grandmaster peak above a Master current rank with more LP", async () => {
     mockApi({
       "GET /auth/me": user(),
       "GET /players": [
-        player({
-          id: 1,
-          prenom: "Alice",
-          rankTier: "MASTER",
-          rankDivision: null,
-          lp: 1700,
-          peakTier: "GRANDMASTER",
-          peakDivision: null,
-          peakLp: 1100,
-          peakSeason: "S25",
-        }),
+        player({ id: 1, prenom: "Alice", rankTier: "MASTER", rankDivision: null, lp: 1700, peakTier: "GRANDMASTER", peakDivision: null, peakLp: 1100, peakSeason: "S25" }),
         player({ id: 2, prenom: "Bob", rankTier: "MASTER", rankDivision: null, lp: 1800 }),
       ],
     });
-    renderApp("/classements?vue=soloq");
+    renderApp("/joueurs?vue=soloq");
 
-    const tiers = await screen.findAllByRole("region", { name: /^Tier / });
-    expect(tiers.map((t) => t.getAttribute("aria-label"))).toEqual(["Tier Grandmaster", "Tier Master"]);
-    expect(within(tiers[0]!).getByText("Peak S25")).toBeInTheDocument();
-    expect(within(tiers[0]!).getByRole("link")).toHaveTextContent("Alice");
-  });
-});
-
-describe("Classements", () => {
-  beforeEach(() => {
-    mockApi({ "GET /auth/me": user(), "GET /players": players });
+    const parRang = new Map((await marches()) as [string, string[]][]);
+    expect(parRang.get("Marche Grandmaster")).toEqual(["Alice"]);
+    expect(parRang.get("Marche Master")).toEqual(["Bob"]);
+    expect(await vise()).toHaveTextContent("peak S25");
   });
 
-  it("opens on the cost ranking, with the tabs Cost then SoloQ", async () => {
-    renderApp("/classements");
-
-    const tabs = await screen.findAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Cost", "SoloQ", "DOFD"]);
-    expect(screen.getByRole("tab", { name: "Cost", selected: true })).toBeInTheDocument();
-  });
-
-  it("shows the three best costs on a podium, then the others in a list", async () => {
-    renderApp("/classements");
-
-    const podium = await screen.findByRole("list", { name: "Podium du cost" });
-    const places = within(podium).getAllByRole("listitem");
-    // Ordre visuel : 2e, 1er, 3e.
-    expect(places.map((p) => p.getAttribute("aria-label"))).toEqual(["2e : Éva", "1er : Chloé", "3e : Bob"]);
-    expect(places[1]).toHaveTextContent("SS");
-    expect(places[1]).toHaveTextContent("6,0");
-
-    const liste = screen.getByRole("list", { name: "Classement du cost" });
-    const lignes = within(liste).getAllByRole("listitem");
-    expect(lignes.map((l) => l.getAttribute("aria-label"))).toEqual(["4e : Alice", "5e : Dan"]);
-    expect(lignes[0]).toHaveTextContent("C");
-    expect(lignes[0]).toHaveTextContent("2,0");
-  });
-
-  it("shows the evolution of the cost since last month, or nothing when unknown", async () => {
-    renderApp("/classements");
-
-    await screen.findByRole("list", { name: "Podium du cost" });
-    expect(screen.getByLabelText("Évolution du cost : +0,4")).toHaveTextContent("▲ 0,4");
-    expect(screen.getByLabelText("Évolution du cost : +1,2")).toHaveTextContent("▲ 1,2");
-    expect(screen.getByLabelText("Évolution du cost : stable")).toHaveTextContent("= 0,0");
-    expect(screen.getByLabelText("Évolution du cost : -0,3")).toHaveTextContent("▼ 0,3");
-    expect(screen.getAllByLabelText(/^Évolution du cost/)).toHaveLength(4);
-  });
-
-  it("ranks the players by SoloQ tier, counting a better peak, with the level of the group", async () => {
-    renderApp("/classements?vue=soloq");
-
-    const tiers = await screen.findAllByRole("region", { name: /^Tier / });
-    expect(tiers.map((t) => t.getAttribute("aria-label"))).toEqual(["Tier Platinum", "Tier Gold", "Tier Unranked"]);
-    expect(within(tiers[0]!).getByText("Peak S24")).toBeInTheDocument();
-    expect(within(tiers[1]!).getAllByRole("link").map((l) => l.textContent)).toEqual([
-      expect.stringContaining("Bob"),
-      expect.stringContaining("Éva"),
-      expect.stringContaining("Alice"),
-    ]);
-    expect(screen.getByRole("group", { name: "Médiane" })).toHaveTextContent("Gold III · 50 LP");
-  });
-
-  it("switches to the SoloQ ranking, kept in the URL, and back", async () => {
-    const { router } = renderApp("/classements");
-
-    await userEvent.click(await screen.findByRole("tab", { name: "SoloQ" }));
-    await waitFor(() => expect(router.state.location.search).toEqual({ vue: "soloq" }));
-    expect(await screen.findAllByRole("region", { name: /^Tier / })).not.toHaveLength(0);
-
-    await userEvent.click(screen.getByRole("tab", { name: "Cost" }));
-    await waitFor(() => expect(router.state.location.search).toEqual({}));
-    expect(await screen.findByRole("list", { name: "Podium du cost" })).toBeInTheDocument();
-  });
-});
-
-describe("Classement des costs, deux modes", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    mockApi({ "GET /auth/me": user(), "GET /players": players });
-  });
-
-  it("shows the six steps from D to SS, each player standing on the step of their tier", async () => {
-    renderApp("/classements");
-    await userEvent.click(await screen.findByRole("radio", { name: "Escalier" }));
-
-    const escalier = await screen.findByRole("list", { name: "Escalier du cost" });
-    expect(screen.queryByRole("list", { name: "Podium du cost" })).not.toBeInTheDocument();
-    const marches = within(escalier).getAllByRole("listitem", { name: /^Marche / });
-    expect(marches.map((m) => m.getAttribute("aria-label"))).toEqual(["Marche D", "Marche C", "Marche B", "Marche A", "Marche S", "Marche SS"]);
-    const prenoms = marches.map((m) => within(m).queryAllByRole("link").map((l) => l.textContent));
-    expect(prenoms).toEqual([["Dan"], ["Alice"], ["Bob"], [], ["Éva"], ["Chloé"]]);
-  });
-
-  it("does not rank the players inside a tier: alphabetical by first name", async () => {
+  it("stays readable with 80 players: the crowded steps open the full list of their tier", async () => {
     mockApi({
       "GET /auth/me": user(),
-      "GET /players": [
-        player({ id: 1, prenom: "Zoé", currentCost: 6 }),
-        player({ id: 2, prenom: "Ann", currentCost: 5.6 }),
-        player({ id: 3, prenom: "Léo", currentCost: 5.8 }),
-      ],
+      "GET /players": Array.from({ length: 80 }, (_, i) => player({ id: i + 1, prenom: `J${i + 1}`, currentCost: i < 40 ? 6 : 1 })),
     });
-    renderApp("/classements");
-    await userEvent.click(await screen.findByRole("radio", { name: "Escalier" }));
+    renderApp("/joueurs");
 
-    const marche = await screen.findByRole("listitem", { name: "Marche SS" });
-    expect(within(marche).getAllByRole("link").map((l) => l.textContent)).toEqual(["Ann", "Léo", "Zoé"]);
+    expect((await screen.findAllByRole("link", { name: /^J\d+$/ })).length).toBeLessThan(40);
+    await userEvent.click(within(screen.getByRole("region", { name: "Marche SS" })).getByRole("button", { name: /^Voir les \d+ autres joueurs/ }));
+    expect(await screen.findByText(/^1 à 15 sur 40/)).toBeInTheDocument();
   });
 
-  it("shows the cost and the month trend of a player on hover", async () => {
-    renderApp("/classements");
-    await userEvent.click(await screen.findByRole("radio", { name: "Escalier" }));
+  it("redirects the former rankings address", async () => {
+    const { router } = renderApp("/classements?vue=soloq");
+    await vise();
+    expect(router.state.location.pathname).toBe("/joueurs");
+    expect(router.state.location.search).toEqual({ vue: "soloq" });
+  });
+});
 
-    const marche = await screen.findByRole("listitem", { name: "Marche SS" });
-    expect(within(marche).queryByRole("tooltip")).not.toBeInTheDocument();
-    await userEvent.hover(within(marche).getByRole("link", { name: "Chloé" }));
-    const info = within(marche).getByRole("tooltip");
-    expect(info).toHaveTextContent("6,0");
-    expect(within(info).getByLabelText("Évolution du cost : +0,4")).toBeInTheDocument();
-    await userEvent.unhover(within(marche).getByRole("link", { name: "Chloé" }));
-    expect(within(marche).queryByRole("tooltip")).not.toBeInTheDocument();
+describe("Joueurs, victoires", () => {
+  const ligne = (playerId: number, prenom: string, gamesJouees: number, victoires: number) => ({
+    playerId,
+    prenom,
+    riotId: `${prenom}#EUW`,
+    gamesJouees,
+    victoires,
+    defaites: gamesJouees - victoires,
+    winrate: (100 * victoires) / gamesJouees,
+    avatarUrl: null,
   });
 
-  it("keeps the chosen mode for the user", async () => {
-    const premier = renderApp("/classements");
-    await userEvent.click(await screen.findByRole("radio", { name: "Escalier" }));
-    premier.unmount();
-
-    renderApp("/classements");
-    expect(await screen.findByRole("list", { name: "Escalier du cost" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Escalier", checked: true })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("radio", { name: "Podium et liste" }));
-    expect(await screen.findByRole("list", { name: "Podium du cost" })).toBeInTheDocument();
-  });
-
-  it("still switches mode when the browser refuses storage", async () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("denied");
+  it("ranks by winrate, without those who played fewer than ten games", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /classements/5v5": {
+        joueurs: [ligne(1, "Alice", 9, 9), ligne(2, "Bob", 10, 5), ligne(3, "Chloé", 10, 8), ligne(4, "Dan", 20, 12), ligne(5, "Éva", 10, 3)],
+      },
     });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("denied");
-    });
-    renderApp("/classements");
-    await userEvent.click(await screen.findByRole("radio", { name: "Escalier" }));
-    expect(await screen.findByRole("list", { name: "Escalier du cost" })).toBeInTheDocument();
-    vi.restoreAllMocks();
-  });
+    renderApp("/joueurs?vue=victoires");
 
-  it("leaves the SoloQ view without the mode choice", async () => {
-    renderApp("/classements?vue=soloq");
-    await screen.findAllByRole("region", { name: /^Tier / });
-    expect(screen.queryByRole("radio", { name: "Escalier" })).not.toBeInTheDocument();
+    const podium = within(await screen.findByRole("list", { name: "Podium des victoires" })).getAllByRole("listitem");
+    expect(podium.map((p) => p.textContent)).toEqual([
+      expect.stringMatching(/Premier80 %Chloé/),
+      expect.stringMatching(/Deuxième60 %Dan/),
+      expect.stringMatching(/Troisième50 %Bob/),
+    ]);
+    expect(screen.getByRole("list", { name: "Suite du classement" })).toHaveTextContent("Éva");
+    expect(screen.queryByText("Alice")).not.toBeInTheDocument();
   });
 });

@@ -1,126 +1,126 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert } from "@/components/query-state";
+import { PortraitJoueur } from "@/components/portrait-joueur";
+import { CarteDeJoueur, TeamCard } from "@/components/team-card";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { points } from "@/lib/cost";
+import { reduireLesAnimations } from "@/lib/anime";
 import { joueursLibres } from "@/lib/picker";
 import { cn } from "@/lib/utils";
-import { AvatarJoueur } from "@/components/avatar-joueur";
 
 type Picker = Schemas["PickerResponse"];
 type Equipe = "A" | "B";
 
-const capitaineDe = (picker: Picker, equipe: Equipe) =>
+export const capitaineDe = (picker: Picker, equipe: Equipe) =>
   picker.players.find((p) => p.playerId === (equipe === "A" ? picker.capitaineA : picker.capitaineB));
 
+/** Le temps de lire le résultat avant de passer aux choix. */
+const LECTURE_MS = 1900;
+
 /**
- * Le pile ou face dans une fenêtre : il désigne le premier à choisir. L'API a déjà tiré au sort ;
- * « Lancer la pièce » révèle le résultat.
+ * Pile ou face entre les deux Capitaines : une face chacun. L'API a déjà tiré au sort ; la pièce retombe sur celui qui
+ * choisit en premier, et son côté prend toute la place.
  */
-export function PileOuFaceDialog({ picker, onClose }: { picker: Picker; onClose: () => void }) {
-  const [revele, setRevele] = useState(false);
-  const premier = picker.premierPick === "B" ? "B" : "A";
-  const capitaine = capitaineDe(picker, premier);
+export function PileOuFace({ picker, onFin }: { picker: Picker; onFin: () => void }) {
+  const [tombee, setTombee] = useState(reduireLesAnimations);
+  const premier: Equipe = picker.premierPick === "B" ? "B" : "A";
+
+  useEffect(() => {
+    if (!tombee) return;
+    const fin = setTimeout(onFin, LECTURE_MS);
+    return () => clearTimeout(fin);
+  }, [tombee, onFin]);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent aria-label="Pile ou face" aria-labelledby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Qui choisit en premier ?</DialogTitle>
-          <DialogDescription>Pile ou face entre les deux capitaines.</DialogDescription>
-        </DialogHeader>
-        <ul className="flex flex-wrap gap-2 text-sm">
-          {(["A", "B"] as const).map((equipe) => (
-            <li key={equipe} className="rounded-md border px-3 py-1">
-              {capitaineDe(picker, equipe)?.prenom}, Équipe {equipe} : <strong>{equipe === "A" ? "Pile" : "Face"}</strong>
-            </li>
-          ))}
-        </ul>
-        <p aria-live="polite" className="min-h-8 text-center text-xl font-semibold">
-          {revele && `${capitaine?.prenom} choisit en premier`}
-        </p>
-        <DialogFooter>
-          {revele ? (
-            <Button onClick={onClose}>Commencer la Draft</Button>
-          ) : (
-            <Button onClick={() => setRevele(true)}>Lancer la pièce</Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <section aria-label="Pile ou face" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="titre text-6xl">Pile ou face</h1>
+        <Button variant="ghost" onClick={onFin}>
+          Commencer la draft
+        </Button>
+      </div>
+      <div className={cn("scene relative flex h-[58vh] min-h-96 overflow-hidden rounded-xl bg-[#000]", tombee && "secoue")}>
+        {(["A", "B"] as const).map((equipe) => {
+          const capitaine = capitaineDe(picker, equipe);
+          const gagne = tombee && equipe === premier;
+          return (
+            <div
+              key={equipe}
+              className={cn(
+                "relative min-w-0 basis-0 overflow-hidden transition-[flex-grow,filter] duration-700 ease-sec",
+                gagne ? "grow-[4] brightness-110" : tombee ? "grow brightness-30 grayscale" : "grow-[2] brightness-60",
+              )}
+            >
+              <PortraitJoueur large playerId={capitaine?.playerId} prenom={capitaine?.prenom ?? "?"} />
+              <span className="absolute inset-0 bg-linear-to-t from-black/90 to-transparent to-60%" />
+              <span className={cn("absolute bottom-6 px-4 whitespace-nowrap sm:px-8", equipe === "B" ? "right-0 text-right" : "left-0")}>
+                <span className={cn("titre block transition-all duration-700 ease-sec", gagne ? "text-[clamp(56px,9vw,132px)]" : "text-[clamp(30px,5vw,72px)]")}>
+                  {capitaine?.prenom}
+                </span>
+                {gagne && (
+                  <span role="status" className="tampon mt-2 inline-block rounded bg-or px-3 py-1 text-lg font-bold text-black">
+                    Choisit en premier
+                  </span>
+                )}
+              </span>
+            </div>
+          );
+        })}
+        <div aria-hidden className={cn("piece-scene", tombee && "partie")}>
+          {tombee && <span className="onde-piece" />}
+          <div className="piece-vol" onAnimationEnd={(e) => e.animationName === "piece-vol" && setTombee(true)}>
+            <div className={cn("piece-tour", premier === "B" && "face-b")}>
+              {(["A", "B"] as const).map((equipe) => {
+                const capitaine = capitaineDe(picker, equipe);
+                return (
+                  <span key={equipe} className="cote overflow-hidden">
+                    <PortraitJoueur playerId={capitaine?.playerId} prenom={capitaine?.prenom ?? "?"} />
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-/** Le capitaine choisit un joueur ; la fenêtre montre le cost de son équipe avant et après. */
-export function ChoixCapitaineDialog({ picker, onClose }: { picker: Picker; onClose: () => void }) {
+/** Les Capitaines choisissent leurs joueurs, chacun son tour : un clic sur une carte la place dans l'Équipe. */
+export function DraftDesJoueurs({ picker }: { picker: Picker }) {
   const queryClient = useQueryClient();
-  const [choisi, setChoisi] = useState<number | null>(null);
   const equipe = picker.equipeAuTrait as Equipe;
-  const capitaine = capitaineDe(picker, equipe);
   const pick = $api.useMutation("post", "/soirees/open/picker/draft/picks", {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["get", "/soirees/open"] }),
   });
-  const libres = joueursLibres(picker);
-  const joueur = libres.find((p) => p.playerId === choisi);
-  const costEquipe = equipe === "A" ? picker.teamACost : picker.teamBCost;
-  const costAdverse = equipe === "A" ? picker.teamBCost : picker.teamACost;
-  const numero = picker.teamA.length + picker.teamB.length + 1;
+  const libres = joueursLibres(picker).sort((a, b) => (b.cost ?? 0) - (a.cost ?? 0));
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent aria-label="Choix du capitaine" aria-labelledby={undefined}>
-        <DialogHeader>
-          <DialogDescription>
-            Équipe {equipe} · choix {numero} sur {picker.players.length}
-          </DialogDescription>
-          <DialogTitle>{capitaine?.prenom}, à toi de choisir</DialogTitle>
-        </DialogHeader>
-        <div role="radiogroup" aria-label="Joueurs libres" className="grid grid-cols-2 gap-2">
-          {libres.map((p) => (
+    <div className="flex flex-col gap-5">
+      <h1 className="titre text-6xl">
+        <span role="status">{capitaineDe(picker, equipe)?.prenom ?? `L'équipe ${equipe}`} choisit</span>
+      </h1>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TeamCard equipe="A" players={picker.teamA} cost={picker.teamACost} capitaine={picker.capitaineA} highlighted={equipe === "A"} places />
+        <TeamCard equipe="B" players={picker.teamB} cost={picker.teamBCost} capitaine={picker.capitaineB} highlighted={equipe === "B"} places />
+      </div>
+      {pick.isError && <ErrorAlert error={pick.error} />}
+      <ul aria-label="Joueurs à choisir" className="flex flex-wrap gap-2">
+        {libres.map((p) => (
+          <li key={p.playerId} className="aspect-[4/5] w-[31%] sm:w-36">
             <button
-              key={p.playerId}
               type="button"
-              role="radio"
-              aria-checked={p.playerId === choisi}
-              onClick={() => setChoisi(p.playerId)}
-              className={cn(
-                "flex items-center justify-between rounded-md border px-3 py-2 text-sm hover:bg-accent",
-                p.playerId === choisi && "border-primary bg-accent",
-              )}
+              aria-label={`Choisir ${p.prenom}`}
+              disabled={pick.isPending}
+              onClick={() => pick.mutate({ body: { equipe, playerId: p.playerId } })}
+              className="relative size-full rounded-lg text-left transition-transform duration-200 hover:-translate-y-1.5 hover:ring-3 hover:ring-white disabled:opacity-60"
             >
-              <span className="flex min-w-0 items-center gap-2">
-                <AvatarJoueur prenom={p.prenom} avatarUrl={p.avatarUrl} className="size-6 text-[10px]" />
-                <span className="truncate">{p.prenom}</span>
-              </span>
-              <span className="font-mono text-xs text-muted-foreground">{points(p.cost ?? 0)}</span>
+              <CarteDeJoueur joueur={p} />
             </button>
-          ))}
-        </div>
-        <div className="rounded-md border p-3 text-sm">
-          <p>
-            {joueur
-              ? `Équipe ${equipe} : ${points(costEquipe)} → ${points(costEquipe + (joueur.cost ?? 0))} avec ${joueur.prenom}`
-              : `Équipe ${equipe} : ${points(costEquipe)}`}
-          </p>
-          <p className="text-muted-foreground">{`Équipe ${equipe === "A" ? "B" : "A"} : ${points(costAdverse)}`}</p>
-        </div>
-        {pick.isError && <ErrorAlert error={pick.error} />}
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            Annuler
-          </Button>
-          <Button
-            disabled={!joueur || pick.isPending}
-            onClick={() => {
-              if (joueur) pick.mutate({ body: { equipe, playerId: joueur.playerId } }, { onSuccess: () => setChoisi(null) });
-            }}
-          >
-            {joueur ? `Choisir ${joueur.prenom}` : "Choisir"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

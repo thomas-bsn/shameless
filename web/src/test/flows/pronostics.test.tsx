@@ -62,7 +62,7 @@ describe("Pronostics des Spectateurs", () => {
 
     const kiki = await screen.findByRole("group", { name: "Pronostic de Kiki" });
     expect(within(kiki).getByText("Vainqueur : Équipe A")).toBeInTheDocument();
-    expect(within(kiki).getByText("DOFD : Dan")).toBeInTheDocument();
+    expect(within(kiki).getByText("LA GROSSE MERDE : Dan")).toBeInTheDocument();
     expect(within(kiki).getByText("Juste")).toBeInTheDocument();
     expect(within(kiki).getByText("Raté")).toBeInTheDocument();
     const anonyme = screen.getByRole("group", { name: "Pronostic de Spectateur 0002" });

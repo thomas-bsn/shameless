@@ -35,9 +35,9 @@ describe("Picker : candidats vocaux", () => {
     });
     renderApp("/soiree/picker");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Ajouter les joueurs en vocal" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ajouter ceux en vocal" }));
 
-    expect(await screen.findByText(/2 joueurs en vocal ajoutés/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 joueurs en vocal/)).toBeInTheDocument();
     expect(screen.getByText(/2 membres en vocal sans joueur lié/)).toBeInTheDocument();
     expect(coche(/Alice/)).toBeChecked();
     expect(coche(/Bob/)).not.toBeChecked();
@@ -54,7 +54,7 @@ describe("Picker : candidats vocaux", () => {
     });
     renderApp("/soiree/picker");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Ajouter les joueurs en vocal" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ajouter ceux en vocal" }));
 
     expect(await screen.findByText("Le bot Discord ne répond pas : réessayez dans un instant.")).toBeInTheDocument();
     expect(coche(/Alice/)).not.toBeChecked();

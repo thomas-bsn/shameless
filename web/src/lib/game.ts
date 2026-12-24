@@ -10,11 +10,6 @@ interface Kda {
   assists: number | null;
 }
 
-/** Kills/morts/assists ; une stat que le Companion n'a pas envoyée s'écrit « – ». */
-export function kdaLabel({ kills, deaths, assists }: Kda): string {
-  return [kills, deaths, assists].map((v) => (v == null ? "–" : String(v))).join("/");
-}
-
 /** Une stat chiffrée ; une stat absente s'écrit « – », jamais 0. */
 export const statLabel = (value: number | null): string => (value == null ? "–" : String(value));
 
@@ -62,11 +57,6 @@ export function trierParRole<T extends { stats?: { position?: string | null } | 
 export function roleJoue(joueur: { stats?: { position?: string | null } | null }): "Top" | "Jungle" | "Mid" | "Adc" | "Support" | null {
   const position = joueur.stats?.position;
   return ORDRE_DES_ROLES.find((r) => r === position) as ReturnType<typeof roleJoue> ?? null;
-}
-
-/** Le ton d'une note sur 100 : 75 et plus bonne, 50 et plus moyenne, sinon mauvaise. */
-export function noteTone(note: number): "good" | "mid" | "bad" {
-  return note >= 75 ? "good" : note >= 50 ? "mid" : "bad";
 }
 
 interface Participant {

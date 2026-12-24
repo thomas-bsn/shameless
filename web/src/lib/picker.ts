@@ -4,31 +4,11 @@ type Picker = Schemas["PickerResponse"];
 
 /**
  * L'étape de la session de Picker, déduite de l'état de l'API : sélection des dix, choix de la
- * méthode, Draft en cours, puis Équipes formées (Autorole et validation).
+ * méthode, Draft en cours, puis Équipes formées (Capitaines, rôles et validation).
  */
-export type PickerStep = "selection" | "methode" | "draft" | "equipes" | "capitaines" | "autorole" | "serie";
+export type PickerStep = "selection" | "methode" | "draft" | "equipes";
 
-/** Les étapes du parcours, dans l'ordre : l'étape courante est visible dans l'écran. */
-const ETAPES_DU_PARCOURS: [PickerStep, string][] = [
-  ["selection", "Joueurs"],
-  ["methode", "Méthode"],
-  ["draft", "Draft"],
-  ["equipes", "Équipes"],
-  ["capitaines", "Capitaines"],
-  ["autorole", "Autorole"],
-  ["serie", "Série"],
-];
-
-/**
- * Les étapes à montrer : « Capitaines » n'existe qu'après une Roulette (la Draft les désigne déjà).
- * Les Capitaines ne se désignent que dans le Picker, jamais sur l'Écran de préparation.
- */
-export function pickerSteps(picker: Picker | null): [PickerStep, string][] {
-  return ETAPES_DU_PARCOURS.filter(([step]) => step !== "capitaines" || picker?.methode === "Roulette");
-}
-
-/** L'étape que l'API permet de déduire ; Autorole et Série ne sont distinguées que par l'écran. */
-export function pickerStep(picker: Picker | null): "selection" | "methode" | "draft" | "equipes" {
+export function pickerStep(picker: Picker | null): PickerStep {
   if (!picker) return "selection";
   if (picker.canValidate) return "equipes";
   if (picker.methode === "Draft" && picker.equipeAuTrait) return "draft";
@@ -42,6 +22,10 @@ export function parRole<P extends { role?: Schemas["Role"] | null }>(team: P[]):
   const rank = (p: P) => (p.role ? ROLE_ORDER.indexOf(p.role) : ROLE_ORDER.length);
   return [...team].sort((a, b) => rank(a) - rank(b));
 }
+
+/** L'id du plus gros cost d'une Équipe : son Capitaine tant que l'organisateur n'en choisit pas un autre. */
+export const plusGrosCost = (equipe: { playerId: number; cost: number | null }[]) =>
+  equipe.reduce((a, b) => ((b.cost ?? 0) > (a.cost ?? 0) ? b : a)).playerId;
 
 /** Les joueurs que la Draft n'a pas encore placés dans une Équipe (ni capitaines ni pris). */
 export function joueursLibres(picker: Picker) {

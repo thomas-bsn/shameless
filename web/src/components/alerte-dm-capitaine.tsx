@@ -21,7 +21,7 @@ export function AlerteDmCapitaine({ equipe, liens }: { equipe: "A" | "B"; liens:
     <Alert variant="destructive">
       <AlertTitle>Le DM du Lien capitaine de l'Équipe {equipe} n'est pas parti</AlertTitle>
       <AlertDescription>
-        {raisons[echec.raison] ?? raisons.autre}. Copiez le lien ci-dessus et envoyez-le au Capitaine.
+        {raisons[echec.raison] ?? raisons.autre}. Copie le lien ci-dessus et envoie-le au Capitaine.
       </AlertDescription>
     </Alert>
   );

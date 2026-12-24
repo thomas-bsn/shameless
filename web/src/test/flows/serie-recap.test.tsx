@@ -126,8 +126,8 @@ describe("Page de la Série", () => {
 
       const cadre = await screen.findByRole("group", { name: "Équipe A" });
       const lignes = within(cadre).getAllByRole("listitem");
-      expect(lignes[0]).toHaveTextContent(/^Top.*Aldric/);
-      expect(lignes[1]).toHaveTextContent(/^Mid.*Kuro/);
+      expect(lignes[0]).toHaveTextContent(/Aldric.*Top/);
+      expect(lignes[1]).toHaveTextContent(/Kuro.*Mid/);
       expect(within(cadre).queryByText("Support")).not.toBeInTheDocument();
     });
 
