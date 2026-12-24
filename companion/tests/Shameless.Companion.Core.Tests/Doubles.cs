@@ -24,9 +24,10 @@ internal sealed class StockageEnMemoire : IStockageEnvoi
 
 internal sealed class IdentifiantsFixes(IdentifiantsCompanion? valeur) : IStockageIdentifiants
 {
-    public IdentifiantsCompanion? Lire() => valeur;
+    private IdentifiantsCompanion? _valeur = valeur;
+    public IdentifiantsCompanion? Lire() => _valeur;
     public void Ecrire(IdentifiantsCompanion identifiants) { }
-    public void Effacer() { }
+    public void Effacer() => _valeur = null;
 }
 
 internal sealed record RequeteRecue(string Methode, string Url, string Corps);

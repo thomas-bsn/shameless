@@ -13,9 +13,12 @@ internal static class Notification
 {
     private const int Marge = 16;
     private static Window? _courante;
+    private static bool _echecAffiche;
 
     public static void Montrer(string message, bool echec, Action ouvrir)
     {
+        // Un succès ne chasse pas un échec que le joueur n'a pas encore lu.
+        if (_echecAffiche && !echec) return;
         _courante?.Close();
         var fenetre = new Window
         {
@@ -43,7 +46,11 @@ internal static class Notification
         };
         var minuterie = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
         minuterie.Tick += (_, _) => fenetre.Close();
-        fenetre.Closed += (_, _) => minuterie.Stop();
+        fenetre.Closed += (_, _) =>
+        {
+            minuterie.Stop();
+            _echecAffiche = false;
+        };
         fenetre.PointerPressed += (_, _) =>
         {
             fenetre.Close();
@@ -58,6 +65,7 @@ internal static class Notification
                 ecran.WorkingArea.Right - taille.Width - marge, ecran.WorkingArea.Bottom - taille.Height - marge);
         };
         _courante = fenetre;
+        _echecAffiche = echec;
         fenetre.Show();
         minuterie.Start();
     }

@@ -4,8 +4,8 @@ using System.Text.Json;
 
 namespace Shameless.Companion.Core;
 
-/// <summary>Un Rapport en attente d'envoi : son corps JSON exact (celui du Fichier de Rapport) où est ce fichier, et la Série connectée à la fin de la game.</summary>
-public sealed record RapportEnFile(string RiotMatchId, string Json, string CheminFichier, int? SeriesId = null);
+/// <summary>Un Rapport en attente d'envoi : son corps JSON exact (celui du Fichier de Rapport), où est ce fichier, et la Série connectée à la fin de la game (null si aucune : il part vers la Série connectée ensuite).</summary>
+public sealed record RapportEnFile(string RiotMatchId, string Json, string CheminFichier, SerieConnectee? Serie = null);
 
 /// <summary>Les pseudos à qui remettre un Fichier de Rapport (GET /companion/administrateurs).</summary>
 public sealed record PseudosAdministrateurs(IReadOnlyList<string> Superadministrateurs, IReadOnlyList<string> Administrateurs);
@@ -78,6 +78,8 @@ public sealed class EnvoiRapports(
     private readonly HashSet<string> _echecAnnonce = [];
     private Task _envoi = Task.CompletedTask;
     private bool _envoiEnCours;
+    private TaskCompletionSource _reveil = NouveauReveil();
+    private volatile IdentifiantsCompanion? _derniersIdentifiants;
 
     public event Action<ResultatEnvoi>? Resultat;
     public event Action<PseudosAdministrateurs>? PseudosChange;
@@ -106,20 +108,36 @@ public sealed class EnvoiRapports(
     {
         var json = RapportJson.Serialiser(rapport);
         var chemin = stockage.EcrireFichierRapport(rapport.RiotMatchId, json);
-        var seriesId = identifiants.Lire()?.SeriesId;
+        var serie = LireIdentifiants()?.SerieConnectee();
         lock (_verrou)
         {
             var file = stockage.LireFile().Where(r => r.RiotMatchId != rapport.RiotMatchId).ToList();
-            file.Add(new RapportEnFile(rapport.RiotMatchId, json, chemin, seriesId));
+            file.Add(new RapportEnFile(rapport.RiotMatchId, json, chemin, serie));
             stockage.EcrireFile(file);
             return LancerEnvoi(ct);
         }
     }
 
+    private static TaskCompletionSource NouveauReveil() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Les identifiants stockés, ou les derniers connus s'ils viennent d'être effacés : après la dernière game, l'API
+    /// refuse le Code mais admet encore le renvoi d'un Rapport qu'un autre joueur a déjà envoyé.
+    /// </summary>
+    private IdentifiantsCompanion? LireIdentifiants()
+    {
+        if (identifiants.Lire() is { } lus) _derniersIdentifiants = lus;
+        return _derniersIdentifiants;
+    }
+
     // Appelé sous le verrou.
     private Task LancerEnvoi(CancellationToken ct)
     {
-        if (_envoiEnCours) return _envoi;
+        if (_envoiEnCours)
+        {
+            _reveil.TrySetResult();
+            return _envoi;
+        }
         _envoiEnCours = true;
         _envoi = Task.Run(() => ViderLaFileAsync(ct), CancellationToken.None);
         return _envoi;
@@ -146,8 +164,11 @@ public sealed class EnvoiRapports(
                     await EnvoyerAsync(rapport, ct);
 
                 int rates;
+                Task reveil;
                 lock (_verrou)
                 {
+                    _reveil = NouveauReveil();
+                    reveil = _reveil.Task;
                     var restants = stockage.LireFile();
                     if (restants.Count == 0)
                     {
@@ -156,7 +177,7 @@ public sealed class EnvoiRapports(
                     }
                     rates = restants.Min(r => _essaisRates.GetValueOrDefault(r.RiotMatchId));
                 }
-                await _attendre(_options.DelaiApres(rates), ct);
+                await Task.WhenAny(_attendre(_options.DelaiApres(rates), ct), reveil);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -170,7 +191,7 @@ public sealed class EnvoiRapports(
 
     private async Task EnvoyerAsync(RapportEnFile rapport, CancellationToken ct)
     {
-        var ids = identifiants.Lire();
+        var ids = LireIdentifiants();
         if (ids is null)
         {
             Rate(rapport, "Pas de Code Companion : connecte-toi pour envoyer le Rapport.");
@@ -179,9 +200,9 @@ public sealed class EnvoiRapports(
 
         // L'API rattache un Rapport à la game en attente de la Série du Code : avec celui d'une autre Série, il
         // terminerait la mauvaise game.
-        if (rapport.SeriesId is { } serie && ids.SeriesId is { } connectee && serie != connectee)
+        if (rapport.Serie is { } serie && ids.SerieConnectee() is { } connectee && serie != connectee)
         {
-            Refuser(rapport, $"Rapport {rapport.RiotMatchId} non envoyé : il vient de la Série {serie}, le Companion est connecté à la Série {connectee}.");
+            Conclure(rapport, IssueEnvoi.Refuse, $"Rapport {rapport.RiotMatchId} non envoyé : il vient de la Série {serie.SeriesId}, le Companion est maintenant connecté à une autre.");
             return;
         }
 
@@ -199,20 +220,18 @@ public sealed class EnvoiRapports(
                     Rate(rapport, "Réponse de l'API illisible.");
                     return;
                 }
-                Retirer(rapport);
                 var (issue, message) = traite.Statut switch
                 {
                     "Accepte" => (IssueEnvoi.Accepte, $"Rapport {rapport.RiotMatchId} accepté."),
                     "EnRevue" => (IssueEnvoi.EnRevue, $"Rapport {rapport.RiotMatchId} reçu, en revue : un administrateur le validera."),
                     _ => (IssueEnvoi.Rejete, $"Rapport {rapport.RiotMatchId} rejeté par l'API."),
                 };
-                journal.Ecrire(message);
-                Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, issue, message, rapport.CheminFichier));
+                Conclure(rapport, issue, message);
                 await ActualiserPseudosAsync(ct);
             }
             else if (statut is >= 400 and < 500 and not (408 or 429))
             {
-                Refuser(rapport, $"Rapport {rapport.RiotMatchId} refusé par l'API ({statut}) : {await LireTitreAsync(reponse, ct)}");
+                Conclure(rapport, IssueEnvoi.Refuse, $"Rapport {rapport.RiotMatchId} refusé par l'API ({statut}) : {await LireTitreAsync(reponse, ct)}");
                 if (statut == 404) CodeRefuse?.Invoke();
             }
             else
@@ -227,11 +246,11 @@ public sealed class EnvoiRapports(
         }
     }
 
-    private void Refuser(RapportEnFile rapport, string message)
+    private void Conclure(RapportEnFile rapport, IssueEnvoi issue, string message)
     {
         Retirer(rapport);
         journal.Ecrire(message);
-        Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, IssueEnvoi.Refuse, message, rapport.CheminFichier));
+        Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, issue, message, rapport.CheminFichier));
     }
 
     private void Retirer(RapportEnFile rapport)
@@ -275,7 +294,7 @@ public sealed class EnvoiRapports(
     /// <summary>Relit les pseudos ; si l'API ne répond pas, le dernier connu reste en cache.</summary>
     public async Task ActualiserPseudosAsync(CancellationToken ct = default)
     {
-        var ids = identifiants.Lire();
+        var ids = LireIdentifiants();
         if (ids is null) return;
         try
         {

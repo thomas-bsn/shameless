@@ -179,6 +179,56 @@ public class EnvoiTests
     }
 
     [Fact]
+    public async Task La_meme_Serie_sur_une_autre_Instance_est_une_autre_Serie()
+    {
+        var banc = new Banc { AnnuleApresAttentes = 1, Ids = new IdentifiantsFixes(new(Url, "CODE", 1)) };
+        banc.Api.Coupee = true;
+        await banc.Envoi().SoumettreAsync(UnRapport(), banc.Cts.Token);
+
+        var apres = new Banc { Ids = new IdentifiantsFixes(new("https://autre.example", "AUTRE", 1)) };
+        await apres.Envoi(banc.Stockage).ReprendreAsync(apres.Cts.Token);
+
+        Assert.DoesNotContain(apres.Api.Requetes, r => r.Methode == "POST");
+    }
+
+    [Fact]
+    public async Task Code_efface_avant_la_fin_de_lecture_le_Rapport_part_encore_avec_le_dernier_Code_connu()
+    {
+        var ids = new IdentifiantsFixes(new(Url, "CODE", 1));
+        var banc = new Banc { Ids = ids };
+        banc.Api.Repond("POST", "/companion/CODE/rapports", HttpStatusCode.OK, Traite("Accepte"));
+        var envoi = banc.Envoi();
+        await envoi.DemarrerAsync(banc.Cts.Token);
+
+        ids.Effacer();
+        await envoi.SoumettreAsync(UnRapport(), banc.Cts.Token);
+
+        Assert.Equal(IssueEnvoi.Accepte, Assert.Single(banc.Resultats).Issue);
+    }
+
+    [Fact]
+    public async Task Reessayer_reveille_un_envoi_en_attente()
+    {
+        var api = new ApiSimulee { Coupee = true };
+        var enAttente = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ct = TestContext.Current.CancellationToken;
+        var envoi = new EnvoiRapports(new StockageEnMemoire(), new IdentifiantsFixes(new(Url, "CODE", 1)), api.Client(),
+            new JournalEnMemoire(), attendre: (_, jeton) =>
+            {
+                enAttente.TrySetResult();
+                return Task.Delay(Timeout.Infinite, jeton);
+            });
+        var envoiEnCours = envoi.SoumettreAsync(UnRapport(), ct);
+        await enAttente.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+
+        api.Coupee = false;
+        api.Repond("POST", "/companion/CODE/rapports", HttpStatusCode.OK, Traite("Accepte"));
+        _ = envoi.ReprendreAsync(ct);
+
+        await envoiEnCours.WaitAsync(TimeSpan.FromSeconds(10), ct);
+    }
+
+    [Fact]
     public async Task Un_Rapport_en_file_part_avec_le_Code_renouvele_de_sa_Serie()
     {
         var banc = new Banc { AnnuleApresAttentes = 1, Ids = new IdentifiantsFixes(new(Url, "CODE", 1)) };

@@ -52,7 +52,8 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
     /// <summary>L'API a refusé le Code en cours de route : on le revérifie, ce qui l'efface et l'indique s'il est mort.</summary>
     public void ReverifierCode() => Dispatcher.UIThread.Post(() =>
     {
-        if (_stockage.Lire() is not null) _ = Executer(() => _connexion.DemarrerAsync());
+        // Une connexion en cours décide déjà du Code : la revérifier en même temps pourrait effacer le nouveau.
+        if (!Occupe && _stockage.Lire() is not null) _ = Executer(() => _connexion.DemarrerAsync());
     });
 
     public Task ConnecterAsync() =>

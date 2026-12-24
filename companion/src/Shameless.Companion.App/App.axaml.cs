@@ -47,11 +47,10 @@ public sealed class App : Application
             _fenetre.EncartEnvoi.DataContext = envoi;
 
             var icone = CreerIcone(bureau);
-            envoi.PropertyChanged += (_, e) =>
+            envoi.ResultatAffiche += resultat =>
             {
-                if (e.PropertyName != nameof(EnvoiViewModel.Infobulle)) return;
                 icone.ToolTipText = envoi.Infobulle;
-                Notification.Montrer(envoi.DernierResultat, envoi.EchecVisible, MontrerFenetre);
+                Notification.Montrer(resultat.Message, resultat.ProcedureManuelle, MontrerFenetre);
             };
             TrayIcon.SetIcons(this, [icone]);
             _fenetre.Show();

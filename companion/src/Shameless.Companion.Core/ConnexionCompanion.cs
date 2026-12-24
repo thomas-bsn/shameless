@@ -5,7 +5,14 @@ using System.Text.Json;
 namespace Shameless.Companion.Core;
 
 /// <summary>L'URL de l'Instance et le Code Companion saisis par le joueur, avec la Série reconnue pour ce Code.</summary>
-public sealed record IdentifiantsCompanion(string UrlInstance, string Code, int? SeriesId = null);
+public sealed record IdentifiantsCompanion(string UrlInstance, string Code, int? SeriesId = null)
+{
+    /// <summary>La Série reconnue, null si elle ne l'a pas encore été.</summary>
+    public SerieConnectee? SerieConnectee() => SeriesId is { } id ? new SerieConnectee(UrlInstance.TrimEnd('/'), id) : null;
+}
+
+/// <summary>Une Série et son Instance : un identifiant de Série ne vaut que dans la base de son Instance.</summary>
+public sealed record SerieConnectee(string UrlInstance, int SeriesId);
 
 /// <summary>Où l'app garde ses identifiants : DPAPI sous Windows, mémoire dans les tests.</summary>
 public interface IStockageIdentifiants
