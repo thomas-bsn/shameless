@@ -41,7 +41,7 @@ public abstract record Connexion
 
     public sealed record SerieReconnue(SerieDuCompanion Serie) : Connexion;
 
-    /// <summary>L'API ne connaît pas ce Code (inconnu, renouvelé, Série terminée) : il a été effacé.</summary>
+    /// <summary>L'API ne connaît pas ce Code (inconnu, renouvelé, Série terminée) : s'il était stocké, il a été effacé.</summary>
     public sealed record CodeRefuse : Connexion;
 
     /// <summary>L'API n'a pas répondu correctement (réseau, erreur serveur) : le Code est gardé.</summary>
@@ -80,7 +80,8 @@ public sealed class ConnexionCompanion(IStockageIdentifiants stockage, HttpClien
             using var reponse = await http.GetAsync(url, ct);
             if (reponse.StatusCode == HttpStatusCode.NotFound)
             {
-                stockage.Effacer();
+                // Un nouveau code mal saisi n'efface pas celui qui marche.
+                if (stockage.Lire()?.Code == code) stockage.Effacer();
                 return new EtatCompanion(new Connexion.CodeRefuse());
             }
             reponse.EnsureSuccessStatusCode();

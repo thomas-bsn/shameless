@@ -33,8 +33,12 @@ public sealed class App : Application
             // Présence (#146) : un émetteur isolé, relié seulement à la détection du client et au Code stocké.
             var presence = new EmetteurPresence(client, stockage, http, journal);
             surveillance.ClientDetecteChange += presence.ClientDetecte;
-            var modele = new FenetreViewModel(connexion, stockage, surveillance);
-            presence.CodeRefuse += modele.ReverifierCode;
+            FenetreViewModel? modele = null;
+            void ReverifierCode() => modele?.ReverifierCode();
+            var envoi = BrancheEnvoi.Brancher(surveillance, connexion, ReverifierCode, stockage, http, journal, _arret.Token);
+            var diagnostic = new DiagnosticViewModel(journal, http, BrancheEnvoi.DossiersDesRapports, OuvreurFichier.Reveler);
+            modele = new FenetreViewModel(connexion, stockage, surveillance, envoi, diagnostic, journal);
+            presence.CodeRefuse += ReverifierCode;
 
             _fenetre = new MainWindow { DataContext = modele };
             _fenetre.Closing += (_, e) =>
@@ -42,9 +46,6 @@ public sealed class App : Application
                 e.Cancel = true;
                 _fenetre.Hide();
             };
-
-            var envoi = BrancheEnvoi.Brancher(surveillance, connexion, modele.ReverifierCode, stockage, http, journal, _arret.Token);
-            _fenetre.EncartEnvoi.DataContext = envoi;
 
             var icone = CreerIcone(bureau);
             envoi.ResultatAffiche += resultat =>
@@ -54,7 +55,9 @@ public sealed class App : Application
             };
             TrayIcon.SetIcons(this, [icone]);
             _fenetre.Show();
+            journal.Ecrire($"Companion démarré, version {typeof(App).Assembly.GetName().Version?.ToString(3)}");
             _ = modele.DemarrerAsync();
+            _ = modele.ChargerIllustrationsAsync(http);
             _ = surveillance.ExecuterAsync(_arret.Token);
             _ = presence.ExecuterAsync(_arret.Token);
             _ = echantillonneur.ExecuterAsync(_arret.Token);

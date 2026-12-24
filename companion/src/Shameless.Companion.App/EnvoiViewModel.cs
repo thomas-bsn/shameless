@@ -55,6 +55,9 @@ public sealed class EnvoiViewModel : INotifyPropertyChanged
 
     public async Task ReessayerAsync() => await _envoi.ReprendreAsync(_arret);
 
+    /// <summary>« J'ai compris » : l'échec est lu, la fenêtre redevient normale. Le Fichier de Rapport reste.</summary>
+    public void MasquerEchec() => EchecVisible = false;
+
     private void Afficher(ResultatEnvoi resultat)
     {
         DernierResultat = resultat.Message;

@@ -5,76 +5,123 @@
         x:DataType="app:FenetreViewModel"
         Title="Shameless Companion"
         Icon="/Assets/companion.png"
-        Width="420" SizeToContent="Height" CanResize="False"
-        Background="#09090b" Foreground="#fafafa"
+        Width="720" Height="400" CanResize="False"
         WindowStartupLocation="CenterScreen">
-  <Window.Styles>
-    <Style Selector="Ellipse">
-      <Setter Property="Width" Value="9" />
-      <Setter Property="Height" Value="9" />
-      <Setter Property="Fill" Value="#52525b" />
-    </Style>
-    <Style Selector="Ellipse.ok">
-      <Setter Property="Fill" Value="#4ade80" />
-    </Style>
-    <Style Selector="TextBox">
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12,11" />
-    </Style>
-    <Style Selector="Button.principal">
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12,11" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.principal:not(:disabled) /template/ ContentPresenter">
-      <Setter Property="Background" Value="#fafafa" />
-      <Setter Property="Foreground" Value="#09090b" />
-    </Style>
-    <Style Selector="Button.principal:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#d4d4d8" />
-    </Style>
-  </Window.Styles>
-  <StackPanel Margin="24" Spacing="20">
-    <StackPanel Orientation="Horizontal" Spacing="14">
-      <Border Width="52" Height="52" CornerRadius="26" ClipToBounds="True">
-        <Image Source="/Assets/companion.png" Stretch="UniformToFill" />
-      </Border>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="Shameless" FontSize="24" FontWeight="Bold" />
-        <TextBlock Text="Companion" Foreground="#a1a1aa" />
-      </StackPanel>
-    </StackPanel>
+  <Panel>
+    <!-- Le mur d'illustrations, qui se fond dans l'écran. -->
+    <ItemsControl ItemsSource="{Binding Illustrations}" Opacity="0.75" Height="300" VerticalAlignment="Top">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate><Image Source="{Binding}" Stretch="UniformToFill" Margin="1,0" /></DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Rectangle Height="302" VerticalAlignment="Top">
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Offset="0" Color="#4D0F1116" />
+          <GradientStop Offset="0.6" Color="#8C0F1116" />
+          <GradientStop Offset="1" Color="#FF0F1116" />
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
 
-    <StackPanel Spacing="10">
-      <!-- Version Debug seulement : l'exécutable officiel ne connaît que son Instance. -->
-      <StackPanel Spacing="6" IsVisible="{Binding UrlModifiable}">
-        <TextBlock Text="Adresse de l'API (Debug)" Foreground="#fbbf24" />
-        <TextBox Text="{Binding UrlInstance}" />
-      </StackPanel>
-      <TextBlock Text="Code de la série" />
-      <TextBox Text="{Binding Code}" PasswordChar="•" Watermark="Copie-le depuis le site"
-               AutomationProperties.Name="Code de la série" />
-      <Button Classes="principal" Content="Enregistrer" Click="OnConnecter" IsDefault="True"
-              IsEnabled="{Binding PeutEnregistrer}" />
-    </StackPanel>
+    <Grid RowDefinitions="Auto,*">
+      <Grid ColumnDefinitions="*,Auto,Auto" Margin="24,14,16,0">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="28" Height="28" CornerRadius="6" ClipToBounds="True">
+            <Image Source="/Assets/companion.png" Stretch="UniformToFill" />
+          </Border>
+          <TextBlock Classes="titre" Text="SHAMELESS COMPANION" FontSize="20" LetterSpacing="1" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="0,0,10,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Classes="point" Classes.ok="{Binding ClientDetecte}" />
+            <TextBlock Text="LoL" FontSize="13" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Classes="point" Classes.ok="{Binding SerieReconnue}" />
+            <TextBlock Text="Série" FontSize="13" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <Button Grid.Column="2" Background="Transparent" Padding="7" Click="OnDiagnostic"
+                ToolTip.Tip="Diagnostic" AutomationProperties.Name="Diagnostic">
+          <Path Data="{StaticResource Boulon}" Width="20" Height="20" Stretch="Uniform" Stroke="{StaticResource Texte}"
+                StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
+        </Button>
+      </Grid>
 
-    <Border Background="#18181b" CornerRadius="10" Padding="16,14">
-      <StackPanel Spacing="10">
-        <Grid ColumnDefinitions="21,*">
-          <Ellipse Classes.ok="{Binding ClientDetecte}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0" />
-          <TextBlock Grid.Column="1" Text="{Binding EtatClientLol}" />
-        </Grid>
-        <Grid ColumnDefinitions="21,*">
-          <Ellipse Classes.ok="{Binding SerieReconnue}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0" />
-          <StackPanel Grid.Column="1" Spacing="4">
-            <TextBlock Text="{Binding EtatConnexion}" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Serie}" TextWrapping="Wrap" Foreground="#a1a1aa" FontSize="13" IsVisible="{Binding SerieReconnue}" />
+      <!-- Accueil : ce qu'il faut faire, ou ce qui se passe. -->
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="24,0,24,26" IsVisible="{Binding AccueilOuvert}">
+        <StackPanel VerticalAlignment="Bottom" Spacing="16">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="titre" Text="{Binding Titre}" FontSize="52" />
+            <TextBlock Text="{Binding Detail}" FontSize="16" Foreground="#C3C7D0" TextWrapping="Wrap" />
+          </StackPanel>
+          <!-- Version Debug seulement : l'exécutable officiel ne connaît que son Instance. -->
+          <TextBox Text="{Binding UrlInstance}" AutomationProperties.Name="Adresse de l'API (Debug)" Foreground="#FBBF24">
+            <TextBox.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="UrlModifiable" />
+                <Binding Path="FormulaireVisible" />
+              </MultiBinding>
+            </TextBox.IsVisible>
+          </TextBox>
+          <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding FormulaireVisible}">
+            <TextBox Text="{Binding Code}" PasswordChar="•" Watermark="Code de la série" AutomationProperties.Name="Code de la série" />
+            <Button Grid.Column="1" Classes="principal" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="Enregistrer"
+                    IsDefault="True" Click="OnConnecter" IsEnabled="{Binding PeutEnregistrer}" />
+            <Button Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="Garder l'ancien" Click="OnGarder"
+                    IsVisible="{Binding PeutGarder}" />
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding PeutChanger}">
+            <Button Classes="principal" Content="Ouvrir le fichier" Click="OnOuvrirFichier" IsVisible="{Binding EchecVisible}" />
+            <Button Content="Réessayer" Click="OnReessayer" IsVisible="{Binding EchecVisible}" />
+            <Button Content="J'ai compris" Click="OnCompris" IsVisible="{Binding EchecVisible}" />
+            <Button Content="Changer de code" Click="OnChanger" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="24,0,0,0" MaxWidth="250" IsVisible="{Binding ScoreVisible}">
+          <TextBlock Classes="doux" Text="{Binding Format}" FontSize="13" TextAlignment="Right" />
+          <TextBlock Classes="titre" Text="{Binding Score}" FontSize="80" TextAlignment="Right" />
+          <TextBlock Classes="doux" Text="{Binding Equipes}" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Diagnostic : la console et les fichiers des games. -->
+      <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="24,8,24,20" IsVisible="{Binding DiagnosticOuvert}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="titre" Text="Diagnostic" FontSize="32" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Content="Tester la connexion" Click="OnTester" />
+            <Button Content="Copier" Click="OnCopier" />
+            <Button Content="Retour" Click="OnDiagnostic" />
           </StackPanel>
         </Grid>
-      </StackPanel>
-    </Border>
-    <app:EncartEnvoi x:Name="EncartEnvoi" />
-  </StackPanel>
+        <Border Grid.Row="1" Background="#F2090A0E" CornerRadius="6" Margin="0,8" Padding="12,8">
+          <ScrollViewer x:Name="Defilement">
+            <SelectableTextBlock x:Name="Console" Text="{Binding Diagnostic.Console}" TextWrapping="Wrap" LineHeight="19"
+                                 FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+          </ScrollViewer>
+        </Border>
+        <Panel Grid.Row="2">
+          <TextBlock Classes="doux" Text="Le fichier JSON de chaque game apparaîtra ici." FontSize="13" IsVisible="{Binding Diagnostic.SansFichier}" />
+          <ItemsControl ItemsSource="{Binding Diagnostic.Fichiers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:FichierDeGame">
+                <Border Classes="plan" Margin="0,0,0,4" Padding="12,2,2,2">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Text="{Binding Date}" FontSize="13" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="doux" Text="{Binding Nom}" FontSize="13" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2" Content="Voir le JSON" Padding="12,5" FontSize="13" Click="OnVoirFichier" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Panel>
+      </Grid>
+    </Grid>
+  </Panel>
 </Window>

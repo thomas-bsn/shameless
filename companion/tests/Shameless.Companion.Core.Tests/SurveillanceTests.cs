@@ -136,6 +136,23 @@ public class SurveillanceTests
 
         Assert.Single(_rapports);
     }
+
+    [Fact]
+    public async Task La_game_lancee_puis_finie_est_annoncee_une_fois_meme_apres_une_reconnexion()
+    {
+        var enGame = new List<bool>();
+        foreach (var phase in new[] { "ChampSelect", "InProgress", "InProgress", "Reconnect", "InProgress", "WaitForStats" })
+            _client.Evenements.Writer.TryWrite(new EvenementClientLol.Message(
+                "/lol-gameflow/v1/gameflow-phase", "Update", JsonSerializer.SerializeToElement(phase)));
+        _client.Evenements.Writer.Complete();
+        var surveillance = Surveillance();
+        surveillance.EnGameChange += enGame.Add;
+
+        await surveillance.ExecuterAsync(Ct);
+
+        Assert.Equal([true, false], enGame);
+        Assert.Equal(["Game lancée", "Game quittée"], _journal.Lignes);
+    }
 }
 
 internal sealed class JournalEnMemoire : IJournal

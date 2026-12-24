@@ -11,15 +11,18 @@ namespace Shameless.Companion.App;
 /// </summary>
 internal static class BrancheEnvoi
 {
+    private static readonly string Donnees = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shameless Companion");
+    private static readonly string Rapports = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Shameless Companion", "Rapports");
+
+    /// <summary>Où chercher les Fichiers de Rapport : le dossier habituel, puis celui de repli de <see cref="StockageEnvoiDisque"/>.</summary>
+    public static IReadOnlyList<string> DossiersDesRapports { get; } = [Rapports, Path.Combine(Donnees, "Rapports")];
+
     public static EnvoiViewModel Brancher(
         SurveillanceFinDeGame surveillance, ConnexionCompanion connexion, Action reverifierCode, IStockageIdentifiants identifiants, HttpClient http, IJournal journal, CancellationToken arret)
     {
-        var donnees = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shameless Companion");
-        var rapports = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Shameless Companion", "Rapports");
-
-        var envoi = new EnvoiRapports(new StockageEnvoiDisque(donnees, rapports), identifiants, http, journal);
+        var envoi = new EnvoiRapports(new StockageEnvoiDisque(Donnees, Rapports), identifiants, http, journal);
         surveillance.RapportConstruit += rapport => _ = envoi.SoumettreAsync(rapport, arret);
         envoi.CodeRefuse += reverifierCode;
         connexion.SerieReconnue += () => _ = envoi.DemarrerAsync(arret);

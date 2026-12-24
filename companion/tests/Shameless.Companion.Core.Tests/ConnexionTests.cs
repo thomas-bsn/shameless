@@ -47,6 +47,20 @@ public class ConnexionTests
     }
 
     [Fact]
+    public async Task Un_nouveau_Code_refuse_n_efface_pas_celui_qui_est_stocke()
+    {
+        var stockage = new StockageEnMemoire();
+        var ancien = new IdentifiantsCompanion("https://shameless.example", "ANCIEN");
+        stockage.Ecrire(ancien);
+        var connexion = new ConnexionCompanion(stockage, new ApiSimulee().Repond(HttpStatusCode.NotFound, "{}").Client());
+
+        var etat = await connexion.SeConnecterAsync("https://shameless.example", "MAL-SAISI", TestContext.Current.CancellationToken);
+
+        Assert.IsType<Connexion.CodeRefuse>(etat.Connexion);
+        Assert.Equal(ancien, stockage.Lire());
+    }
+
+    [Fact]
     public async Task Une_API_injoignable_ou_en_erreur_garde_le_Code_stocke()
     {
         var stockage = new StockageEnMemoire();

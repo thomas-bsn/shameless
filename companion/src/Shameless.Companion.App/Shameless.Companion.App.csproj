@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\companion.png" />
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Shameless.Companion.Core\Shameless.Companion.Core.csproj" />

@@ -21,12 +21,16 @@ public sealed class SurveillanceFinDeGame(IClientLol client, IJournal journal, O
 
     private readonly OptionsSurveillance _options = options ?? OptionsSurveillance.ParDefaut;
     private readonly HashSet<long> _gamesTraitees = [];
+    private bool _enGame;
 
     /// <summary>Un Rapport est prêt à partir (tel que lu : aucun calcul).</summary>
     public event Action<RapportDeGame>? RapportConstruit;
 
     /// <summary>Le client LoL vient d'être détecté (true) ou perdu (false).</summary>
     public event Action<bool>? ClientDetecteChange;
+
+    /// <summary>Une game vient de se lancer (true) ou n'est plus en cours (false).</summary>
+    public event Action<bool>? EnGameChange;
 
     /// <summary>Tourne jusqu'à l'annulation (ou la fin du flux d'événements), puis attend les lectures en cours.</summary>
     public async Task ExecuterAsync(CancellationToken ct)
@@ -45,9 +49,11 @@ public sealed class SurveillanceFinDeGame(IClientLol client, IJournal journal, O
                     case EvenementClientLol.Perdu:
                         journal.Ecrire("Client LoL perdu");
                         ClientDetecteChange?.Invoke(false);
+                        ChangerEnGame(false);
                         break;
-                    case EvenementClientLol.Message message when EstFinDeGame(message):
-                        lectures.Add(Task.Run(() => TraiterFinDeGameAsync(ct), CancellationToken.None));
+                    case EvenementClientLol.Message message:
+                        if (EnGame(message) is { } enGame) ChangerEnGame(enGame);
+                        if (EstFinDeGame(message)) lectures.Add(Task.Run(() => TraiterFinDeGameAsync(ct), CancellationToken.None));
                         break;
                 }
             }
@@ -57,6 +63,20 @@ public sealed class SurveillanceFinDeGame(IClientLol client, IJournal journal, O
         }
         await Task.WhenAll(lectures);
     }
+
+    private void ChangerEnGame(bool enGame)
+    {
+        if (_enGame == enGame) return;
+        _enGame = enGame;
+        journal.Ecrire(enGame ? "Game lancée" : "Game quittée");
+        EnGameChange?.Invoke(enGame);
+    }
+
+    /// <summary>Ce que la phase du client dit de la game ; null pour un autre événement. « Reconnect » : la game continue.</summary>
+    private static bool? EnGame(EvenementClientLol.Message message) =>
+        message.Uri == UriPhase && message.Donnees.ValueKind == JsonValueKind.String
+            ? message.Donnees.GetString() is "InProgress" or "Reconnect"
+            : null;
 
     private static bool EstFinDeGame(EvenementClientLol.Message message)
     {
