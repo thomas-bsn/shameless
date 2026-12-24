@@ -67,7 +67,7 @@ describe("Historique", () => {
 
     expect(await screen.findByRole("heading", { name: "Octobre 2026" })).toBeInTheDocument();
     const series = await screen.findByRole("article", { name: "Série BO3" });
-    expect(within(series).getByText("Équipe A 2 – 1 Équipe B")).toBeInTheDocument();
+    expect(within(series).getByLabelText("Score de la série")).toHaveTextContent("2 – 1");
     expect(within(series).getByText("Gagnée par l'Équipe A")).toBeInTheDocument();
     const interrompue = screen.getByRole("article", { name: "Série BO5" });
     expect(within(interrompue).getByText("Interrompue")).toBeInTheDocument();
@@ -96,13 +96,13 @@ describe("Historique", () => {
 
     const equipe = await screen.findByRole("group", { name: "Équipe A · Blue side" });
     const lignes = within(equipe).getAllByTestId("joueur-de-game");
-    const noms = lignes.map((l) => ["Charles", "Fares", "Qao", "Thomas", "Zoubir"].find((n) => l.textContent?.includes(`${n}Gold`)));
+    const noms = lignes.map((l) => ["Charles", "Fares", "Qao", "Thomas", "Zoubir"].find((n) => l.textContent?.endsWith(n)));
     expect(noms).toEqual(["Charles", "Fares", "Thomas", "Zoubir", "Qao"]);
     expect(within(lignes[2]!).getByRole("img", { name: "Mid" })).toBeInTheDocument();
     expect(within(lignes[4]!).queryByRole("img", { name: /^(Top|Jungle|Mid|ADC|Support)$/ })).not.toBeInTheDocument();
   });
 
-  it("ouvre la game d'un clic n'importe où dans son bloc, et le dit au repos", async () => {
+  it("ouvre la game d'un clic n'importe où dans son bloc", async () => {
     mockApi({ "GET /auth/me": user(), "GET /games/history/2026/10": october });
 
     renderApp("/historique?annee=2026&mois=10");
@@ -111,8 +111,6 @@ describe("Historique", () => {
     const bloc = within(series).getAllByRole("listitem")[1]!;
     const lien = within(bloc).getByRole("link", { name: /Game 2/ });
     expect(within(bloc).getAllByRole("link")).toHaveLength(1);
-    expect(lien).toHaveTextContent("Voir la game →");
-    expect(lien).toHaveTextContent("Scoreboard, stats, votes, pronostics et clips ›");
     expect(lien).toHaveTextContent("Équipe B gagne");
     expect(lien).toHaveTextContent("Alice");
 
@@ -131,7 +129,7 @@ describe("Historique", () => {
     expect(lien[0]).toHaveFocus();
   });
 
-  it("montre le DOFD élu de chaque game", async () => {
+  it("montre LA GROSSE MERDE élue de chaque game", async () => {
     mockApi({
       "GET /auth/me": user(),
       "GET /games/history/2026/10": {
@@ -151,9 +149,9 @@ describe("Historique", () => {
     renderApp("/historique?annee=2026&mois=10");
 
     const equipeA = await screen.findByRole("group", { name: "Équipe A · Blue side" });
-    expect(within(equipeA).queryByText("DOFD")).not.toBeInTheDocument();
+    expect(within(equipeA).queryByText("LA GROSSE MERDE")).not.toBeInTheDocument();
     const equipeB = screen.getByRole("group", { name: "Équipe B · Red side" });
-    expect(within(equipeB).getByText("Dan").parentElement).toHaveTextContent("DOFD");
+    expect(within(equipeB).getByText("Dan").parentElement).toHaveTextContent("LA GROSSE MERDE");
   });
 
   it("navigates from month to month", async () => {
@@ -168,7 +166,7 @@ describe("Historique", () => {
     await userEvent.click(await screen.findByRole("link", { name: "Mois précédent" }));
 
     expect(await screen.findByRole("heading", { name: "Septembre 2026" })).toBeInTheDocument();
-    expect(await screen.findByText("Aucune game ce mois-ci.")).toBeInTheDocument();
+    expect(await screen.findByText("Aucune game ce mois-ci")).toBeInTheDocument();
     expect(fetch.mock.calls.some(([r]) => r.url.endsWith("/api/games/history/2026/9"))).toBe(true);
     expect(screen.getByRole("link", { name: "Mois suivant" })).toBeInTheDocument();
   });

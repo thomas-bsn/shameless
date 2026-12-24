@@ -10,17 +10,17 @@ export type Retour = { type: "erreur"; erreur: unknown } | { type: "ok"; texte: 
  */
 export function Pied({ info, retour, children }: { info?: string; retour?: Retour; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-        {info && <span className="text-muted-foreground">{info}</span>}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-trait pt-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {info && <span className="text-doux">{info}</span>}
         {retour?.type === "erreur" && (
-          <span role="alert" className="text-destructive">
+          <span role="alert" className="text-rouge">
             {problemMessage(retour.erreur)}
           </span>
         )}
         {retour?.type === "ok" && <span role="status">{retour.texte}</span>}
       </div>
-      <div className="flex gap-2">{children}</div>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }

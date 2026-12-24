@@ -14,3 +14,6 @@ export function pageParLien(pathname: string): boolean {
 export function lienSpectateurUrl(lien: string, origin: string = window.location.origin): string {
   return `${origin}/draft/spectateur/${encodeURIComponent(lien)}`;
 }
+
+/** Le Companion pour Windows : toujours la dernière version publiée. */
+export const LIEN_DU_COMPANION = "https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe";

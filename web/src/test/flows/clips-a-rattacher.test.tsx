@@ -219,11 +219,11 @@ describe("Onglet Clips", () => {
     expect(screen.queryByText("Aucun clip pour l'instant")).not.toBeInTheDocument();
   });
 
-  it("est dans la navigation", async () => {
+  it("s'ouvre depuis les Soirées", async () => {
     mockApi({ "GET /auth/me": user(), "GET /clips": liste(() => []) });
 
-    renderApp("/clips");
+    renderApp("/historique");
 
-    expect(await screen.findByRole("link", { name: "Clips" })).toHaveAttribute("href", "/clips");
+    expect(await screen.findByRole("link", { name: "Tous les clips" })).toHaveAttribute("href", "/clips");
   });
 });

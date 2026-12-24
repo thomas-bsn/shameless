@@ -47,7 +47,7 @@ const base = {
 describe("Administration : actualisation Riot", () => {
   it("grise les boutons et explique pourquoi quand il n'y a pas de clé Riot", async () => {
     mockApi({ ...base, "GET /admin/riot": etat({ disponible: false }) });
-    renderApp("/administration");
+    renderApp("/administration?onglet=joueurs");
 
     expect(await screen.findByText(/aucune clé riot/i)).toBeInTheDocument();
     expect(
@@ -77,11 +77,9 @@ describe("Administration : actualisation Riot", () => {
         riotBloque: true,
       }),
     });
-    renderApp("/administration");
+    renderApp("/administration?onglet=joueurs");
 
-    const ligne = (await screen.findByText("Alice")).closest(
-      "tr",
-    ) as HTMLElement;
+    const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
     await userEvent.click(
       within(ligne).getByRole("button", { name: "Actualiser Alice" }),
     );
@@ -112,7 +110,7 @@ describe("Administration : actualisation Riot", () => {
         return json(courant, 202);
       },
     });
-    renderApp("/administration");
+    renderApp("/administration?onglet=joueurs");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Tout actualiser" }),
@@ -161,7 +159,7 @@ describe("Administration : actualisation Riot", () => {
         "Conflit",
       ),
     });
-    renderApp("/administration");
+    renderApp("/administration?onglet=joueurs");
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Tout actualiser" }),

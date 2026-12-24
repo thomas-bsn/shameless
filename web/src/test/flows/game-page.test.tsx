@@ -176,15 +176,15 @@ function ouvrirApp(game = recap(), routes: Record<string, object | Response> = {
 }
 
 describe("Page d'une game : onglets", () => {
-  it("propose Général, Performance, Courbes, Détails, Runes et Replay 3D, Général d'abord, chacun avec une icône", async () => {
+  it("propose Scores, Face à face, Performance, Courbes, Détails, Runes et Trajets, Scores d'abord, chacun avec une icône", async () => {
     ouvrirApp();
 
-    const general = await screen.findByRole("tab", { name: "Général" });
+    const general = await screen.findByRole("tab", { name: "Scores" });
     expect(general).toHaveAttribute("data-state", "active");
-    const noms = ["Général", "Performance", "Courbes", "Détails", "Runes", "Replay 3D"];
+    const noms = ["Scores", "Face à face", "Performance", "Courbes", "Détails", "Runes", "TrajetsBientôt"];
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(noms);
-    for (const nom of noms) {
-      expect(screen.getByRole("tab", { name: nom }).querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    for (const onglet of screen.getAllByRole("tab")) {
+      expect(onglet.querySelector("svg[aria-hidden='true']")).not.toBeNull();
     }
     expect(screen.queryByRole("tab", { name: "Cibles" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Résumé" })).not.toBeInTheDocument();
@@ -193,16 +193,16 @@ describe("Page d'une game : onglets", () => {
   it("signale l'onglet actif aux lecteurs d'écran", async () => {
     ouvrirApp();
 
-    expect(await screen.findByRole("tab", { name: "Général" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: "Scores" })).toHaveAttribute("aria-selected", "true");
     await userEvent.click(screen.getByRole("tab", { name: "Runes" }));
     expect(screen.getByRole("tab", { name: "Runes" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Général" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: "Scores" })).toHaveAttribute("aria-selected", "false");
   });
 
   it("garde la barre d'onglets collante en haut de la page", async () => {
     ouvrirApp();
 
-    await screen.findByRole("tab", { name: "Général" });
+    await screen.findByRole("tab", { name: "Scores" });
     expect(screen.getByRole("tablist")).toHaveClass("sticky");
   });
 });
@@ -312,14 +312,14 @@ describe("Onglet Général", () => {
     expect(screen.queryByText(/Quête/)).not.toBeInTheDocument();
   });
 
-  it("montre MVP et ACE d'après les badges, DOFD d'après les votes clos", async () => {
+  it("montre MVP et ACE d'après les badges, LA GROSSE MERDE d'après les votes clos", async () => {
     ouvrirApp(recap(), { "GET /catalogue": catalogue, "GET /games/42/votes": votes([1]) });
 
     await screen.findByRole("list", { name: "Équipe A · Red side" });
-    expect(await within(ligne("Alice")).findByText("DOFD")).toBeInTheDocument();
+    expect(await within(ligne("Alice")).findByText("LA GROSSE MERDE")).toBeInTheDocument();
     expect(within(ligne("Alice")).getByText("ACE")).toBeInTheDocument();
     expect(within(ligne("Bob")).getByText("MVP")).toBeInTheDocument();
-    expect(within(ligne("Dan")).queryByText("DOFD")).not.toBeInTheDocument();
+    expect(within(ligne("Dan")).queryByText("LA GROSSE MERDE")).not.toBeInTheDocument();
     expect(within(ligne("Dan")).queryByText("MVP")).not.toBeInTheDocument();
     expect(within(ligne("Dan")).queryByText("ACE")).not.toBeInTheDocument();
   });

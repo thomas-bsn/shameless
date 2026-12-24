@@ -13,14 +13,14 @@ const api = () =>
   });
 
 describe("« ← Retour » de la fiche joueur", () => {
-  it("ramène au Classement sur sa vue SoloQ quand la fiche en vient", async () => {
+  it("ramène aux Joueurs sur leur vue SoloQ quand la fiche en vient", async () => {
     api();
-    const { router } = renderApp("/classements?vue=soloq");
+    const { router } = renderApp("/joueurs?vue=soloq");
 
-    await userEvent.click(await screen.findByRole("link", { name: /Aldric/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "← Retour" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Ouvrir sa fiche" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Retour" }));
 
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/classements"));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/joueurs"));
     expect(router.state.location.search).toEqual({ vue: "soloq" });
     await vi.waitFor(() => expect(router.state.status).toBe("idle"));
   });
@@ -29,7 +29,7 @@ describe("« ← Retour » de la fiche joueur", () => {
     api();
     const { router } = renderApp("/joueurs/7");
 
-    await userEvent.click(await screen.findByRole("button", { name: "← Retour" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Retour" }));
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/joueurs"));
     await vi.waitFor(() => expect(router.state.status).toBe("idle"));

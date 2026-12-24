@@ -1,30 +1,40 @@
-import { LigneDeGame } from "@/components/ligne-de-game";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import {
+  CoinsIcon,
+  CrosshairIcon,
+  HandshakeIcon,
+  type LucideIcon,
+  MedalIcon,
+  RouteIcon,
+  StarIcon,
+  SwordsIcon,
+  TrendingUpIcon,
+  TrophyIcon,
+  UsersIcon,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
-import { BanniereDiscord } from "@/components/banniere-discord";
+import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
+import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
+import { IconeRole } from "@/components/icones-de-jeu/icone-role";
+import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
+import { LigneDeGame } from "@/components/ligne-de-game";
+import { Page } from "@/components/page";
+import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert } from "@/components/query-state";
-import { CostTierBadge, RankBadge, RoleIcon } from "@/components/rank";
-import { Badge } from "@/components/ui/badge";
+import { RankIcon } from "@/components/rank";
+import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { points } from "@/lib/cost";
+import { costTier, points } from "@/lib/cost";
 import { useChampions } from "@/lib/draft-champions-queries";
-import {
-  COST_MAX,
-  COST_MIN,
-  COURBE,
-  decimalLabel,
-  entierLabel,
-  pointsDeLaCourbe,
-  pourcentLabel,
-  yDuCost,
-} from "@/lib/fiche";
+import { COST_MAX, COST_MIN, COURBE, decimalLabel, entierLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "@/lib/fiche";
 import { posteLabel } from "@/lib/game";
-import { roleLabel } from "@/lib/ranks";
+import { splashUrl } from "@/lib/images-de-champion";
+import { rankLabel, roleDeJeu, roleLabel } from "@/lib/ranks";
+import { costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
 
 type Fiche = Schemas["FicheJoueur"];
@@ -50,7 +60,7 @@ const FILTRES_PAR_DEFAUT: Filtres = {
 };
 
 const winrateClass = (winrate: number | null) =>
-  winrate == null ? "text-muted-foreground" : winrate >= 55 ? "text-emerald-400" : winrate < 45 ? "text-red-400" : "text-foreground";
+  winrate == null ? "text-doux" : winrate >= 55 ? "text-vert" : winrate < 45 ? "text-rouge" : "";
 
 /** La fiche publique : en-tête, colonnes, résumé, filtres et liste de games, tirés d'une seule fiche filtrée. */
 export function FichePublique({ player }: { player: Schemas["PlayerDto"] }) {
@@ -76,94 +86,103 @@ export function FichePublique({ player }: { player: Schemas["PlayerDto"] }) {
   return (
     <>
       <HeroDuJoueur player={player} fiche={fiche.data} />
+      <Page className="pt-2">
       {fiche.isPending ? (
-        <>
+        <div className="flex flex-col gap-3">
           <RangDuJoueur player={player} />
           <Skeleton className="h-64 w-full" />
-        </>
+        </div>
       ) : fiche.isError ? (
-        <>
+        <div className="flex flex-col gap-3">
           <RangDuJoueur player={player} />
           <ErrorAlert error={fiche.error} />
-        </>
+        </div>
       ) : (
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="flex min-w-0 flex-1 basis-80 flex-col gap-4 lg:max-w-sm">
+        <div className="grid items-start gap-x-5 gap-y-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-3">
             <RangDuJoueur player={player} />
-            <Section titre="Cost, mois par mois">
+            <Section icone={TrendingUpIcon} titre="Cost, mois par mois">
               <CourbeDuCost playerId={player.id} />
             </Section>
-            <PerformanceParChampion champions={fiche.data.champions} />
+            <PerformanceParChampion
+              champions={fiche.data.champions}
+              choisi={filtres.champion}
+              onChoisir={(champion) => setFiltres({ ...filtres, champion: filtres.champion === champion ? undefined : champion })}
+            />
             <PerformanceParRole roles={fiche.data.roles} />
             <JoueAvec coequipiers={fiche.data.joueAvec} />
-            <StatsEnCustoms stats={fiche.data.stats} />
           </div>
-          <div className="flex min-w-0 flex-[999_1_34rem] flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-3">
             <ResumeDesDernieresGames resume={fiche.data.resume} />
+            <StatsEnCustoms stats={fiche.data.stats} />
+            <h2 className="titre mt-3 text-3xl">Ses games</h2>
             <BarreDeFiltres filtres={filtres} onChange={setFiltres} fiche={fiche.data} />
             <ListeDesGames groupes={fiche.data.liste} regroupement={filtres.regroupement} />
           </div>
         </div>
       )}
+      </Page>
     </>
   );
 }
 
-/** Identité, rôle principal, Discord, titres et tier de cost en grand. */
-export function HeroDuJoueur({ player, fiche }: { player: Schemas["PlayerDto"]; fiche?: Fiche }) {
-  const role = roleLabel(player.mainRole);
+/** L'illustration du champion le plus joué, puis l'identité, les liens, le cost et le titre de LA GROSSE MERDE. */
+function HeroDuJoueur({ player, fiche }: { player: Schemas["PlayerDto"]; fiche?: Fiche }) {
+  const role = roleDeJeu(player.mainRole);
+  const tier = costTier(player.currentCost);
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <BanniereDiscord url={fiche?.discord?.bannerUrl} couleur={fiche?.discord?.bannerColor} />
-      <CardContent className="flex flex-wrap items-center justify-between gap-6 py-6">
-        <div className="flex min-w-0 items-center gap-4">
-          <AvatarJoueur prenom={player.prenom} avatarUrl={player.avatarUrl} className="size-14 text-xl" />
-          <div className="flex min-w-0 flex-col gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold">{player.prenom}</h1>
-                <LienProfil
-                  href={`https://dpm.lol/${encodeURIComponent(player.riotId.replace("#", "-"))}`}
-                  label="Profil dpm.lol"
-                  logo="/logos/dpm.svg"
-                />
-                {fiche?.discord && (
-                  <LienProfil
-                    href={`https://discord.com/users/${fiche.discord.discordId}`}
-                    label="Profil Discord"
-                    logo="/logos/discord.svg"
-                  />
-                )}
-              </div>
-              <p className="text-sm text-muted-foreground">{player.riotId}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+    <header className="scene relative -mt-16 flex min-h-[320px] items-end overflow-hidden">
+      <PortraitJoueur large playerId={player.id} prenom={player.prenom} champion={fiche?.champions[0]?.championId} className="object-[50%_18%]" />
+      <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/35 to-transparent" />
+      <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pt-20 pb-5 sm:px-6">
+        <div className="flex min-w-0 items-end gap-5">
+          <AvatarJoueur prenom={player.prenom} avatarUrl={player.avatarUrl} className="mb-1 size-18 text-3xl ring-4 ring-fond" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5 text-lg">
               {role && (
-                <span className="flex items-center gap-1">
-                  <RoleIcon role={player.mainRole} />
-                  <span>{role}</span> <span>principal</span>
+                <span className="flex items-center gap-2">
+                  <IconeRole role={role} className="size-7" />
+                  <span>{roleLabel(player.mainRole)}</span> <span>principal</span>
                 </span>
               )}
+              <span className="text-zinc-300">{player.riotId}</span>
+              <LienProfil
+                href={`https://dpm.lol/${encodeURIComponent(player.riotId.replace("#", "-"))}`}
+                label="Profil dpm.lol"
+                logo="/logos/dpm.svg"
+              >
+                dpm.lol
+              </LienProfil>
+              {fiche?.discord && (
+                <LienProfil href={`https://discord.com/users/${fiche.discord.discordId}`} label="Profil Discord" logo="/logos/discord.svg">
+                  Discord
+                </LienProfil>
+              )}
             </div>
-            {fiche && (
-              <div role="group" aria-label="Titres" className="flex flex-wrap gap-2">
-                <Badge variant="destructive">{fiche.titres.dofd} DOFD</Badge>
-              </div>
-            )}
+            <h1 className="titre text-[clamp(64px,8.5vw,120px)] break-words">{player.prenom}</h1>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <CostTierBadge cost={player.currentCost} className="px-4 py-1 text-5xl" />
-          <span className="text-sm text-muted-foreground">{points(player.currentCost)}</span>
+        <div className="flex flex-wrap items-end gap-8">
+          <div className="flex items-end gap-3">
+            <span className={cn("titre text-[84px]", costTierTexte[tier])}>{tier}</span>
+            <span className="titre pb-1 text-3xl">{points(player.currentCost)}</span>
+          </div>
+          {fiche && (
+            <div role="group" aria-label="Titres" className="flex flex-col items-center pb-1">
+              <Crottin className="size-9" />
+              <span className="titre text-3xl">{fiche.titres.dofd}</span>
+              <span className="text-sm text-crottin">{GROSSE_MERDE}</span>
+            </div>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </header>
   );
 }
 
 /** Un logo cliquable vers le profil du joueur sur un site externe, dans un nouvel onglet. */
-function LienProfil({ href, label, logo }: { href: string; label: string; logo: string }) {
+function LienProfil({ href, label, logo, children }: { href: string; label: string; logo: string; children: ReactNode }) {
   return (
     <a
       href={href}
@@ -171,102 +190,116 @@ function LienProfil({ href, label, logo }: { href: string; label: string; logo: 
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="size-5 shrink-0 rounded opacity-80 transition hover:scale-110 hover:opacity-100"
+      className="flex min-h-11 items-center gap-2 rounded-lg bg-black/60 pr-3 pl-1.5 text-base font-medium hover:bg-black"
     >
-      <img src={logo} alt="" className="size-full" />
+      <img src={logo} alt="" className="size-7" />
+      {children}
     </a>
   );
 }
 
-/** Le rang Solo avec le peak déclaré et le rang Flex. */
+/** Le rang Solo, puis le peak déclaré et le rang Flex. */
 function RangDuJoueur({ player }: { player: Schemas["PlayerDto"] }) {
   return (
-    <Section titre="Classé Solo">
-      <div className="flex flex-col gap-3 text-sm">
-        <Rang
-          label="SoloQ"
-          rang={player.rankTier ? { tier: player.rankTier, division: player.rankDivision, lp: player.lp } : null}
-        />
-        <div className="flex flex-col gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <Rang
-            label="Peak"
-            rang={player.peakTier ? { tier: player.peakTier, division: player.peakDivision, lp: player.peakLp } : null}
-            complement={player.peakSeason}
-          />
-          <Rang
-            label="Flex"
-            rang={
-              player.flexRankTier
-                ? { tier: player.flexRankTier, division: player.flexRankDivision, lp: player.flexLp }
-                : null
-            }
-          />
-        </div>
+    <Section icone={MedalIcon} titre="Classé Solo">
+      <div className="flex items-center gap-4">
+        <RankIcon tier={player.rankTier} className="size-16" />
+        <p className="titre text-3xl">{rankLabel(player.rankTier, player.rankDivision, player.lp)}</p>
       </div>
+      <dl className="grid grid-cols-2 gap-3 text-[15px]">
+        <div>
+          <dt className="text-doux">Peak</dt>
+          <dd>{player.peakTier ? rankLabel(player.peakTier, player.peakDivision, player.peakLp) : "non renseigné"}</dd>
+          {player.peakTier && player.peakSeason && <dd className="text-doux">{player.peakSeason}</dd>}
+        </div>
+        <div>
+          <dt className="text-doux">Flex</dt>
+          <dd>{player.flexRankTier ? rankLabel(player.flexRankTier, player.flexRankDivision, player.flexLp) : "non renseigné"}</dd>
+        </div>
+      </dl>
     </Section>
   );
 }
 
 const NB_CHAMPIONS_VISIBLES = 3;
 
-function PerformanceParChampion({ champions }: { champions: Fiche["champions"] }) {
+/** Ses champions, du plus joué au moins joué ; en choisir un filtre la liste de ses games. */
+function PerformanceParChampion({
+  champions,
+  choisi,
+  onChoisir,
+}: {
+  champions: Fiche["champions"];
+  choisi: string | undefined;
+  onChoisir: (championId: string) => void;
+}) {
   const catalogue = useChampions().data ?? [];
   const [tous, setTous] = useState(false);
   const visibles = tous ? champions : champions.slice(0, NB_CHAMPIONS_VISIBLES);
   return (
-    <Section titre="Performance par champion">
-      {champions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun champion joué.</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
-            {visibles.map((c) => {
-              const champion = catalogue.find((x) => x.id === c.championId);
-              const nom = champion?.name ?? c.championId;
-              return (
-                <li key={c.championId} aria-label={nom} className="flex items-center gap-3 text-sm">
-                  <ChampionCarre nom={nom} image={champion?.imageUrl} />
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="truncate font-medium">{nom}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {decimalLabel(c.stats.kda)} KDA ·{" "}
-                      {[c.stats.killsMoyens, c.stats.mortsMoyennes, c.stats.assistsMoyens].map((v) => decimalLabel(v)).join(" / ")}
+    <Section icone={SwordsIcon} titre="Performance par champion">
+      {champions.length === 0 && <p className="text-doux">Aucun champion joué.</p>}
+      <ul className="flex flex-col gap-1.5">
+        {visibles.map((c) => {
+          const nom = catalogue.find((x) => x.id === c.championId)?.name ?? c.championId;
+          return (
+            <li key={c.championId} aria-label={nom}>
+              <button
+                type="button"
+                aria-pressed={choisi === c.championId}
+                onClick={() => onChoisir(c.championId)}
+                className={cn("scene group relative flex h-16 w-full items-end overflow-hidden rounded-lg p-3 text-left", choisi === c.championId && "ring-2 ring-white")}
+              >
+                <img src={splashUrl(c.championId)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_22%] transition duration-700 group-hover:scale-110" />
+                <span className="absolute inset-0 bg-linear-to-r from-black/90 via-black/60 to-black/40" />
+                <span className="relative flex w-full items-end justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="titre block truncate text-2xl">{nom}</span>
+                    <span className="text-sm text-zinc-200">
+                      {decimalLabel(c.stats.kda)} KDA, {decimalLabel(c.stats.csParMinute)} CS/m
                     </span>
                   </span>
-                  <span className="w-14 text-right text-xs text-muted-foreground">{decimalLabel(c.stats.csParMinute)} CS/m</span>
-                  <span className="w-16 text-right text-xs text-muted-foreground">{c.stats.gamesJouees} games</span>
-                  <span className={cn("w-10 text-right font-medium", winrateClass(c.stats.winrate))}>
-                    {pourcentLabel(c.stats.winrate)}
+                  <span className="shrink-0 text-right">
+                    <span className={cn("block text-lg font-semibold", winrateClass(c.stats.winrate))}>{pourcentLabel(c.stats.winrate)}</span>
+                    <span className="text-sm text-zinc-200">{c.stats.gamesJouees} games</span>
                   </span>
-                </li>
-              );
-            })}
-          </ul>
-          {champions.length > NB_CHAMPIONS_VISIBLES && !tous && (
-            <Button variant="outline" size="sm" onClick={() => setTous(true)}>
-              Tous les champions
-            </Button>
-          )}
-        </div>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {champions.length > NB_CHAMPIONS_VISIBLES && !tous && (
+        <Button variant="outline" className="self-start" onClick={() => setTous(true)}>
+          Tous les champions
+        </Button>
       )}
     </Section>
   );
 }
 
 function PerformanceParRole({ roles }: { roles: Fiche["roles"] }) {
+  const total = Math.max(1, roles.reduce((somme, r) => somme + r.stats.gamesJouees, 0));
   return (
-    <Section titre="Performance par rôle">
+    <Section icone={RouteIcon} titre="Performance par rôle">
       {roles.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun rôle connu.</p>
+        <p className="text-doux">Aucun rôle connu.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2.5">
           {roles.map((r) => {
             const nom = posteLabel(r.role) ?? "Rôle inconnu";
             return (
-              <li key={nom} aria-label={nom} className="flex items-center justify-between text-sm">
-                <span className="w-20 font-medium">{nom}</span>
-                <span className="text-xs text-muted-foreground">{r.stats.gamesJouees} games</span>
-                <span className={cn("font-medium", winrateClass(r.stats.winrate))}>{pourcentLabel(r.stats.winrate)}</span>
+              <li key={nom} aria-label={nom} className="flex items-center gap-3">
+                {r.role ? <IconeRole role={r.role} className="size-5" /> : <span className="size-5" />}
+                <span className="w-16">{nom}</span>
+                <progress
+                  aria-hidden
+                  value={r.stats.gamesJouees}
+                  max={total}
+                  className="h-1.5 min-w-0 flex-1 appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-white [&::-webkit-progress-bar]:bg-fond [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-white"
+                />
+                <span className="text-sm text-doux">{r.stats.gamesJouees} games</span>
+                <span className={cn("chiffre w-12 text-right font-semibold", winrateClass(r.stats.winrate))}>{pourcentLabel(r.stats.winrate)}</span>
               </li>
             );
           })}
@@ -278,26 +311,28 @@ function PerformanceParRole({ roles }: { roles: Fiche["roles"] }) {
 
 function JoueAvec({ coequipiers }: { coequipiers: Fiche["joueAvec"] }) {
   return (
-    <Section titre="Joué avec">
+    <Section icone={HandshakeIcon} titre="Joué avec">
       {coequipiers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Personne pour l'instant.</p>
+        <p className="text-doux">Personne pour l'instant.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col">
           {coequipiers.map((c) => (
-            <li key={c.playerId} className="flex items-center gap-3 text-sm">
-              <AvatarJoueur prenom={c.prenom} avatarUrl={null} className="size-8 text-xs" />
-              <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <Link to="/joueurs/$playerId" params={{ playerId: String(c.playerId) }} className="truncate font-medium hover:underline">
-                  {c.prenom}
-                </Link>
-                <span className="text-xs text-muted-foreground">{c.parties} games</span>
-              </span>
-              <span className="flex flex-col items-end leading-tight">
-                <span className={cn("font-medium", winrateClass(c.winrate))}>{pourcentLabel(c.winrate)} WR</span>
-                <span className="text-xs text-muted-foreground">
-                  {c.victoires} V – {c.defaites} D
+            <li key={c.playerId}>
+              <Link to="/joueurs/$playerId" params={{ playerId: String(c.playerId) }} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-plan2">
+                <span className="relative size-11 shrink-0 overflow-hidden rounded-md">
+                  <PortraitJoueur playerId={c.playerId} prenom={c.prenom} />
                 </span>
-              </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{c.prenom}</span>
+                  <span className="text-sm text-doux">{c.parties} games</span>
+                </span>
+                <span className="text-right">
+                  <span className={cn("block font-semibold", winrateClass(c.winrate))}>{pourcentLabel(c.winrate)}</span>
+                  <span className="text-sm text-doux">
+                    {c.victoires} V – {c.defaites} D
+                  </span>
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -311,11 +346,11 @@ function JaugeDeWinrate({ winrate }: { winrate: number | null }) {
   const arc = "M12 76 A63 63 0 0 1 138 76";
   return (
     <svg width="150" height="84" viewBox="0 0 150 84" role="img" aria-label={winrate == null ? "Winrate inconnu" : `Winrate ${Math.round(winrate)} pour cent`}>
-      <path d={arc} pathLength={100} fill="none" strokeWidth={12} className={winrate == null ? "stroke-muted" : "stroke-rose-600"} />
+      <path d={arc} pathLength={100} fill="none" strokeWidth={12} className={winrate == null ? "stroke-gris" : "stroke-rouge"} />
       {winrate != null && winrate > 0 && (
-        <path d={arc} pathLength={100} fill="none" strokeWidth={12} strokeDasharray={`${winrate} 100`} className="stroke-blue-500" />
+        <path d={arc} pathLength={100} fill="none" strokeWidth={12} strokeDasharray={`${winrate} 100`} className="stroke-bleu" />
       )}
-      <text x="75" y="64" textAnchor="middle" className="fill-foreground text-[22px] font-semibold">
+      <text x="75" y="64" textAnchor="middle" className="titre fill-white text-[32px]">
         {pourcentLabel(winrate)}
       </text>
     </svg>
@@ -324,109 +359,72 @@ function JaugeDeWinrate({ winrate }: { winrate: number | null }) {
 
 function ResumeDesDernieresGames({ resume }: { resume: Fiche["resume"] }) {
   const catalogue = useChampions().data ?? [];
-  const titres: Array<[string, number, string]> = [
-    ["MVP", resume.meilleuresPerfs, "bg-sky-400/15 text-sky-300"],
-    ["ACE", resume.aces, "bg-violet-400/15 text-violet-300"],
-    ["DOFD", resume.dofd, "bg-red-400/15 text-red-300"],
-  ];
+  const titres = [
+    ["MVP", resume.meilleuresPerfs],
+    ["ACE", resume.aces],
+    ["DOFD", resume.dofd],
+  ] as const;
   return (
-    <Section titre="30 dernières games">
-      <div className="flex flex-wrap items-center justify-between gap-6">
-        <div className="flex flex-col items-center gap-1">
-          <JaugeDeWinrate winrate={resume.winrate} />
-          <span className="text-xs text-muted-foreground">
-            {resume.victoires} V – {resume.defaites} D
-          </span>
-        </div>
-        <ul className="flex flex-col gap-2 text-sm">
-          {resume.topChampions.map((c) => {
-            const champion = catalogue.find((x) => x.id === c.championId);
-            const nom = champion?.name ?? c.championId;
-            return (
-              <li key={c.championId} aria-label={nom} className="flex items-center gap-2">
-                <ChampionCarre nom={nom} image={champion?.imageUrl} />
-                <span className="flex flex-col leading-tight">
-                  <span>
-                    <span className="font-medium">{pourcentLabel(c.winrate)}</span>{" "}
-                    <span className="text-xs text-muted-foreground">{c.games} games</span>
-                  </span>
-                  <span className="text-xs text-muted-foreground">{decimalLabel(c.kda)} KDA</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="flex flex-col items-center leading-tight">
-          <span className="text-xs text-muted-foreground">KDA moyen</span>
-          <span className="font-mono text-3xl font-semibold">{decimalLabel(resume.kda)}</span>
-        </div>
-        <div className="flex flex-col items-center leading-tight">
-          <span className="text-xs text-muted-foreground">Note moyenne</span>
-          <span className="text-2xl font-semibold">
-            {entierLabel(resume.noteMoyenne)}
-            {resume.noteMoyenne != null && <span className="text-sm text-muted-foreground">/100</span>}
-          </span>
-        </div>
-        <div className="flex flex-wrap justify-center gap-3">
-          {titres.map(([nom, nombre, classe]) => (
-            <div key={nom} className="flex flex-col items-center gap-1">
-              <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold", classe)}>{nom}</span>
-              <span className="text-sm">× {nombre}</span>
-            </div>
+    <section aria-label="30 dernières games" className="flex flex-wrap items-center justify-between gap-x-5 gap-y-6 rounded-xl bg-plan p-4">
+      <JaugeDeWinrate winrate={resume.winrate} />
+      <div>
+        <h2 className="titre text-3xl">30 dernières games</h2>
+        <p className="text-doux">
+          {resume.victoires} V – {resume.defaites} D
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {titres.map(([titre, nombre]) => (
+            <span key={titre} className="inline-flex items-center gap-1.5">
+              <BadgeDeTitre titre={titre} />× {nombre}
+            </span>
           ))}
         </div>
       </div>
-    </Section>
+      <dl className="flex gap-5">
+        {[
+          ["KDA moyen", decimalLabel(resume.kda)],
+          ["Note moyenne", entierLabel(resume.noteMoyenne)],
+        ].map(([nom, valeur]) => (
+          <div key={nom}>
+            <dt className="text-sm text-doux">{nom}</dt>
+            <dd className="titre text-4xl">{valeur}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="flex gap-3">
+        {resume.topChampions.map((c) => {
+          const nom = catalogue.find((x) => x.id === c.championId)?.name ?? c.championId;
+          return (
+            <li key={c.championId} aria-label={nom} className="flex flex-col items-center gap-0.5 text-sm">
+              <IconeChampion championId={c.championId} className="size-12 rounded-lg" />
+              <strong>{pourcentLabel(c.winrate)}</strong>
+              <span className="text-doux">{c.games} games</span>
+              <span className="text-doux">{decimalLabel(c.kda)} KDA</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
-const ROLES_FILTRABLES: Array<[string, Schemas["Role"]]> = [
-  ["Tous", null],
-  ["Top", "Top"],
-  ["Jungle", "Jungle"],
-  ["Mid", "Mid"],
-  ["ADC", "Adc"],
-  ["Support", "Support"],
-];
+const TOUS = "Tous";
+const ROLES_FILTRABLES = (["Top", "Jungle", "Mid", "Adc", "Support"] as const).map(
+  (role) =>
+    [
+      role,
+      <>
+        <IconeRole role={role} decoratif className="size-5 in-aria-pressed:invert" />
+        <span className="sr-only">{posteLabel(role)}</span>
+      </>,
+    ] as const,
+);
 
-const REGROUPEMENTS: Array<[string, Schemas["Regroupement"]]> = [
-  ["Soirée", "Soiree"],
+const REGROUPEMENTS = [
+  ["Soiree", "Soirée"],
   ["Jour", "Jour"],
-  ["Aucun", "Plat"],
-];
-
-function Choix<T>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: Array<[string, T]>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-lg border bg-card p-1">
-      {options.map(([nom, valeur]) => (
-        <button
-          key={nom}
-          type="button"
-          aria-pressed={valeur === value}
-          onClick={() => onChange(valeur)}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground",
-            valeur === value && "bg-white/10 font-medium text-foreground",
-          )}
-        >
-          {nom}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-const selectClass = "h-9 rounded-md border bg-card px-2 text-sm";
+  ["Plat", "Aucun"],
+] as const;
 
 function BarreDeFiltres({
   filtres,
@@ -441,57 +439,47 @@ function BarreDeFiltres({
   const series = [...new Set(fiche.games.map((g) => g.seriesId).filter((id): id is number => id != null))];
   const maj = (partiel: Partial<Filtres>) => onChange({ ...filtres, ...partiel });
   return (
-    <div role="group" aria-label="Filtres de la liste" className="flex flex-wrap items-center gap-3">
-      <Choix label="Rôle" options={ROLES_FILTRABLES} value={filtres.role} onChange={(role) => maj({ role })} />
-      <Choix
-        label="Regroupement"
-        options={REGROUPEMENTS}
-        value={filtres.regroupement}
-        onChange={(regroupement) => maj({ regroupement })}
+    <div role="group" aria-label="Filtres de la liste" className="filtres flex flex-wrap items-center gap-1.5">
+      <Seg
+        label="Rôle"
+        options={[[TOUS, TOUS], ...ROLES_FILTRABLES]}
+        valeur={filtres.role ?? TOUS}
+        onChange={(role) => maj({ role: role === TOUS ? null : role })}
       />
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        Série
-        <select
-          className={selectClass}
-          value={filtres.serieId ?? ""}
-          onChange={(e) => maj({ serieId: e.target.value ? Number(e.target.value) : undefined })}
-        >
-          <option value="">Toutes</option>
-          {series.map((id) => (
-            <option key={id} value={id}>
-              Série {id}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        Champion
-        <select
-          className={selectClass}
-          value={filtres.champion ?? ""}
-          onChange={(e) => maj({ champion: e.target.value || undefined })}
-        >
-          <option value="">Tous</option>
-          {fiche.champions.map((c) => (
-            <option key={c.championId} value={c.championId}>
-              {catalogue.find((x) => x.id === c.championId)?.name ?? c.championId}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-        Résultat
-        <select
-          className={selectClass}
-          value={filtres.resultat ?? ""}
-          onChange={(e) => maj({ resultat: (e.target.value || null) as Filtres["resultat"] })}
-        >
-          <option value="">Tous</option>
-          <option value="Victoire">Victoires</option>
-          <option value="Defaite">Défaites</option>
-        </select>
-      </label>
-      <Button variant="outline" size="sm" className="ml-auto" onClick={() => onChange(FILTRES_PAR_DEFAUT)}>
+      <span aria-hidden className="mx-1 h-6 w-px bg-trait" />
+      <Seg label="Regroupement" options={REGROUPEMENTS} valeur={filtres.regroupement ?? "Soiree"} onChange={(regroupement) => maj({ regroupement })} />
+      <select
+        aria-label="Série"
+        className="champ-saisie"
+        value={filtres.serieId ?? ""}
+        onChange={(e) => maj({ serieId: e.target.value ? Number(e.target.value) : undefined })}
+      >
+        <option value="">Toutes les séries</option>
+        {series.map((id) => (
+          <option key={id} value={id}>
+            Série {id}
+          </option>
+        ))}
+      </select>
+      <select aria-label="Champion" className="champ-saisie" value={filtres.champion ?? ""} onChange={(e) => maj({ champion: e.target.value || undefined })}>
+        <option value="">Tous les champions</option>
+        {fiche.champions.map((c) => (
+          <option key={c.championId} value={c.championId}>
+            {catalogue.find((x) => x.id === c.championId)?.name ?? c.championId}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Résultat"
+        className="champ-saisie"
+        value={filtres.resultat ?? ""}
+        onChange={(e) => maj({ resultat: (e.target.value || null) as Filtres["resultat"] })}
+      >
+        <option value="">Tous les résultats</option>
+        <option value="Victoire">Victoires</option>
+        <option value="Defaite">Défaites</option>
+      </select>
+      <Button variant="ghost" onClick={() => onChange(FILTRES_PAR_DEFAUT)}>
         Réinitialiser
       </Button>
     </div>
@@ -517,7 +505,7 @@ function ListeDesGames({
   groupes: Fiche["liste"];
   regroupement: Schemas["Regroupement"];
 }) {
-  if (groupes.length === 0) return <p className="text-sm text-muted-foreground">Aucune game.</p>;
+  if (groupes.length === 0) return <p className="text-doux">Aucune game.</p>;
   return (
     <div className="flex flex-col gap-4">
       {groupes.map((groupe, i) => {
@@ -528,14 +516,14 @@ function ListeDesGames({
           <section key={`${groupe.soireeId}-${groupe.jour}-${i}`} role="group" aria-label={titre ?? "Games"} className="flex flex-col gap-2">
             {titre && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                <h2 className="text-xl font-semibold">{titre}</h2>
-                <ul aria-label="Bilan" className="flex flex-wrap items-center gap-1.5 text-xs">
+                <h3 className="text-lg font-semibold">{titre}</h3>
+                <ul aria-label="Bilan" className="flex flex-wrap items-center gap-x-4 text-sm text-doux">
                   {[
-                    [`Note moy. ${notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length) : "–"}`, ""],
-                    [pluriel(victoires, "victoire"), "text-sky-400"],
-                    [pluriel(groupe.games.length - victoires, "défaite"), "text-red-400"],
-                  ].map(([texte, couleur]) => (
-                    <li key={texte} className={cn("rounded-full border bg-muted/40 px-2.5 py-1 font-medium", couleur)}>
+                    `Note moy. ${notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length) : "–"}`,
+                    pluriel(victoires, "victoire"),
+                    pluriel(groupe.games.length - victoires, "défaite"),
+                  ].map((texte) => (
+                    <li key={texte}>
                       {texte}
                     </li>
                   ))}
@@ -556,52 +544,37 @@ function ListeDesGames({
   );
 }
 
-/** Un rang ; `null` quand le joueur n'en a pas (affiché comme non renseigné, jamais comme un rang vide). */
-function Rang({
-  label,
-  rang,
-  complement,
-}: {
-  label: string;
-  rang: { tier: string; division: number | null; lp: number | null } | null;
-  complement?: string | null;
-}) {
+function Section({ titre, icone: Icone, children }: { titre: string; icone: LucideIcon; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1.5">
-      {label}
-      {rang ? <RankBadge tier={rang.tier} division={rang.division} lp={rang.lp} /> : <span>non renseigné</span>}
-      {rang && complement && <span>{complement}</span>}
-    </span>
-  );
-}
-
-function Section({ titre, children, className }: { titre: string; children: ReactNode; className?: string }) {
-  return (
-    <Card role="region" aria-label={titre} className={className}>
-      <CardHeader>
-        <CardTitle className="text-sm text-muted-foreground">{titre}</CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section aria-label={titre} className="flex flex-col gap-3 rounded-xl bg-plan p-4">
+      <h2 className="titre flex items-center gap-2.5 text-2xl">
+        <Icone aria-hidden className="size-5 text-doux" />
+        {titre}
+      </h2>
+      {children}
+    </section>
   );
 }
 
 function StatsEnCustoms({ stats }: { stats: Stats }) {
-  const tuiles: Array<[string, string]> = [
-    [pourcentLabel(stats.winrate), "winrate"],
-    [decimalLabel(stats.kda), "KDA"],
-    [decimalLabel(stats.csParMinute), "CS par minute"],
-    [pourcentLabel(stats.participationAuxKills), "participation aux kills"],
-    [entierLabel(stats.degatsParMinute), "dégâts par minute"],
-    [entierLabel(stats.noteMoyenne), "Note moyenne"],
+  const tuiles: Array<[string, string, LucideIcon]> = [
+    [pourcentLabel(stats.winrate), "winrate", TrophyIcon],
+    [decimalLabel(stats.kda), "KDA", SwordsIcon],
+    [decimalLabel(stats.csParMinute), "CS par minute", CoinsIcon],
+    [pourcentLabel(stats.participationAuxKills), "participation aux kills", UsersIcon],
+    [entierLabel(stats.degatsParMinute), "dégâts par minute", CrosshairIcon],
+    [entierLabel(stats.noteMoyenne), "Note moyenne", StarIcon],
   ];
   return (
-    <Section titre={`Stats en customs · ${stats.gamesJouees} games`}>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {tuiles.map(([valeur, libelle]) => (
-          <div key={libelle} className="flex flex-col gap-1 rounded-lg border bg-muted/30 p-3">
-            <dd className="order-1 font-mono text-xl font-semibold tabular-nums">{valeur}</dd>
-            <dt className="order-2 text-xs text-muted-foreground">{libelle}</dt>
+    <Section icone={TrophyIcon} titre={`Stats en customs, ${stats.gamesJouees} games`}>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
+        {tuiles.map(([valeur, libelle, Icone]) => (
+          <div key={libelle} className="flex flex-col gap-1">
+            <dd className="titre order-1 text-4xl">{valeur}</dd>
+            <dt className="order-2 flex items-start gap-1.5 text-sm text-doux first-letter:uppercase">
+              <Icone aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {libelle}
+            </dt>
           </div>
         ))}
       </dl>
@@ -622,13 +595,13 @@ export function CourbeDuCost({ playerId }: { playerId: number }) {
       ) : historique.isError ? (
         <ErrorAlert error={historique.error} />
       ) : courbe.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Pas encore d'historique de cost.</p>
+        <p className="text-doux">Pas encore d'historique de cost.</p>
       ) : (
         <svg
           role="img"
           aria-label={description}
           viewBox={`0 0 ${COURBE.largeur} ${COURBE.hauteur}`}
-          className="h-auto w-full text-foreground"
+          className="h-auto w-full text-white"
         >
           {GRADUATIONS.map((g) => (
             <g key={g}>
@@ -637,10 +610,10 @@ export function CourbeDuCost({ playerId }: { playerId: number }) {
                 x2={COURBE.largeur - COURBE.droite}
                 y1={yDuCost(g)}
                 y2={yDuCost(g)}
-                className="stroke-border"
+                className="stroke-trait"
                 strokeWidth={1}
               />
-              <text x={COURBE.gauche - 8} y={yDuCost(g)} textAnchor="end" dominantBaseline="middle" className="fill-muted-foreground text-[10px]">
+              <text x={COURBE.gauche - 8} y={yDuCost(g)} textAnchor="end" dominantBaseline="middle" className="fill-doux text-[14px]">
                 {g}
               </text>
             </g>
@@ -648,14 +621,14 @@ export function CourbeDuCost({ playerId }: { playerId: number }) {
           <polyline
             fill="none"
             className="stroke-current"
-            strokeWidth={2}
+            strokeWidth={3}
             strokeLinejoin="round"
             points={courbe.map((p) => `${p.x},${p.y}`).join(" ")}
           />
           {courbe.map((p, i) => (
             <g key={p.mois + i}>
               <circle cx={p.x} cy={p.y} r={i === courbe.length - 1 ? 5 : 3.5} className="fill-current" />
-              <text x={p.x} y={COURBE.hauteur - 8} textAnchor="middle" className="fill-muted-foreground text-[10px]">
+              <text x={p.x} y={COURBE.hauteur - 8} textAnchor="middle" className="fill-doux text-[14px]">
                 {p.mois}
               </text>
             </g>
@@ -665,12 +638,3 @@ export function CourbeDuCost({ playerId }: { playerId: number }) {
     </>
   );
 }
-
-function ChampionCarre({ nom, image }: { nom: string | null; image?: string }) {
-  return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-semibold">
-      {image ? <img src={image} alt="" className="size-full rounded-sm object-cover" /> : <span aria-hidden>{(nom ?? "?").charAt(0)}</span>}
-    </span>
-  );
-}
-

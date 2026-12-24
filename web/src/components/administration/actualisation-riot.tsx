@@ -4,13 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { $api } from "@/api/client";
 import { ErrorAlert } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 const SANS_CLE =
   "Aucune clé Riot n'est configurée sur cette Instance : l'actualisation est indisponible.";
@@ -77,7 +70,7 @@ export function BoutonActualiserJoueur({
       </Button>
       {actualiser.isError && <ErrorAlert error={actualiser.error} />}
       {actualiser.data?.echecs.map((echec) => (
-        <p key={echec} className="text-xs text-amber-500">
+        <p key={echec} className="text-xs text-or">
           {echec}
         </p>
       ))}
@@ -96,66 +89,57 @@ export function ActualisationRiotPanel() {
   });
 
   if (!etat) return null;
-  const aTourne = etat.nature !== null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Actualisation Riot</CardTitle>
-        <CardDescription>
-          Relit les rangs SoloQ et Flex et recalcule le rôle principal (15
-          dernières parties de SoloQ). Si Riot échoue pour un joueur, ses
-          anciennes valeurs sont conservées.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            disabled={!peutLancer || lancer.isPending}
-            onClick={() => lancer.mutate({})}
-          >
-            <RefreshCwIcon />
-            Tout actualiser
-          </Button>
-          {!etat.disponible && (
-            <p className="text-sm text-muted-foreground">{SANS_CLE}</p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-plan p-4">
+      <Button
+        variant="outline"
+        disabled={!peutLancer || lancer.isPending}
+        onClick={() => lancer.mutate({})}
+      >
+        <RefreshCwIcon />
+        Tout actualiser
+      </Button>
+      <p className="min-w-64 flex-1 text-sm text-doux">
+        {etat.disponible
+          ? "Relit les rangs SoloQ et Flex et le rôle principal de tous les joueurs. Si Riot échoue, les anciennes valeurs restent."
+          : SANS_CLE}
+      </p>
+      {erreur !== null && <ErrorAlert error={erreur} />}
+      {etat.enCours && (
+        <div className="flex w-full items-center gap-3" role="status">
+          <p className="text-sm whitespace-nowrap">
+            {etat.nature === "Tous les joueurs"
+              ? `${etat.termines} / ${etat.total} joueurs`
+              : `${etat.nature} en cours…`}
+          </p>
+          {etat.total > 0 && (
+            <progress
+              aria-label="Avancement"
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-plan2 [&::-moz-progress-bar]:bg-white [&::-webkit-progress-bar]:bg-plan2 [&::-webkit-progress-value]:bg-white"
+              max={etat.total}
+              value={etat.termines}
+            />
           )}
         </div>
-        {erreur !== null && <ErrorAlert error={erreur} />}
-        {etat.enCours && (
-          <div className="flex flex-col gap-1" role="status">
-            <p className="text-sm">
-              {etat.nature === "Tous les joueurs"
-                ? `${etat.termines} / ${etat.total} joueurs`
-                : `${etat.nature} en cours…`}
-            </p>
-            {etat.total > 0 && (
-              <progress
-                className="h-2 w-full accent-primary"
-                max={etat.total}
-                value={etat.termines}
-              />
-            )}
-          </div>
-        )}
-        {!etat.enCours && aTourne && etat.nature === "Tous les joueurs" && (
-          <div className="flex flex-col gap-1" role="status">
-            <p className="text-sm">
-              Actualisation terminée : {etat.termines} joueurs,{" "}
-              {etat.echecs.length} échec{etat.echecs.length > 1 ? "s" : ""}.
-            </p>
-            {etat.echecs.length > 0 && (
-              <ul className="list-disc pl-5 text-sm text-amber-500">
-                {etat.echecs.map((echec) => (
-                  <li key={`${echec.playerId}-${echec.message}`}>
-                    {echec.prenom} : {echec.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+      {!etat.enCours && etat.nature === "Tous les joueurs" && (
+        <div className="flex w-full flex-col gap-1 text-sm" role="status">
+          <p>
+            Actualisation terminée : {etat.termines} joueurs,{" "}
+            {etat.echecs.length} échec{etat.echecs.length > 1 ? "s" : ""}.
+          </p>
+          {etat.echecs.length > 0 && (
+            <ul className="list-disc pl-5 text-or">
+              {etat.echecs.map((echec) => (
+                <li key={`${echec.playerId}-${echec.message}`}>
+                  {echec.prenom} : {echec.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

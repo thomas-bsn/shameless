@@ -1,16 +1,15 @@
+import { TrophyIcon } from "lucide-react";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { equipeLabel, serieApres, vainqueurDeLaSerie } from "@/lib/effet-serie";
+import { cn } from "@/lib/utils";
 import { Pied, type Retour } from "./pied";
 import { useRelire } from "./use-relire";
 
 type Recap = Schemas["GameRecapResponse"];
 
-const EQUIPES = [
-  { id: "A", couleur: "bg-blue-400" },
-  { id: "B", couleur: "bg-red-400" },
-] as const;
+const EQUIPES = ["A", "B"] as const;
 
 /** Qui a gagné : l'équipe gagnante, et ce que ce changement fait à la Série et aux costs. */
 export function OngletResultat({ game, onFermer }: { game: Recap; onFermer: () => void }) {
@@ -35,23 +34,30 @@ export function OngletResultat({ game, onFermer }: { game: Recap; onFermer: () =
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Équipe gagnante</legend>
+        <legend className="mb-2 font-medium">Équipe gagnante</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          {EQUIPES.map(({ id, couleur }) => (
+          {EQUIPES.map((id) => (
             <label
               key={id}
-              className="flex h-14 cursor-pointer items-center gap-3 rounded-lg border px-4 has-[:checked]:border-foreground has-[:checked]:bg-muted"
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-fond p-4 opacity-60 hover:opacity-100 has-checked:bg-plan2 has-checked:opacity-100 has-checked:ring-2 has-checked:ring-vert has-focus-visible:outline-2"
             >
-              <input type="radio" name="vainqueur" checked={vers === id} onChange={() => setChoix(id)} />
-              <span className={`size-2 rounded-full ${couleur}`} aria-hidden />
-              Équipe {id} · {id === "A" ? game.teamASide : game.teamBSide}
+              <input type="radio" name="vainqueur" className="sr-only" checked={vers === id} onChange={() => setChoix(id)} />
+              <span className={cn("titre text-3xl", (id === "A" ? game.teamASide : game.teamBSide).toLowerCase() === "blue" ? "text-bleu" : "text-rouge")}>
+                Équipe {id}
+              </span>
+              {vers === id && (
+                <span className="flex items-center gap-2 font-medium text-vert">
+                  <TrophyIcon aria-hidden className="size-4.5" />
+                  Gagnante
+                </span>
+              )}
             </label>
           ))}
         </div>
       </fieldset>
       {change && (
-        <div className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-3 text-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Effet de ce changement</p>
+        <div className="flex flex-col gap-1.5 rounded-lg bg-plan2 p-4">
+          <p className="font-semibold">Effet de ce changement</p>
           {game.seriesId != null && (
             <>
               <p className="flex justify-between gap-2">
@@ -72,7 +78,7 @@ export function OngletResultat({ game, onFermer }: { game: Recap; onFermer: () =
           )}
           <p className="flex justify-between gap-2">
             <span>Costs recalculés</span>{" "}
-            <span className="text-muted-foreground">10 joueurs</span>
+            <span className="text-doux">10 joueurs</span>
           </p>
         </div>
       )}

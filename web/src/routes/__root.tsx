@@ -1,6 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Outlet, useRouterState } from "@tanstack/react-router";
+import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { AppShell, MinimalShell } from "@/components/app-shell";
+import { Page } from "@/components/page";
+import { Button } from "@/components/ui/button";
 import { pageParLien } from "@/lib/liens";
 import { useTheme } from "@/lib/theme";
 
@@ -10,7 +12,14 @@ export interface RouterContext {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
-  notFoundComponent: () => <p className="text-muted-foreground">Cette page n'existe pas.</p>,
+  notFoundComponent: () => (
+    <Page className="flex flex-col items-start gap-5">
+      <h1 className="titre text-6xl">Cette page n'existe pas.</h1>
+      <Button asChild>
+        <Link to="/">Retour à l'accueil</Link>
+      </Button>
+    </Page>
+  ),
 });
 
 function RootLayout() {

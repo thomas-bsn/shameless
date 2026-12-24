@@ -1,11 +1,9 @@
 import { Undo2Icon } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { type KeyboardEvent, useState } from "react";
 import { type ChampCorrigeable, VOIES } from "@/lib/champs-corrigeables";
 import { cn } from "@/lib/utils";
+import { ChoisirUneEntree } from "./choisir-une-entree";
 import type { EntreeDuCatalogue } from "./use-catalogue";
-
-const CHAMP_NATIF = "h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm shadow-xs";
 
 interface Props {
   champ: ChampCorrigeable;
@@ -13,96 +11,103 @@ interface Props {
   valeur: string;
   /** La valeur du Companion ; null s'il n'a rien envoyé. */
   origine: string | null;
-  /** Une correction est enregistrée sur ce champ. */
-  corrige: boolean;
-  /** Les choix du catalogue pour cette case ; null : un champ d'identifiant numérique. */
-  entrees: EntreeDuCatalogue[] | null;
+  /** La valeur affichée n'est plus celle du Companion, ou plus celle enregistrée. */
+  modifie: boolean;
+  /** Une valeur connue a été vidée : elle ne peut pas être enregistrée. */
+  vide: boolean;
+  /** Les choix du catalogue pour cette case ; absents : l'identifiant se saisit. */
+  entrees?: EntreeDuCatalogue[];
   onChange: (valeur: string) => void;
   onRetablir: () => void;
   occupe: boolean;
 }
 
-/** Le nom d'une valeur : celui du catalogue quand il est connu, sinon l'identifiant. */
-const nomDe = (entrees: EntreeDuCatalogue[] | null, valeur: string): string => {
-  if (valeur === "") return "–";
-  if (valeur === "0" && entrees) return "vide";
-  return entrees?.find((e) => String(e.id) === valeur)?.name ?? valeur;
-};
-
-/** Une case de stat : la valeur affichée, celle du Companion dessous, et le retour à cette dernière. */
-export function CaseDeStat({ champ, prenom, valeur, origine, corrige, entrees, onChange, onRetablir, occupe }: Props) {
-  const id = `stat-${champ.nom}`;
-  const nom = `${champ.label} de ${prenom}`;
-  const modifie = corrige || (origine !== null && origine !== valeur);
-  const entree = entrees?.find((e) => String(e.id) === valeur);
-
-  return (
-    <div data-champ={champ.nom} data-modifie={modifie ? "true" : "false"} className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-1">
-        <Label htmlFor={id} className="text-xs text-muted-foreground">
-          {champ.label}
-          <span className="sr-only"> de {prenom}</span>
-        </Label>
-        {modifie && (
-          <span className="flex items-center gap-1">
-            <span className="text-[11px] text-amber-500">{corrige ? "corrigé" : "modifié"}</span>
-            <button
-              type="button"
-              aria-label={`Rétablir ${nom}`}
-              disabled={occupe}
-              className="rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-50"
-              onClick={onRetablir}
-            >
-              <Undo2Icon className="size-3.5" />
-            </button>
-          </span>
-        )}
-      </div>
-      <div className={cn("flex items-center gap-2 rounded-md", modifie && "ring-1 ring-amber-400")}>
-        {entree && <img src={entree.iconUrl} alt="" className="size-7 shrink-0 rounded" />}
-        <Controle id={id} champ={champ} valeur={valeur} entrees={entrees} onChange={onChange} />
-      </div>
-      <span className="text-[11px] text-muted-foreground">Companion : {origine === null ? "–" : nomDe(entrees, origine)}</span>
-    </div>
-  );
+/** Entrée et les flèches passent au joueur du dessous ou du dessus, dans la même colonne. */
+function suivreLaColonne(e: KeyboardEvent<HTMLInputElement>) {
+  const pas = e.key === "Enter" || e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+  if (!pas) return;
+  e.preventDefault();
+  const colonne = [...document.querySelectorAll<HTMLInputElement>(`input[data-colonne="${e.currentTarget.dataset.colonne}"]`)];
+  const voisin = colonne[colonne.indexOf(e.currentTarget) + pas];
+  voisin?.focus();
+  voisin?.select();
 }
 
-function Controle({ id, champ, valeur, entrees, onChange }: Pick<Props, "champ" | "valeur" | "entrees" | "onChange"> & { id: string }) {
-  if (champ.type === "voie") {
-    return (
-      <select id={id} className={CHAMP_NATIF} value={valeur} onChange={(e) => onChange(e.target.value)}>
-        <option value="">–</option>
-        {VOIES.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
-    );
-  }
-  if (entrees) {
-    return (
-      <select id={id} className={CHAMP_NATIF} value={valeur} onChange={(e) => onChange(e.target.value)}>
-        {valeur === "" && <option value="">–</option>}
-        <option value="0">Aucun</option>
-        {valeur !== "" && valeur !== "0" && !entrees.some((e) => String(e.id) === valeur) && <option value={valeur}>#{valeur}</option>}
-        {entrees.map((e) => (
-          <option key={e.id} value={e.id}>
-            {e.name}
-          </option>
-        ))}
-      </select>
-    );
-  }
-  const texte = champ.type === "champion";
+/** Une case du tableau : la valeur, modifiable sur place, et dessous le retour à celle du Companion. */
+export function CaseDeStat({ champ, prenom, valeur, origine, modifie, vide, entrees, onChange, onRetablir, occupe }: Props) {
+  const [choix, setChoix] = useState(false);
+  const nom = `${champ.label} de ${prenom}`;
+  const nomDe = (id: string) => (id === "" ? "–" : id === "0" && entrees ? "vide" : (entrees?.find((e) => e.id === id)?.name ?? id));
+  const entree = entrees?.find((e) => e.id === valeur);
+  const contour = vide ? "ring-2 ring-rouge" : modifie ? "text-or ring-2 ring-or" : "ring-1 ring-trait hover:ring-doux";
+
   return (
-    <Input
-      id={id}
-      className="h-8 font-mono"
-      type={texte ? "text" : "number"}
-      min={texte ? undefined : 0}
-      value={valeur}
-      onChange={(e) => onChange(e.target.value)}
-    />
+    <td data-champ={champ.nom} data-modifie={modifie} className="p-1 align-top">
+      <div className="flex flex-col items-center">
+        {champ.type === "voie" ? (
+          <select
+            aria-label={nom}
+            value={valeur}
+            onChange={(e) => onChange(e.target.value)}
+            className={cn("h-11 w-full min-w-24 rounded-md bg-fond px-2 ring-inset", contour)}
+          >
+            {valeur === "" && <option value="">–</option>}
+            {VOIES.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        ) : entrees ? (
+          <button
+            type="button"
+            aria-label={`${nom} : ${nomDe(valeur)}`}
+            title={nomDe(valeur)}
+            onClick={() => setChoix(true)}
+            className={cn("flex size-11 items-center justify-center overflow-hidden rounded-md bg-fond text-xs transition-transform hover:scale-110", contour)}
+          >
+            {entree ? <img src={entree.iconUrl} alt="" className="size-full object-cover object-top" /> : nomDe(valeur).replace("vide", "–")}
+          </button>
+        ) : (
+          <input
+            data-colonne={champ.nom}
+            aria-label={nom}
+            aria-invalid={vide}
+            inputMode={champ.type === "champion" ? "text" : "numeric"}
+            value={valeur}
+            onFocus={(e) => e.target.select()}
+            onKeyDown={suivreLaColonne}
+            onChange={(e) => onChange(champ.type === "champion" ? e.target.value : e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, ""))}
+            className={cn("chiffre h-11 w-full min-w-15 rounded-md bg-fond px-1 text-center ring-inset", contour)}
+          />
+        )}
+        {modifie && (
+          <button
+            type="button"
+            aria-label={`Rétablir ${nom}`}
+            title={origine === null ? "Revenir à la valeur enregistrée" : `Companion : ${nomDe(origine)}`}
+            disabled={occupe}
+            onClick={onRetablir}
+            className="mt-0.5 flex min-h-6 max-w-24 items-center gap-1 text-xs text-doux hover:text-white disabled:opacity-50"
+          >
+            <Undo2Icon aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">{origine === null ? "annuler" : nomDe(origine)}</span>
+          </button>
+        )}
+      </div>
+      {choix && entrees && (
+        <ChoisirUneEntree
+          titre={nom}
+          entrees={entrees}
+          avecVide={champ.type !== "champion"}
+          actuel={valeur}
+          onFermer={() => setChoix(false)}
+          onChoisir={(id) => {
+            onChange(id);
+            setChoix(false);
+          }}
+        />
+      )}
+    </td>
   );
 }

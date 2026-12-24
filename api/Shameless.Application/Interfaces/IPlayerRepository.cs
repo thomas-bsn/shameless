@@ -7,6 +7,8 @@ using Shameless.Application.DTOs.Players;
 public interface IPlayerRepository
 {
     Task<List<PlayerDto>> GetAllAsync();
+    /// <summary>Le champion le plus joué de chaque Joueur ; un Joueur sans champion connu est absent.</summary>
+    Task<Dictionary<int, string>> GetChampionsFavorisAsync();
     Task<PlayerDto?> GetDtoByIdAsync(int id);
     Task<bool> ExistsByPuuidAsync(string puuid);
     Task<PlayerDto> AddAsync(PlayerDto player);

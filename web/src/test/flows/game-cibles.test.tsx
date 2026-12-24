@@ -134,6 +134,6 @@ describe("Vue en cibles", () => {
 
     renderApp("/games/42");
     expect(await screen.findByRole("tab", { name: "Performance" })).toHaveAttribute("data-state", "active");
-    expect(screen.getByRole("tab", { name: "Général" })).toHaveAttribute("data-state", "inactive");
+    expect(screen.getByRole("tab", { name: "Scores" })).toHaveAttribute("data-state", "inactive");
   });
 });

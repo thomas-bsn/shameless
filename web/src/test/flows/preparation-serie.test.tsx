@@ -113,7 +113,6 @@ describe("Écran de préparation", () => {
   it("montre les deux Liens capitaine, les copie et les renouvelle", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi({
       ...routes(),
       "POST /series/5/liens/A/renouveler": json({ ...liens, lienCapitaineA: "nouveau-a" }),
@@ -131,6 +130,7 @@ describe("Écran de préparation", () => {
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/draft/capitaine/secret-a`);
 
     await userEvent.click(within(ligneA).getByRole("button", { name: "Renouveler" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Renouveler" }));
     expect(await screen.findByDisplayValue(`${window.location.origin}/draft/capitaine/nouveau-a`)).toBeInTheDocument();
   });
 
@@ -154,7 +154,7 @@ describe("Écran de préparation", () => {
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent("Le DM du Lien capitaine de l'Équipe B n'est pas parti");
     expect(alerte).toHaveTextContent("DM fermé");
-    expect(alerte).toHaveTextContent("Copiez le lien");
+    expect(alerte).toHaveTextContent(/copie le lien/i);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
@@ -177,7 +177,6 @@ describe("Écran de préparation", () => {
   });
 
   it("montre le Code Companion, le copie et le renouvelle", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi({
       ...routes(),
       "POST /series/5/code-companion/renouveler": json({ seriesId: 5, code: "code-companion-2" }),
@@ -187,6 +186,7 @@ describe("Écran de préparation", () => {
     expect(await screen.findByLabelText("Code Companion")).toHaveValue("code-companion-1");
     const ligne = screen.getByLabelText("Code Companion").closest("div")!.parentElement!;
     await userEvent.click(within(ligne).getByRole("button", { name: "Renouveler" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Renouveler" }));
 
     expect(await screen.findByDisplayValue("code-companion-2")).toBeInTheDocument();
   });
@@ -203,7 +203,7 @@ describe("Écran de préparation", () => {
       "href",
       "https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe",
     );
-    expect(panneau).toHaveTextContent("Windows seulement");
+    expect(panneau).toHaveTextContent("Windows");
   });
 
   it("montre l'état de chaque Capitaine : pas encore rejoint, ou l'heure de sa première ouverture", async () => {

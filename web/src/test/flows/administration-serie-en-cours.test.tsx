@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { mockApi } from "@/test/api";
@@ -48,18 +48,13 @@ const avecSerie = (isAdmin: boolean) => ({
 describe("Administration : série en cours", () => {
   it("montre à l'Administrateur le code, les liens et l'état des Capitaines", async () => {
     mockApi(avecSerie(true));
-    renderApp("/administration?onglet=serie-en-cours");
+    renderApp("/administration");
 
-    expect(await screen.findByLabelText("Code Companion")).toHaveValue("code-companion-1");
-    expect(screen.getByLabelText("Lien capitaine de l'Équipe A")).toHaveValue(
-      `${window.location.origin}/draft/capitaine/secret-a`,
-    );
-    expect(screen.getByLabelText("Lien capitaine de l'Équipe B")).toHaveValue(
-      `${window.location.origin}/draft/capitaine/secret-b`,
-    );
-    expect(screen.getByLabelText("Lien spectateur")).toHaveValue(
-      `${window.location.origin}/draft/spectateur/secret-spectateur`,
-    );
+    for (const nom of ["Code Companion", "Lien capitaine de l'Équipe A", "Lien capitaine de l'Équipe B", "Lien spectateur"]) {
+      expect(await screen.findByRole("button", { name: nom })).toBeInTheDocument();
+    }
+    // Des secrets : on les copie, l'écran ne les montre pas.
+    expect(screen.queryByText(/secret-|code-companion-1/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("État du Capitaine de l'Équipe A")).toHaveTextContent(/rejoint à/i);
     expect(screen.getByLabelText("Prêt du Capitaine de l'Équipe A")).toHaveTextContent(/prêt à/i);
     expect(screen.getByLabelText("État du Capitaine de l'Équipe B")).toHaveTextContent(/pas encore rejoint/i);
@@ -71,27 +66,27 @@ describe("Administration : série en cours", () => {
   it("copie un lien", async () => {
     const utilisateur = userEvent.setup();
     mockApi(avecSerie(true));
-    renderApp("/administration?onglet=serie-en-cours");
+    renderApp("/administration");
 
-    const champ = (await screen.findByLabelText("Lien spectateur")).parentElement!;
-    await utilisateur.click(within(champ).getByRole("button", { name: /copier/i }));
+    await utilisateur.click(await screen.findByRole("button", { name: "Lien spectateur" }));
 
-    expect(await within(champ).findByText("Copié")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Copié" })).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/draft/spectateur/secret-spectateur`);
   });
 
   it("dit qu'aucune série n'est en cours", async () => {
     mockApi({ ...base, "GET /auth/me": user({ isAdmin: true }), "GET /series/active": { series: [] } });
-    renderApp("/administration?onglet=serie-en-cours");
+    renderApp("/administration");
 
     expect(await screen.findByText(/aucune série en cours/i)).toBeInTheDocument();
   });
 
   it("ne demande ni code ni liens à un utilisateur non Administrateur", async () => {
     const api = mockApi(avecSerie(false));
-    renderApp("/administration?onglet=serie-en-cours");
+    renderApp("/administration");
 
     expect(await screen.findByText(/réservée aux administrateurs/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Code Companion")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Code Companion" })).not.toBeInTheDocument();
     expect(api.mock.calls.some(([req]) => /liens|code-companion/.test((req as Request).url))).toBe(false);
   });
 });

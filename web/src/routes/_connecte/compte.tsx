@@ -8,12 +8,13 @@ import { EmblemeDeRang } from "@/components/emblemes-de-rang";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
 import { IconePiece, TuileDeProfil } from "@/components/tuile-de-profil";
+import { Page } from "@/components/page";
+import { Seg } from "@/components/seg";
 import { SelecteurDePeak, type Peak } from "@/components/selecteur-de-peak";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,9 +22,9 @@ import { costText, costTier } from "@/lib/cost";
 import { matchesPlayer, myPlayerQuery } from "@/lib/players";
 import { problemMessage } from "@/lib/problem";
 import { normalizeTier, rankLabel, roleDeJeu, roleLabel } from "@/lib/ranks";
-import { soloQTierClasses } from "@/lib/tier-styles";
 import { useTheme } from "@/lib/theme";
 import { useDeconnexion } from "@/lib/use-deconnexion";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_connecte/compte")({
   component: Compte,
@@ -37,7 +38,7 @@ function Compte() {
   const myPlayer = useQuery(myPlayerQuery);
 
   return (
-    <div className="flex flex-col gap-4">
+    <Page className="flex flex-col gap-4">
       <CompteDiscord />
       {myPlayer.isPending ? (
         <Skeleton className="h-64 w-full" />
@@ -53,20 +54,20 @@ function Compte() {
           <Preferences />
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 
 /** Une carte nommée : repérée comme région par son titre. */
 function Bloc({ titre, children, className, action }: { titre: string; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <Card role="region" aria-label={titre} className={className}>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>{titre}</CardTitle>
+    <section aria-label={titre} className={cn("flex flex-col gap-4 rounded-xl bg-plan p-5", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="titre text-3xl">{titre}</h2>
         {action}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">{children}</CardContent>
-    </Card>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -80,26 +81,26 @@ function CompteDiscord() {
     window.location.assign(`/api/auth/discord/refresh?returnUrl=${encodeURIComponent("/compte")}`);
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
+    <div className="overflow-hidden rounded-xl bg-plan">
       <BanniereDiscord url={user.bannerUrl} couleur={user.bannerColor} />
-      <div className="-mt-9 flex flex-wrap items-end gap-4 px-5 pb-4">
-        <Avatar className="size-20 border-4 border-card">
+      <div className="-mt-9 flex flex-wrap items-end gap-4 px-5 pb-5">
+        <Avatar className="size-24 ring-6 ring-plan">
           {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-          <AvatarFallback className="text-2xl">{user.username?.charAt(0).toUpperCase()}</AvatarFallback>
+          <AvatarFallback className="titre text-4xl">{user.username?.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
-        <div className="flex min-w-40 flex-1 flex-col gap-0.5">
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">
+        <div className="min-w-40 flex-1">
+          <h1 className="titre flex flex-wrap items-center gap-3 text-5xl">
             {user.username}
             {role && <Badge variant={role === "Superadmin" ? "default" : "secondary"}>{role}</Badge>}
           </h1>
-          <p className="text-sm text-muted-foreground">Compte Discord</p>
+          <p className="text-doux">Compte Discord</p>
         </div>
-        <Button variant="outline" size="sm" onClick={rafraichir}>
+        <Button variant="outline" onClick={rafraichir}>
           <RefreshCwIcon />
           Rafraîchir depuis Discord
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -124,7 +125,6 @@ function ProfilDuJoueur({ player }: { player: Player }) {
 /** Les tuiles de ce que les autres voient (rang, Flex, cost, note, rôle) et le chemin vers le profil public ; sans donnée, pas de tuile. */
 function ResumePublic({ player, noteMoyenne }: { player: Player; noteMoyenne: number | null | undefined }) {
   const role = roleDeJeu(player.mainRole);
-  const couleurDe = (tier: string | null) => soloQTierClasses[normalizeTier(tier)].split(" ")[0]!;
   const classe = normalizeTier(player.rankTier) !== "UNRANKED";
   const flex = normalizeTier(player.flexRankTier) !== "UNRANKED";
 
@@ -136,7 +136,6 @@ function ResumePublic({ player, noteMoyenne }: { player: Player; noteMoyenne: nu
             libelle="Classé Solo"
             valeur={rankLabel(player.rankTier, player.rankDivision, player.lp)}
             icone={<EmblemeDeRang tier={player.rankTier} />}
-            couleur={couleurDe(player.rankTier)}
           />
         )}
         {flex && (
@@ -144,7 +143,6 @@ function ResumePublic({ player, noteMoyenne }: { player: Player; noteMoyenne: nu
             libelle="Flex"
             valeur={rankLabel(player.flexRankTier, player.flexRankDivision, player.flexLp)}
             icone={<EmblemeDeRang tier={player.flexRankTier} />}
-            couleur={couleurDe(player.flexRankTier)}
           />
         )}
         <TuileDeProfil
@@ -152,22 +150,19 @@ function ResumePublic({ player, noteMoyenne }: { player: Player; noteMoyenne: nu
           valeur={costText(player.currentCost)}
           detail={`tier ${costTier(player.currentCost)}`}
           icone={<IconePiece />}
-          couleur="text-amber-400"
         />
         {noteMoyenne != null && (
           <TuileDeProfil
             libelle="Note moyenne"
             detail="sur 100"
             icone={<AnneauDeNote note={noteMoyenne} />}
-            couleur="text-foreground"
           />
         )}
         {role && (
           <TuileDeProfil
             libelle="Rôle principal"
             valeur={roleLabel(player.mainRole) ?? ABSENT}
-            icone={<IconeRole role={role} className="size-8 text-sky-400" />}
-            couleur="text-sky-400"
+            icone={<IconeRole role={role} className="size-8" />}
           />
         )}
       </div>
@@ -190,11 +185,11 @@ function AccesRapides() {
 
   return (
     <Bloc titre="Accès rapides">
-      <ul className="flex flex-col divide-y text-sm">
+      <ul className="flex flex-col divide-y divide-trait">
         <li>
           <Link to="/administration" className="flex items-center justify-between gap-3 py-2 font-medium hover:underline">
             Administration
-            <span className="font-normal text-muted-foreground">Games, cost, peak, Clips du Fond</span>
+            <span className="font-normal text-doux">Games, niveaux, clips</span>
           </Link>
         </li>
         <li>
@@ -204,7 +199,7 @@ function AccesRapides() {
             className="flex items-center justify-between gap-3 py-2 font-medium hover:underline"
           >
             Administrateurs
-            <span className="font-normal text-muted-foreground">Nommer ou retirer</span>
+            <span className="font-normal text-doux">Nommer ou retirer</span>
           </Link>
         </li>
       </ul>
@@ -253,21 +248,21 @@ function JoueurLie({ player, comptes }: { player: Player; comptes: Schemas["Comp
               <LinkIcon />
               Changer de joueur
             </Button>
-            <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDelier(true)}>
+            <Button variant="outline" size="sm" className="text-rouge" onClick={() => setDelier(true)}>
               <UnlinkIcon />
               Me délier
             </Button>
           </div>
         }
       >
-        <p className="font-mono text-sm font-semibold">{player.riotId}</p>
+        <p className="titre text-4xl">{player.riotId}</p>
         <ComptesDiscordLies comptes={comptes} moi={user.discordUserId} />
         <AvertissementLiaison />
-        <dl className="flex flex-col gap-2 border-t pt-3 text-sm text-muted-foreground">
+        <dl className="flex flex-col gap-2 border-t border-trait pt-3 text-doux">
           <div className="flex items-center justify-between gap-3">
             <dt>Rôle principal</dt>
             <dd className="flex items-center gap-1.5 text-foreground">
-              {roleDeJeu(player.mainRole) && <IconeRole role={roleDeJeu(player.mainRole)!} className="size-4 text-sky-400" />}
+              {roleDeJeu(player.mainRole) && <IconeRole role={roleDeJeu(player.mainRole)!} className="size-5" />}
               {role}
             </dd>
           </div>
@@ -289,7 +284,7 @@ function JoueurLie({ player, comptes }: { player: Player; comptes: Schemas["Comp
                 </Button>
               )}
               {!peakOuvert && aUnPeak && (
-                <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setEffacerPeak(true)}>
+                <Button variant="ghost" size="sm" className="text-rouge" onClick={() => setEffacerPeak(true)}>
                   Effacer mon peak
                 </Button>
               )}
@@ -361,8 +356,8 @@ function ComptesDiscordLies({ comptes, moi }: { comptes: Schemas["CompteDiscordL
   if (comptes.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-1.5 border-t pt-3 text-sm">
-      <p className="text-muted-foreground">Comptes Discord liés à ce joueur</p>
+    <div className="flex flex-col gap-1.5 border-t border-trait pt-3 text-sm">
+      <p className="text-doux">Comptes Discord liés à ce joueur</p>
       <ul aria-label="Comptes Discord liés" className="flex flex-col gap-1.5">
         {comptes.map((c) => (
           <li key={c.discordId} className="flex flex-wrap items-center gap-2">
@@ -372,7 +367,7 @@ function ComptesDiscordLies({ comptes, moi }: { comptes: Schemas["CompteDiscordL
             </Avatar>
             <span className="font-medium">{c.username ?? c.discordId}</span>
             {c.principal && <Badge variant="secondary">Principal</Badge>}
-            {c.discordId === moi && <span className="text-muted-foreground">(toi)</span>}
+            {c.discordId === moi && <span className="text-doux">(toi)</span>}
           </li>
         ))}
       </ul>
@@ -383,7 +378,7 @@ function ComptesDiscordLies({ comptes, moi }: { comptes: Schemas["CompteDiscordL
 /** Le lien est libre : personne ne vérifie qui se lie à qui (ADR 0018). */
 function AvertissementLiaison() {
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-xs text-doux">
       Le lien n'est pas vérifié : n'importe quel compte Discord peut se lier à n'importe quel joueur. Le premier Discord
       lié donne la photo et l'identité affichées.
     </p>
@@ -394,14 +389,10 @@ function AvertissementLiaison() {
 function JoueurNonLie() {
   return (
     <section aria-label="Joueur lié" className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Joueur lié</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">Aucun joueur n'est lié à ton compte Discord.</p>
-        </CardContent>
-      </Card>
+      <div className="rounded-xl bg-plan p-5">
+        <h2 className="titre text-3xl">Joueur lié</h2>
+        <p className="mt-2 text-doux">Aucun joueur n'est lié à ton compte Discord.</p>
+      </div>
       <FormulaireDeLiaison />
     </section>
   );
@@ -421,11 +412,8 @@ function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onL
   const candidates = (players.data ?? []).filter((p) => p.id !== joueurLieId && matchesPlayer(p, search));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{joueurLieId ? "Changer de joueur" : "Lier mon compte à un joueur"}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 rounded-xl bg-plan p-5">
+        <h2 className="titre text-3xl">{joueurLieId ? "Changer de joueur" : "Lier mon compte à un joueur"}</h2>
         {joueurLieId === undefined && <AvertissementLiaison />}
         <Input
           type="search"
@@ -449,7 +437,7 @@ function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onL
             <li key={p.id} className="flex items-center justify-between gap-4 py-2">
               <div>
                 <p className="font-medium">{p.prenom}</p>
-                <p className="text-xs text-muted-foreground">{p.riotId}</p>
+                <p className="text-xs text-doux">{p.riotId}</p>
               </div>
               <Button
                 size="sm"
@@ -463,8 +451,7 @@ function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onL
             </li>
           ))}
         </ul>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
@@ -474,21 +461,32 @@ function Preferences() {
 
   return (
     <Bloc titre="Préférences">
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-muted-foreground">Thème</span>
-        <div className="flex gap-1 rounded-md bg-muted p-0.5">
-          <Button size="sm" variant={theme === "dark" ? "outline" : "ghost"} aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
-            <MoonIcon />
-            Sombre
-          </Button>
-          <Button size="sm" variant={theme === "light" ? "outline" : "ghost"} aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
-            <SunIcon />
-            Clair
-          </Button>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-doux">Thème</span>
+        <Seg
+          label="Thème"
+          valeur={theme}
+          onChange={setTheme}
+          options={[
+            [
+              "dark",
+              <>
+                <MoonIcon className="size-4.5" />
+                Sombre
+              </>,
+            ],
+            [
+              "light",
+              <>
+                <SunIcon className="size-4.5" />
+                Clair
+              </>,
+            ],
+          ]}
+        />
       </div>
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="text-muted-foreground">Session</span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-doux">Session</span>
         <Button variant="outline" size="sm" disabled={logout.isPending} onClick={() => logout.mutate({})}>
           Se déconnecter
         </Button>

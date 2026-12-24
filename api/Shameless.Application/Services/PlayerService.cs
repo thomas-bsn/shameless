@@ -38,8 +38,12 @@ public class PlayerService : IPlayerService
         var players = await _players.GetAllAsync();
         var maintenant = _clock.GetUtcNow().UtcDateTime;
         var precedents = await _monthlyCosts.GetCostsFinauxDuMoisAsync(new DateOnly(maintenant.Year, maintenant.Month, 1).AddMonths(-1));
+        var favoris = await _players.GetChampionsFavorisAsync();
         foreach (var player in players)
+        {
             player.CostEvolution = precedents.TryGetValue(player.Id, out var avant) ? player.CurrentCost - avant : null;
+            player.ChampionFavori = favoris.GetValueOrDefault(player.Id);
+        }
         return players;
     }
 

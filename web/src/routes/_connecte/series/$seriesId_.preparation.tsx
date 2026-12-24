@@ -1,7 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { $api } from "@/api/client";
 import { PreparationDeSerie } from "@/components/preparation-de-serie";
+import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
+import { ReperesDeSoiree } from "@/components/reperes-de-soiree";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_connecte/series/$seriesId_/preparation")({
   component: PreparationPage,
@@ -13,21 +17,25 @@ function PreparationPage() {
   const series = $api.useQuery("get", "/series/{id}", { params: { path: { id } } });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        to="/series/$seriesId/organisateur"
-        params={{ seriesId }}
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← Espace organisateur
-      </Link>
+    <>
+      <ReperesDeSoiree
+        actuel="capitaines"
+        action={
+          <Button asChild variant="ghost">
+            <Link to="/series/$seriesId/organisateur" params={{ seriesId }}>
+              <SlidersHorizontalIcon />
+              Piloter la série
+            </Link>
+          </Button>
+        }
+      />
       {series.isPending ? (
-        <LoadingRows />
+        <Page><LoadingRows /></Page>
       ) : series.isError ? (
-        <ErrorAlert error={series.error} />
+        <Page><ErrorAlert error={series.error} /></Page>
       ) : (
         <PreparationDeSerie series={series.data} />
       )}
-    </div>
+    </>
   );
 }

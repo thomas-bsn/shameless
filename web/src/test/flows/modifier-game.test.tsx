@@ -16,7 +16,7 @@ describe("Bouton « Modifier la game »", () => {
     mockApi(base(false));
     renderApp("/games/42");
 
-    await screen.findByText(/Victoire de l'Équipe A/);
+    await screen.findByText(/L'équipe A gagne/);
     expect(screen.queryByRole("button", { name: "Modifier la game" })).not.toBeInTheDocument();
   });
 });

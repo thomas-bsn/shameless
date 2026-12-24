@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { BarreDOngletsGame } from "@/components/barre-d-onglets-game";
 import { VueEnCibles } from "@/components/game-cibles";
 import { useVueDeGame } from "@/lib/vue-de-game";
@@ -7,7 +7,10 @@ import { $api, type Schemas } from "@/api/client";
 import { OngletCourbes } from "@/components/game-courbes";
 import { OngletRunes } from "@/components/game-runes";
 import { ResumeSansStats, ResumeScoreboard } from "@/components/game-resume";
-import { OngletDetails, OngletReplay } from "@/components/game-stats-onglets";
+import { OngletDetails } from "@/components/game-stats-onglets";
+import { OngletDuels } from "@/components/game-duels";
+import { OngletTrajets } from "@/components/game-trajets";
+import { Page } from "@/components/page";
 import { EnteteDeGame } from "@/components/game-entete";
 import { GameClips } from "@/components/game-clips";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
@@ -27,14 +30,9 @@ function GamePage() {
   const { gameId } = Route.useParams();
   const game = $api.useQuery("get", "/games/{id}", { params: { path: { id: Number(gameId) } } });
 
-  return (
-    <div className="flex max-w-6xl flex-col gap-6">
-      <Link to="/historique" className="text-sm text-muted-foreground hover:text-foreground">
-        ← Historique
-      </Link>
-      {game.isPending ? <LoadingRows /> : game.isError ? <ErrorAlert error={game.error} /> : <Recit game={game.data} />}
-    </div>
-  );
+  if (game.isPending) return <Page><LoadingRows /></Page>;
+  if (game.isError) return <Page><ErrorAlert error={game.error} /></Page>;
+  return <Recit key={gameId} game={game.data} />;
 }
 
 function Recit({ game }: { game: Recap }) {
@@ -51,32 +49,31 @@ function Recit({ game }: { game: Recap }) {
   return (
     <>
       <EnteteDeGame game={game} />
-      <Tabs value={onglet} onValueChange={changerOnglet}>
-        <BarreDOngletsGame />
-        <TabsContent value="general" className="flex flex-col gap-4">
-          {saisieAMain ? <ResumeSansStats game={game} /> : <ResumeScoreboard game={game} />}
-        </TabsContent>
-        <TabsContent value="cibles" className="flex flex-col gap-4">
-          <VueEnCibles game={game} />
-        </TabsContent>
-        <TabsContent value="courbes" className="flex flex-col gap-4">
-          <OngletCourbes game={game} />
-        </TabsContent>
-        <TabsContent value="details" className="flex flex-col gap-4">
-          {saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}
-        </TabsContent>
-        <TabsContent value="runes" className="flex flex-col gap-4">
-          {saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}
-        </TabsContent>
-        <TabsContent value="replay">
-          <OngletReplay />
-        </TabsContent>
-      </Tabs>
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <VotesDeLaGame gameId={game.id} />
-        <PronosticsDeLaGame gameId={game.id} />
-        <GameClips gameId={game.id} />
-      </div>
+      <Page className="grid gap-x-10 gap-y-9 pt-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Tabs value={onglet} onValueChange={changerOnglet} className="min-w-0 gap-4">
+          <BarreDOngletsGame />
+          <TabsContent value="general" className="flex flex-col gap-6">
+            {saisieAMain ? <ResumeSansStats game={game} /> : <ResumeScoreboard game={game} />}
+          </TabsContent>
+          <TabsContent value="duels">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDuels game={game} />}</TabsContent>
+          <TabsContent value="cibles">
+            <VueEnCibles game={game} />
+          </TabsContent>
+          <TabsContent value="courbes">
+            <OngletCourbes game={game} />
+          </TabsContent>
+          <TabsContent value="details">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}</TabsContent>
+          <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
+          <TabsContent value="trajets">
+            <OngletTrajets game={game} />
+          </TabsContent>
+        </Tabs>
+        <aside className="flex min-w-0 flex-col gap-9">
+          <VotesDeLaGame gameId={game.id} />
+          <PronosticsDeLaGame gameId={game.id} />
+          <GameClips gameId={game.id} />
+        </aside>
+      </Page>
     </>
   );
 }

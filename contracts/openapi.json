@@ -1439,6 +1439,59 @@
         }
       }
     },
+    "/clips/{id}": {
+      "delete": {
+        "tags": [
+          "Clips"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/clips/{id}/fichier": {
       "get": {
         "tags": [
@@ -11828,7 +11881,8 @@
           "peakLp",
           "currentCost",
           "avatarUrl",
-          "costEvolution"
+          "costEvolution",
+          "championFavori"
         ],
         "type": "object",
         "properties": {
@@ -11933,6 +11987,12 @@
               "number"
             ],
             "format": "double"
+          },
+          "championFavori": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

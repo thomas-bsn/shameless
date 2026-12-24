@@ -167,6 +167,7 @@ public class ClipsTests(ApiFactory factory) : IntegrationTest(factory)
     {
         private readonly ClipRepository _reel = new(db);
         public void Add(Clip clip) => _reel.Add(clip);
+        public void Remove(Clip clip) => _reel.Remove(clip);
         public Task<Clip?> GetAsync(int id) => _reel.GetAsync(id);
         public Task<Clip?> GetByAttachmentIdAsync(long discordAttachmentId) => _reel.GetByAttachmentIdAsync(discordAttachmentId);
         public Task<List<Clip>> GetDeLaGameAsync(int gameId) => _reel.GetDeLaGameAsync(gameId);

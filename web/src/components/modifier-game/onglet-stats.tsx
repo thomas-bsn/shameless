@@ -1,253 +1,249 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { CoinsIcon, CrosshairIcon, EyeIcon, GemIcon, SearchIcon, SparklesIcon, StarIcon, SwordsIcon, TargetIcon, Undo2Icon, UserIcon } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
-import { Badge } from "@/components/ui/badge";
+import { Confirmer } from "@/components/confirmer";
+import { PortraitJoueur } from "@/components/portrait-joueur";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CHAMPS, corpsDeCorrection, normaliser, SECTIONS, valeurCourante, valeurOrigine } from "@/lib/champs-corrigeables";
-import { kdaLabel, posteLabel, trierParRole } from "@/lib/game";
+import { trierParRole } from "@/lib/game";
+import { cn } from "@/lib/utils";
 import { CaseDeStat } from "./case-de-stat";
 import { Pied, type Retour } from "./pied";
-import { entreesDe, useCatalogue } from "./use-catalogue";
+import { useCatalogue } from "./use-catalogue";
 import { useRelire } from "./use-relire";
 
 type Recap = Schemas["GameRecapResponse"];
 type Participant = Recap["teamA"][number];
-type Brouillons = Record<number, Record<string, string>>;
+type Brouillon = Record<string, string>;
 
-const idDeSection = (section: string) => `section-${normaliser(section).replace(/\W+/g, "-")}`;
+const ICONES: Record<string, ReactNode> = {
+  Identité: <UserIcon />,
+  Combat: <SwordsIcon />,
+  "Farm et or": <CoinsIcon />,
+  Dégâts: <CrosshairIcon />,
+  Vision: <EyeIcon />,
+  Objectifs: <TargetIcon />,
+  Objets: <GemIcon />,
+  Runes: <SparklesIcon />,
+  Note: <StarIcon />,
+};
 
-/** Les stats des dix joueurs : la liste, puis toutes les stats d'un joueur par sections. */
-export function OngletStats({ game, onFermer }: { game: Recap; onFermer: () => void }) {
-  const joueurs: { participant: Participant; equipe: "A" | "B" }[] = [
-    ...trierParRole(game.teamA).map((participant) => ({ participant, equipe: "A" as const })),
-    ...trierParRole(game.teamB).map((participant) => ({ participant, equipe: "B" as const })),
-  ];
-  const [courant, setCourant] = useState<number | null>(null);
-  const [brouillons, setBrouillons] = useState<Brouillons>({});
+const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
-  if (courant === null || !joueurs[courant]) {
-    return <ListeDesJoueurs joueurs={joueurs} onChoisir={setCourant} onFermer={onFermer} />;
-  }
-  const { participant, equipe } = joueurs[courant];
-  return (
-    <StatsDUnJoueur
-      key={participant.playerId}
-      game={game}
-      participant={participant}
-      equipe={equipe}
-      rang={courant}
-      total={joueurs.length}
-      brouillon={brouillons[participant.playerId] ?? {}}
-      onBrouillon={(b) => setBrouillons((tous) => ({ ...tous, [participant.playerId]: b }))}
-      onAller={setCourant}
-    />
-  );
-}
-
-function ListeDesJoueurs({
-  joueurs,
-  onChoisir,
-  onFermer,
-}: {
-  joueurs: { participant: Participant; equipe: "A" | "B" }[];
-  onChoisir: (rang: number) => void;
-  onFermer: () => void;
-}) {
-  return (
-    <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-1.5">
-        {joueurs.map(({ participant: p, equipe }, rang) => (
-          <li key={p.playerId}>
-            <button
-              type="button"
-              aria-label={`Stats de ${p.prenom}`}
-              onClick={() => onChoisir(rang)}
-              className="flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted"
-            >
-              <span className="w-16 text-xs text-muted-foreground">Équipe {equipe}</span>
-              <span className="flex-1 font-medium">{p.prenom}</span>
-              <span className="text-muted-foreground">{[p.championId, posteLabel(p.stats?.position)].filter(Boolean).join(" · ")}</span>
-              <span className="w-20 text-right font-mono text-xs">{p.stats ? kdaLabel(p.stats) : "–"}</span>
-              <span className="w-20 text-right">{p.champsCorriges.length > 0 && <Badge variant="secondary">corrigée</Badge>}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Pied>
-        <Button variant="outline" onClick={onFermer}>
-          Fermer
-        </Button>
-      </Pied>
-    </div>
-  );
-}
-
-function StatsDUnJoueur({
-  game,
-  participant,
-  equipe,
-  rang,
-  total,
-  brouillon,
-  onBrouillon,
-  onAller,
-}: {
-  game: Recap;
-  participant: Participant;
-  equipe: "A" | "B";
-  rang: number;
-  total: number;
-  brouillon: Record<string, string>;
-  onBrouillon: (b: Record<string, string>) => void;
-  onAller: (rang: number | null) => void;
-}) {
+/** Les stats des dix joueurs côte à côte, une section à la fois, modifiables sur place. */
+export function OngletStats({ game, onFermer, onSale }: { game: Recap; onFermer: () => void; onSale: (sale: boolean) => void }) {
   const relire = useRelire();
   const catalogue = useCatalogue();
+  const [section, setSection] = useState("Combat");
   const [recherche, setRecherche] = useState("");
+  const [brouillons, setBrouillons] = useState<Record<number, Brouillon>>({});
   const [retour, setRetour] = useState<Retour>(null);
   const [occupe, setOccupe] = useState(false);
-  const path = { id: game.id, playerId: participant.playerId };
-  const options = { onMutate: () => setRetour(null) };
-  const corriger = $api.useMutation("put", "/games/{id}/players/{playerId}/corrections", options);
-  const annuler = $api.useMutation("delete", "/games/{id}/players/{playerId}/corrections/{champ}", options);
+  const [toutRemettre, setToutRemettre] = useState(false);
+  const corriger = $api.useMutation("put", "/games/{id}/players/{playerId}/corrections");
+  const annuler = $api.useMutation("delete", "/games/{id}/players/{playerId}/corrections/{champ}");
 
-  const valeur = (nom: string) => brouillon[nom] ?? valeurCourante(participant, nom);
-  const corrige = (nom: string) => participant.champsCorriges.includes(nom);
-  const modifie = (nom: string) => corrige(nom) || valeur(nom) !== valeurCourante(participant, nom);
-  const corps = corpsDeCorrection(participant, brouillon);
-  const nbModifies = CHAMPS.filter((c) => modifie(c.nom)).length;
+  const equipes = [
+    { nom: "A", bleu: game.teamASide.toLowerCase() === "blue", joueurs: trierParRole(game.teamA) },
+    { nom: "B", bleu: game.teamBSide.toLowerCase() === "blue", joueurs: trierParRole(game.teamB) },
+  ];
+  const joueurs = equipes.flatMap((e) => e.joueurs);
 
-  const sansBrouillon = (nom: string) => Object.fromEntries(Object.entries(brouillon).filter(([k]) => k !== nom));
-  const echec = (erreur: unknown) => setRetour({ type: "erreur", erreur });
+  const valeur = (p: Participant, nom: string) => brouillons[p.playerId]?.[nom] ?? valeurCourante(p, nom);
+  const change = (p: Participant, nom: string) => valeur(p, nom) !== valeurCourante(p, nom);
+  const corrige = (p: Participant, nom: string) => p.champsCorriges.includes(nom);
+  const vide = (p: Participant, nom: string) => change(p, nom) && valeur(p, nom).trim() === "";
+  const compter = (test: (p: Participant, nom: string) => boolean, champs = CHAMPS) =>
+    joueurs.reduce((n, p) => n + champs.filter((c) => test(p, c.nom)).length, 0);
 
-  const enregistrer = async () => {
-    if (!corps) return;
-    try {
-      setOccupe(true);
-      await corriger.mutateAsync({ params: { path }, body: corps });
-      onBrouillon({});
-      setRetour({ type: "ok", texte: "Enregistré." });
-      await relire();
-    } catch (erreur) {
-      echec(erreur);
-    } finally {
-      setOccupe(false);
-    }
-  };
+  const changements = compter(change);
+  const vides = compter(vide);
+  const corrections = compter(corrige);
+  const sale = changements > 0;
+  useEffect(() => {
+    onSale(sale);
+    return () => onSale(false);
+  }, [sale, onSale]);
 
-  const retablir = async (noms: string[]) => {
-    try {
-      setOccupe(true);
-      for (const champ of noms.filter(corrige)) await annuler.mutateAsync({ params: { path: { ...path, champ } } });
-      onBrouillon(Object.fromEntries(Object.entries(brouillon).filter(([k]) => !noms.includes(k))));
-      await relire();
-    } catch (erreur) {
-      echec(erreur);
-    } finally {
-      setOccupe(false);
-    }
-  };
-
-  const filtre = normaliser(recherche.trim());
-  const visibles = CHAMPS.filter((c) => filtre === "" || normaliser(c.label).includes(filtre));
-  const aller = (suivant: number) => {
+  const saisir = (p: Participant, nom: string, v: string) => {
     setRetour(null);
-    onAller(suivant);
+    setBrouillons((tous) => ({ ...tous, [p.playerId]: { ...tous[p.playerId], [nom]: v } }));
   };
+  const oublier = (p: Participant, nom: string) =>
+    setBrouillons((tous) => ({ ...tous, [p.playerId]: Object.fromEntries(Object.entries(tous[p.playerId] ?? {}).filter(([k]) => k !== nom)) }));
+
+  /** Un appel par joueur ou par champ : ce qui est passé avant une erreur reste enregistré, et la page est relue. */
+  const enchainer = async (action: () => Promise<void>, texte: string) => {
+    setRetour(null);
+    setOccupe(true);
+    try {
+      await action();
+      setRetour({ type: "ok", texte });
+    } catch (erreur) {
+      setRetour({ type: "erreur", erreur });
+    } finally {
+      await relire();
+      setOccupe(false);
+    }
+  };
+  const enregistrer = () =>
+    enchainer(async () => {
+      for (const p of joueurs) {
+        const corps = corpsDeCorrection(p, brouillons[p.playerId] ?? {});
+        if (!corps) continue;
+        await corriger.mutateAsync({ params: { path: { id: game.id, playerId: p.playerId } }, body: corps });
+        setBrouillons((tous) => ({ ...tous, [p.playerId]: {} }));
+      }
+    }, "Enregistré.");
+  const effacer = async (p: Participant, champ: string) => {
+    await annuler.mutateAsync({ params: { path: { id: game.id, playerId: p.playerId, champ } } });
+    oublier(p, champ);
+  };
+  const toutEffacer = () =>
+    enchainer(async () => {
+      for (const p of joueurs) for (const champ of p.champsCorriges) await effacer(p, champ);
+      setBrouillons({});
+    }, "Les valeurs du Companion sont rétablies.");
+
+  const terme = normaliser(recherche.trim());
+  const colonnes = CHAMPS.filter((c) => (terme ? normaliser(c.label).includes(terme) : c.section === section));
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="icon" aria-label="Joueur précédent" disabled={rang === 0} onClick={() => aller(rang - 1)}>
-          <ChevronLeft />
-        </Button>
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="font-semibold">
-            {participant.prenom}{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              · {[participant.championId, posteLabel(participant.stats?.position)].filter(Boolean).join(" · ")} · Équipe {equipe}
-            </span>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Game #{game.id} · joueur {rang + 1} sur {total}
-          </p>
-        </div>
-        <Button variant="outline" size="icon" aria-label="Joueur suivant" disabled={rang === total - 1} onClick={() => aller(rang + 1)}>
-          <ChevronRight />
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => onAller(null)}>
-          Retour à la liste
-        </Button>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-[11rem_minmax(0,1fr)]">
-        <nav aria-label="Sections" className="flex flex-col gap-1 text-sm">
-          <Input
-            type="search"
-            aria-label="Chercher une stat"
-            placeholder="Chercher une stat…"
-            className="mb-2 h-8"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-          />
-          {SECTIONS.map((section) => {
-            const n = CHAMPS.filter((c) => c.section === section && modifie(c.nom)).length;
+      <div className="grid items-start gap-4 lg:grid-cols-[180px_minmax(0,1fr)]">
+        <nav aria-label="Sections" className="flex flex-wrap gap-1 lg:flex-col">
+          <label className="relative mb-1 w-full">
+            <SearchIcon aria-hidden className="absolute top-3.5 left-3 size-4 text-doux" />
+            <Input
+              type="search"
+              aria-label="Chercher une stat"
+              placeholder="Chercher une stat"
+              className="pl-9"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+            />
+          </label>
+          {SECTIONS.map((s) => {
+            const n = compter((p, nom) => corrige(p, nom) || change(p, nom), CHAMPS.filter((c) => c.section === s));
             return (
               <button
-                key={section}
+                key={s}
                 type="button"
-                className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
-                onClick={() => document.getElementById(idDeSection(section))?.scrollIntoView?.({ block: "start" })}
+                aria-current={!terme && s === section ? "true" : undefined}
+                onClick={() => {
+                  setSection(s);
+                  setRecherche("");
+                }}
+                className="seg flex items-center gap-2.5 text-left [&_svg]:size-4.5"
               >
-                {section}
-                {n > 0 && <span className="text-xs text-amber-500">{n}</span>}
+                {ICONES[s]}
+                <span className="flex-1">{s}</span>
+                {n > 0 && (
+                  <span title="Valeurs corrigées" className="chiffre rounded-full bg-or px-1.5 text-xs font-bold text-black">
+                    {n}
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
 
-        <div className="flex max-h-[50vh] min-h-0 flex-col gap-5 overflow-y-auto pr-1">
-          {visibles.length === 0 && <p className="text-sm text-muted-foreground">Aucune stat ne correspond.</p>}
-          {SECTIONS.map((section) => {
-            const champs = visibles.filter((c) => c.section === section);
-            if (champs.length === 0) return null;
-            return (
-              <section key={section} id={idDeSection(section)} className="flex flex-col gap-2">
-                <h3 className="border-t pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{section}</h3>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
-                  {champs.map((champ) => (
-                    <CaseDeStat
-                      key={champ.nom}
-                      champ={champ}
-                      prenom={participant.prenom}
-                      valeur={valeur(champ.nom)}
-                      origine={valeurOrigine(participant, champ.nom)}
-                      corrige={corrige(champ.nom)}
-                      entrees={entreesDe(catalogue, champ.type)}
-                      occupe={occupe}
-                      onChange={(v) => {
-                        setRetour(null);
-                        onBrouillon({ ...brouillon, [champ.nom]: v });
-                      }}
-                      onRetablir={() => (corrige(champ.nom) ? void retablir([champ.nom]) : onBrouillon(sansBrouillon(champ.nom)))}
-                    />
+        {colonnes.length === 0 ? (
+          <p className="text-doux">Aucune stat ne correspond.</p>
+        ) : (
+          <div className="max-h-[56vh] overflow-auto">
+            <table className="w-full border-separate border-spacing-0">
+              <thead>
+                <tr>
+                  <th className="sticky top-0 left-0 z-20 bg-plan">
+                    <span className="sr-only">Joueur</span>
+                  </th>
+                  {colonnes.map((c) => (
+                    <th key={c.nom} scope="col" className="sticky top-0 z-10 bg-plan px-1 pb-2 align-bottom text-xs leading-tight font-medium text-doux">
+                      {c.label}
+                    </th>
                   ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+                </tr>
+              </thead>
+              {equipes.map((e) => (
+                <tbody key={e.nom}>
+                  <tr>
+                    <th scope="rowgroup" colSpan={colonnes.length + 1} className={cn("titre pt-3 pb-1 text-left text-2xl", e.bleu ? "text-bleu" : "text-rouge")}>
+                      Équipe {e.nom}
+                    </th>
+                  </tr>
+                  {e.joueurs.map((p) => (
+                    <tr key={p.playerId}>
+                      <th scope="row" className="sticky left-0 z-10 bg-plan pr-4 text-left font-medium">
+                        <span className="flex h-13 items-center gap-2.5">
+                          <span className="relative size-9 shrink-0 overflow-hidden rounded-md">
+                            <PortraitJoueur playerId={p.playerId} prenom={p.prenom} champion={valeur(p, "champion") || null} />
+                          </span>
+                          {p.prenom}
+                        </span>
+                      </th>
+                      {colonnes.map((c) => (
+                        <CaseDeStat
+                          key={c.nom}
+                          champ={c}
+                          prenom={p.prenom}
+                          valeur={valeur(p, c.nom)}
+                          origine={valeurOrigine(p, c.nom)}
+                          modifie={corrige(p, c.nom) || change(p, c.nom)}
+                          vide={vide(p, c.nom)}
+                          entrees={catalogue[c.type]}
+                          occupe={occupe}
+                          onChange={(v) => saisir(p, c.nom, v)}
+                          onRetablir={() => (corrige(p, c.nom) ? void enchainer(() => effacer(p, c.nom), "Valeur du Companion rétablie.") : oublier(p, c.nom))}
+                        />
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
       </div>
 
-      <Pied info={nbModifies > 0 ? `${nbModifies} stat${nbModifies > 1 ? "s" : ""} modifiée${nbModifies > 1 ? "s" : ""} pour ce joueur` : undefined} retour={retour}>
-        <Button variant="outline" disabled={nbModifies === 0 || occupe} onClick={() => void retablir([...CHAMPS.map((c) => c.nom), ...participant.champsCorriges])}>
-          Rétablir les valeurs du Companion
+      <Pied
+        info={
+          vides > 0
+            ? `${pluriel(vides, "case vide", "cases vides")} à remplir`
+            : sale
+              ? `${pluriel(changements, "changement", "changements")} à enregistrer`
+              : corrections > 0
+                ? `${pluriel(corrections, "valeur corrigée", "valeurs corrigées")} sur cette game`
+                : undefined
+        }
+        retour={retour}
+      >
+        {corrections > 0 && (
+          <Button variant="ghost" disabled={occupe} onClick={() => setToutRemettre(true)}>
+            <Undo2Icon />
+            Tout remettre comme le Companion
+          </Button>
+        )}
+        <Button variant="outline" onClick={onFermer}>
+          Fermer
         </Button>
-        <Button disabled={!corps || occupe} onClick={() => void enregistrer()}>
-          Enregistrer ce joueur
+        <Button disabled={!sale || vides > 0 || occupe} onClick={() => void enregistrer()}>
+          Enregistrer les stats
         </Button>
       </Pied>
+      {toutRemettre && (
+        <Confirmer
+          titre="Tout remettre ?"
+          texte={`${pluriel(corrections, "valeur corrigée revient", "valeurs corrigées reviennent")} à ce que le Companion a envoyé.`}
+          bouton="Tout remettre"
+          onNon={() => setToutRemettre(false)}
+          onOui={() => {
+            setToutRemettre(false);
+            void toutEffacer();
+          }}
+        />
+      )}
     </div>
   );
 }

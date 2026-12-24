@@ -1,4 +1,4 @@
-import { decimalLabel, kdaDetailLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "./fiche";
+import { decimalLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "./fiche";
 
 describe("fiche", () => {
   it("place le cost 1 en bas et le cost 6 en haut, linéairement", () => {
@@ -21,7 +21,5 @@ describe("fiche", () => {
     expect(pourcentLabel(null)).toBe("–");
     expect(pourcentLabel(0)).toBe("0 %");
     expect(decimalLabel(null)).toBe("–");
-    expect(kdaDetailLabel(null)).toBe("– / – / –");
-    expect(kdaDetailLabel({ kills: 3, deaths: null, assists: 0 })).toBe("3 / – / 0");
   });
 });

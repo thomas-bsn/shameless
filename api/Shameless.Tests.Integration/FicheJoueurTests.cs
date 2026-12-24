@@ -91,6 +91,19 @@ public class FicheJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task La_liste_des_joueurs_donne_le_champion_le_plus_joue()
+    {
+        var client = Factory.CreateSignedInClient();
+        var (serie, _) = await HistoriqueConnuAsync(client);
+
+        var joueurs = (await ReadJsonAsync(await client.GetAsync("/players", Ct))).EnumerateArray().ToList();
+        string? Favori(int id) => joueurs.Single(j => j.GetProperty("id").GetInt32() == id).GetProperty("championFavori").GetString();
+
+        Assert.Equal("LeeSin", Favori(serie.TeamA[1])); // deux games sur Lee Sin
+        Assert.Equal("Garen", Favori(serie.TeamA[0])); // une game chacun : l'ordre alphabétique départage
+    }
+
+    [Fact]
     public async Task Les_stats_de_la_fiche_comptent_les_games_terminees_d_une_serie_interrompue_et_omettent_les_donnees_absentes()
     {
         var client = Factory.CreateSignedInClient();

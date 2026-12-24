@@ -123,7 +123,7 @@ describe("Onglet Courbes", () => {
     mockApi({ "GET /auth/me": user(), "GET /games/42": recap(chronologie()) });
     renderApp("/games/42");
 
-    await screen.findByRole("tab", { name: "Général" });
+    await screen.findByRole("tab", { name: "Scores" });
     const noms = screen.getAllByRole("tab").map((t) => t.textContent);
     expect(noms.indexOf("Courbes")).toBe(noms.indexOf("Performance") + 1);
     expect(noms.indexOf("Détails")).toBe(noms.indexOf("Courbes") + 1);

@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { IconeRole } from "@/components/icones-de-jeu/icone-role";
+import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
-import { posteLabel, trierParRole } from "@/lib/game";
+import { roleJoue, trierParRole } from "@/lib/game";
+import { cn } from "@/lib/utils";
 import { Pied, type Retour } from "./pied";
 import { useRelire } from "./use-relire";
 
 type Recap = Schemas["GameRecapResponse"];
 type Equipes = { A: number[]; B: number[] };
 
-const CHAMP_NATIF = "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm shadow-xs";
-const COULEURS = { A: "bg-blue-400", B: "bg-red-400" } as const;
 
 /** Les lignes de chaque équipe suivent toujours Top, Jungle, Mid, ADC, Support d'après le rôle joué, quel que soit l'ordre reçu. */
 const rangees = (game: Recap) => ({ A: trierParRole(game.teamA), B: trierParRole(game.teamB) });
@@ -64,18 +65,21 @@ function Formulaire({ game, actuelle, onFermer }: { game: Recap; actuelle: Equip
       <div className="grid gap-5 sm:grid-cols-2">
         {(["A", "B"] as const).map((equipe) => (
           <div key={equipe} className="flex flex-col gap-2">
-            <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              <span className={`size-2 rounded-full ${COULEURS[equipe]}`} aria-hidden />
-              Équipe {equipe} · {equipe === "A" ? game.teamASide : game.teamBSide}
-            </span>
+            <h3 className={cn("titre text-2xl", (equipe === "A" ? game.teamASide : game.teamBSide).toLowerCase() === "blue" ? "text-bleu" : "text-rouge")}>
+              Équipe {equipe}
+            </h3>
             {equipes[equipe].map((id, i) => {
-              const poste = posteLabel(lignes[equipe][i]?.stats?.position);
+              const place = lignes[equipe][i];
+              const role = place && roleJoue(place);
               return (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="w-16 shrink-0 text-xs text-muted-foreground">{poste ?? `Joueur ${i + 1}`}</span>
+                  <span className="flex w-7 shrink-0 justify-center text-doux">{role ? <IconeRole role={role} className="size-6" /> : i + 1}</span>
+                  <span className="relative size-11 shrink-0 overflow-hidden rounded-md">
+                    <PortraitJoueur playerId={id} prenom={noms.get(id) ?? "?"} champion={place?.championId} />
+                  </span>
                   <select
                     aria-label={`Équipe ${equipe}, joueur ${i + 1}`}
-                    className={CHAMP_NATIF}
+                    className={cn("champ-saisie w-full min-w-0", id !== actuelle[equipe][i] && "text-or")}
                     value={id}
                     onChange={(e) => choisir(equipe, i, Number(e.target.value))}
                   >

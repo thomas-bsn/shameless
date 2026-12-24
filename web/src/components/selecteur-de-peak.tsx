@@ -7,7 +7,7 @@ import { isMasterPlus, SOLOQ_TIERS, tierName } from "@/lib/ranks";
 
 export type Peak = Pick<Schemas["UpdatePeakRequest"], "peakTier" | "peakDivision" | "peakSeason" | "peakLp">;
 
-const classeSelect = "h-9 rounded-md border bg-background px-2 text-sm";
+const classeSelect = "champ-saisie";
 
 /**
  * Choix d'un peak : rang (tier, division, LP) et saison, de S24 à la saison courante (l'API fournit la liste).
@@ -59,7 +59,7 @@ export function SelecteurDePeak({
           </option>
         ))}
       </select>
-      <Input aria-label="LP du peak" type="number" min={0} className="h-9 w-20" value={lp} onChange={(e) => setLp(Number(e.target.value))} />
+      <Input aria-label="LP du peak" type="number" min={0} className="w-24" value={lp} onChange={(e) => setLp(Number(e.target.value))} />
       <select aria-label="Saison du peak" className={classeSelect} value={saison} onChange={(e) => setSaisonChoisie(e.target.value)}>
         {saisons.data.saisons.map((s) => (
           <option key={s} value={s}>
@@ -68,7 +68,6 @@ export function SelecteurDePeak({
         ))}
       </select>
       <Button
-        size="sm"
         disabled={enCours}
         onClick={() =>
           onValider({ peakTier: tier, peakDivision: isMasterPlus(tier) ? null : division, peakSeason: saison, peakLp: lp })
@@ -77,7 +76,7 @@ export function SelecteurDePeak({
         Enregistrer le peak
       </Button>
       {onAnnuler && (
-        <Button variant="ghost" size="sm" onClick={onAnnuler}>
+        <Button variant="ghost" onClick={onAnnuler}>
           Annuler
         </Button>
       )}

@@ -1,107 +1,91 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { MenuIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { Fond } from "@/components/fond";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { CalendarDaysIcon, CircleHelpIcon, ShieldIcon, SwordsIcon, UsersIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useATraiter } from "@/components/administration/use-a-traiter";
 import { SessionMenu } from "@/components/session-menu";
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { sessionQuery } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
+/** `aussi` : les pages qui dépendent d'une entrée sans être sous son adresse. */
 const navigation = [
-  { to: "/soiree", label: "Soirée" },
-  { to: "/joueurs", label: "Joueurs" },
-  { to: "/classements", label: "Classements" },
-  { to: "/historique", label: "Historique" },
-  { to: "/clips", label: "Clips" },
-  { to: "/tutoriel", label: "Tutoriel" },
+  { to: "/soiree", label: "Ce soir", icone: SwordsIcon, aussi: ["/series"] },
+  { to: "/historique", label: "Soirées", icone: CalendarDaysIcon, aussi: ["/games", "/clips"] },
+  { to: "/joueurs", label: "Joueurs", icone: UsersIcon, aussi: ["/classements"] },
+  { to: "/tutoriel", label: "Comment ça marche", icone: CircleHelpIcon, aussi: [] },
 ] as const;
 
-const lienClasse = "flex items-center truncate rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground";
-const lienActif = "bg-accent text-accent-foreground";
-
-function Marque({ className }: { className?: string }) {
+export function Marque() {
   return (
-    <Link to="/" className={cn("flex items-center gap-2 font-bold", className)}>
-      <img src="/logo.png" alt="" className="size-9 rounded-full object-cover" />
-      <span className="flex flex-col leading-tight">
-        Shameless
-        <span className="text-xs font-normal text-muted-foreground">Customs 5v5</span>
-      </span>
+    <Link to="/" aria-label="Shameless, accueil" className="flex shrink-0 items-center gap-3">
+      <img src="/logo.png" alt="" className="size-8 rounded-full object-cover transition-transform duration-500 hover:rotate-[360deg] sm:size-10" />
+      <span className="titre hidden text-3xl sm:block">Shameless</span>
     </Link>
   );
 }
 
-/** Le contenu de la sidebar, identique en colonne fixe et dans le tiroir mobile. */
-function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+/** Le shell des pages à session : un en-tête, et toute la largeur pour la page. */
+export function AppShell({ children }: { children: ReactNode }) {
   const session = useQuery(sessionQuery);
+  const { total: aTraiter } = useATraiter({ enabled: session.data?.isAdmin === true });
+  const chemin = useRouterState({ select: (state) => state.location.pathname });
+  const ici = (to: string, aussi: readonly string[]) => [to, ...aussi].some((p) => chemin === p || chemin.startsWith(`${p}/`));
+  // Sans compte, l'accueil et la connexion prennent tout l'écran ; seul le Tutoriel garde l'en-tête.
+  const visiteur = session.data === null;
+  if (visiteur && !ici("/tutoriel", [])) return <main>{children}</main>;
+
   return (
-    <div className="flex h-full min-w-0 flex-col gap-6">
-      <Marque />
-      <nav aria-label="Navigation principale" className="flex flex-col gap-1">
-        {navigation.map((item) => (
-          <Link key={item.to} to={item.to} onClick={onNavigate} className={lienClasse} activeProps={{ className: lienActif }}>
-            {item.label}
-          </Link>
-        ))}
+    <>
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-1 bg-fond px-3 sm:gap-6 sm:px-6">
+        <Marque />
+        <nav aria-label="Navigation principale" className="flex flex-1">
+          {!visiteur &&
+            navigation.map(({ to, label, icone: Icone, aussi }) => {
+              const actif = ici(to, aussi);
+              const aide = to === "/tutoriel";
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={actif ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-16 items-center px-1.5 text-[15px] font-medium whitespace-nowrap sm:px-4",
+                    actif ? "text-white after:absolute after:inset-x-2.5 after:bottom-0 after:h-1 after:bg-white" : "text-doux hover:text-white",
+                  )}
+                >
+                  <Icone aria-hidden className={aide ? "size-5 md:mr-2 md:size-4.5" : "mr-2 hidden size-4.5 md:block"} />
+                  <span className={aide ? "sr-only md:not-sr-only" : undefined}>{label}</span>
+                </Link>
+              );
+            })}
+        </nav>
         {session.data?.isAdmin && (
-          <Link to="/administration" onClick={onNavigate} className={lienClasse} activeProps={{ className: lienActif }}>
-            Administration
+          <Link
+            to="/administration"
+            aria-label="Administration"
+            aria-current={ici("/administration", []) ? "page" : undefined}
+            className={cn(
+              "flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-[15px] font-medium sm:px-3",
+              ici("/administration", []) ? "bg-plan2 text-white" : "text-doux hover:text-white",
+            )}
+          >
+            <ShieldIcon aria-hidden className="size-4.5" />
+            <span className="hidden sm:inline">Admin</span>
+            {aTraiter > 0 && (
+              <span title="À régler" className="chiffre rounded-full bg-or px-2 text-xs font-bold text-black">
+                {aTraiter}
+              </span>
+            )}
           </Link>
         )}
-      </nav>
-      <div className="mt-auto">
         <SessionMenu />
-      </div>
-    </div>
-  );
-}
-
-/** Le shell des pages à session : sidebar à gauche, tiroir sur écran étroit. */
-export function AppShell({ children }: { children: ReactNode }) {
-  const [ouvert, setOuvert] = useState(false);
-  return (
-    <div className="relative isolate min-h-screen md:flex">
-      <Fond />
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 overflow-hidden bg-card/74 p-4 md:block dark:bg-card/42">
-        <NavContent />
-      </aside>
-      <div className="min-w-0 flex-1">
-        <header className="flex items-center gap-2 bg-card/74 p-2 md:hidden dark:bg-card/42">
-          <Sheet open={ouvert} onOpenChange={setOuvert}>
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                aria-label="Ouvrir le menu"
-                className="inline-flex size-11 items-center justify-center rounded-md hover:bg-accent"
-              >
-                <MenuIcon className="size-5" />
-              </button>
-            </SheetTrigger>
-            <SheetContent aria-describedby={undefined} className="overflow-hidden border-r-0 bg-card/74 dark:bg-card/42">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
-              <SheetDescription className="sr-only">Navigation entre les pages</SheetDescription>
-              <NavContent onNavigate={() => setOuvert(false)} />
-            </SheetContent>
-          </Sheet>
-          <Marque />
-        </header>
-        <main className="sur-fond mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</main>
-      </div>
-    </div>
-  );
-}
-
-/** Les pages ouvertes par un lien d'accès (ADR 0010) : ni sidebar ni session, un en-tête minimal. */
-export function MinimalShell({ children }: { children: ReactNode }) {
-  return (
-    <div className="min-h-screen">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl items-center px-4 py-3">
-          <Marque />
-        </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 md:py-8">{children}</main>
-    </div>
+      <main key={chemin}>{children}</main>
+    </>
   );
+}
+
+/** Les pages ouvertes par un lien d'accès (ADR 0010) : ni navigation ni session, la Draft prend tout l'écran. */
+export function MinimalShell({ children }: { children: ReactNode }) {
+  return <main>{children}</main>;
 }

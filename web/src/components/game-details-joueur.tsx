@@ -29,8 +29,8 @@ function Mesure({ nom, valeur, icone }: { nom: string; valeur: string; icone: Re
     <div className="flex min-w-0 flex-col items-center gap-1 text-center">
       {icone}
       <dl className="flex flex-col-reverse items-center">
-        <dt className="text-xs text-muted-foreground">{nom}</dt>
-        <dd className="font-mono text-xl font-semibold tabular-nums">{valeur}</dd>
+        <dt className="text-xs text-doux">{nom}</dt>
+        <dd className="titre text-3xl">{valeur}</dd>
       </dl>
     </div>
   );
@@ -39,7 +39,7 @@ function Mesure({ nom, valeur, icone }: { nom: string; valeur: string; icone: Re
 function Section({ titre, children, className }: { titre: string; children: ReactNode; className?: string }) {
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{titre}</h3>
+      <h3 className="titre text-2xl">{titre}</h3>
       <div className={cn("grid gap-3", className)}>{children}</div>
     </section>
   );
@@ -49,7 +49,7 @@ function Section({ titre, children, className }: { titre: string; children: Reac
 function Groupe({ titre, children, className }: { titre: string; children: ReactNode; className?: string }) {
   return (
     <section role="group" aria-label={titre} className={cn("flex flex-col gap-3", className)}>
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{titre}</h3>
+      <h3 className="titre text-2xl">{titre}</h3>
       <div className="flex flex-wrap gap-x-4 gap-y-3">{children}</div>
     </section>
   );
@@ -85,7 +85,7 @@ function SortLance({ touche, nombre, icone }: { touche: string; nombre: number |
     <div className="flex w-14 flex-col items-center gap-1 text-center">
       <span className="relative">
         {icone}
-        <span className="absolute -bottom-2 left-1/2 flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-full border bg-background px-1 text-[10px] leading-none">
+        <span className="absolute -bottom-2 left-1/2 flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-full bg-fond px-1 text-[10px] leading-none">
           {touche}
         </span>
       </span>
@@ -109,7 +109,7 @@ function BarreDeDegats({
   return (
     <div className="flex flex-col gap-1">
       <dl className="flex items-baseline justify-between text-sm">
-        <dt className="text-muted-foreground">{nom}</dt>
+        <dt className="text-doux">{nom}</dt>
         <dd className="font-mono font-semibold tabular-nums">{millierLabel(valeur)}</dd>
       </dl>
       <progress
@@ -154,7 +154,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
         />
         <CardTitle className="flex flex-col">
           <span>{participant.prenom}</span>
-          <span className="text-xs font-normal text-muted-foreground">
+          <span className="text-xs font-normal text-doux">
             {[champion?.name ?? participant.championId, role].filter(Boolean).join(" · ") || "Champion inconnu"}
           </span>
         </CardTitle>
@@ -165,7 +165,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="Balises posées"
             valeur={statLabel(s?.wardsPlaced ?? null)}
             icone={
-              <Pastille className="bg-indigo-400/15 text-indigo-300">
+              <Pastille className="bg-plan2">
                 <Eye />
               </Pastille>
             }
@@ -174,7 +174,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="Balises détruites"
             valeur={statLabel(s?.wardsKilled ?? null)}
             icone={
-              <Pastille className="bg-red-400/15 text-red-400">
+              <Pastille className="bg-plan2">
                 <EyeOff />
               </Pastille>
             }
@@ -183,7 +183,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="Balises de contrôle"
             valeur={statLabel(s?.controlWardsBought ?? null)}
             icone={
-              <Pastille className="bg-amber-400/15 text-amber-400">
+              <Pastille className="bg-plan2">
                 <Shield />
               </Pastille>
             }
@@ -194,7 +194,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="CS par minute"
             valeur={nombreLabel(d?.csParMinute ?? null, 1)}
             icone={
-              <Pastille className="bg-amber-400/15 text-amber-400">
+              <Pastille className="bg-plan2">
                 <Sword />
               </Pastille>
             }
@@ -203,7 +203,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="Vision par minute"
             valeur={nombreLabel(d?.visionParMinute ?? null, 1)}
             icone={
-              <Pastille className="bg-indigo-400/15 text-indigo-300">
+              <Pastille className="bg-plan2">
                 <Eye />
               </Pastille>
             }
@@ -212,7 +212,7 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="Dégâts par minute"
             valeur={nombreLabel(d?.degatsParMinute ?? null)}
             icone={
-              <Pastille className="bg-red-400/15 text-red-400">
+              <Pastille className="bg-plan2">
                 <Flame />
               </Pastille>
             }
@@ -221,15 +221,15 @@ export function DetailsDuJoueur({ participant, side }: { participant: Participan
             nom="Or par minute"
             valeur={nombreLabel(d?.orParMinute ?? null)}
             icone={
-              <Pastille className="bg-emerald-400/15 text-emerald-400">
+              <Pastille className="bg-plan2">
                 <Coins />
               </Pastille>
             }
           />
         </Section>
         <Section titre="Dégâts par type">
-          <BarreDeDegats nom="Dégâts physiques" valeur={physiques} total={total} className="text-orange-400" />
-          <BarreDeDegats nom="Dégâts magiques" valeur={magiques} total={total} className="text-sky-400" />
+          <BarreDeDegats nom="Dégâts physiques" valeur={physiques} total={total} className="text-rouge" />
+          <BarreDeDegats nom="Dégâts magiques" valeur={magiques} total={total} className="text-bleu" />
           <BarreDeDegats nom="Dégâts bruts" valeur={bruts} total={total} className="text-zinc-200" />
         </Section>
         {sorts && (
@@ -275,10 +275,9 @@ export function SelecteurDeJoueur({ game }: { game: Recap }) {
           <Button
             key={p.playerId}
             type="button"
-            size="sm"
-            variant={p.playerId === courant.p.playerId ? "default" : "outline"}
+                        variant={p.playerId === courant.p.playerId ? "default" : "outline"}
             aria-pressed={p.playerId === courant.p.playerId}
-            className={cn(p.playerId !== courant.p.playerId && (side === "red" ? "text-red-400" : "text-sky-400"))}
+            className={cn(p.playerId !== courant.p.playerId && (side === "red" ? "text-rouge" : "text-bleu"))}
             onClick={() => setChoisi(p.playerId)}
           >
             {p.prenom}

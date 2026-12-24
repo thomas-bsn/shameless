@@ -16,12 +16,12 @@ describe("Session", () => {
     expect(login).toHaveAttribute("href", loginUrl("/historique?annee=2026"));
   });
 
-  it("offers a login button that comes back to the current page", async () => {
+  it("offers a login button that comes back to « Ce soir »", async () => {
     mockApi({ "GET /auth/me": problem(401), "GET /health": new Response("Healthy") });
 
     renderApp("/");
 
-    expect(await screen.findByRole("link", { name: "Se connecter" })).toHaveAttribute("href", loginUrl("/"));
+    expect(await screen.findByRole("link", { name: /Se connecter/ })).toHaveAttribute("href", loginUrl("/soiree"));
   });
 
   it("shows the signed-in user and logs them out", async () => {
@@ -40,7 +40,7 @@ describe("Session", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Thomas/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Se déconnecter" }));
 
-    expect(await screen.findByRole("link", { name: "Se connecter" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Se connecter/ })).toBeInTheDocument();
     await waitFor(() =>
       expect(fetch.mock.calls.some(([request]) => request.method === "POST" && request.url.endsWith("/api/auth/logout"))).toBe(true),
     );
@@ -64,6 +64,6 @@ describe("Connexion", () => {
 
     const { router } = renderApp("/connexion?redirect=https%3A%2F%2Fevil.example%2F");
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soiree"));
   });
 });

@@ -21,7 +21,7 @@ describe("Administration : onglet Games", () => {
     mockApi({ ...base(), [cleMois]: historiqueModifie(), [cle(shiftMonth(mois, -1))]: { games: [] } });
     renderApp("/administration?onglet=games");
 
-    const ligne = (await screen.findByRole("button", { name: "Ouvrir la game #42" })).closest("tr") as HTMLElement;
+    const ligne = (await screen.findByRole("button", { name: "Ouvrir la game #42" })).closest("li") as HTMLElement;
     expect(within(ligne).getByText(/modifiée par un admin le 12\/10\/2026/)).toBeInTheDocument();
     expect(within(ligne).getByText(/Équipe A/)).toBeInTheDocument();
 

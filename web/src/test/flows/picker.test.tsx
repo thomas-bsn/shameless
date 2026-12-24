@@ -60,7 +60,7 @@ const joueurs = Array.from({ length: 10 }, (_, i) =>
   player({ id: i + 1, prenom: `Joueur${i + 1}`, riotId: `J${i + 1}#EUW` }),
 );
 
-const etapes = () => within(screen.getByRole("list", { name: "Étapes du Picker" }));
+const etapes = () => within(screen.getByRole("list", { name: "Où en est la soirée" }));
 
 // jsdom n'a pas ResizeObserver, dont les cases à cocher de Radix ont besoin dans un formulaire.
 beforeEach(() => {
@@ -87,8 +87,8 @@ function stubMotion(reduce: boolean) {
   }));
 }
 
-describe("Picker : parcours en six étapes", () => {
-  it("montre les six étapes et met en avant la courante", async () => {
+describe("Picker : choix des dix joueurs", () => {
+  it("montre où en est la soirée et met en avant les joueurs", async () => {
     mockApi({ "GET /auth/me": user(), "GET /soirees/open": soireeAvec(null), "GET /players": joueurs });
     renderApp("/soiree/picker");
 
@@ -96,11 +96,11 @@ describe("Picker : parcours en six étapes", () => {
     const noms = etapes()
       .getAllByRole("listitem")
       .map((li) => li.textContent);
-    expect(noms).toEqual(["1Joueurs", "2Méthode", "3Draft", "4Équipes", "5Autorole", "6Série"]);
+    expect(noms).toEqual(["Joueurs", "Équipes", "Capitaines", "Draft", "En jeu", "Résultat"]);
     expect(etapes().getByText("Joueurs").closest("li")).toHaveAttribute("aria-current", "step");
   });
 
-  it("compte les joueurs et indique combien il en reste avant la méthode", async () => {
+  it("compte les joueurs et indique combien il en reste avant de former les équipes", async () => {
     mockApi({ "GET /auth/me": user(), "GET /soirees/open": soireeAvec(null), "GET /players": joueurs });
     renderApp("/soiree/picker");
 
@@ -108,7 +108,7 @@ describe("Picker : parcours en six étapes", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /Joueur2\b/ }));
 
     expect(screen.getByText("2/10")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Choisir la méthode · encore 8 joueurs" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Encore 8 joueurs" })).toBeDisabled();
   });
 
   it("affiche un bandeau avec Réessayer quand les joueurs ne se chargent pas", async () => {
@@ -141,18 +141,18 @@ describe("Picker : Roulette", () => {
     });
   }
 
-  it("déroule le tirage dans une fenêtre puis affiche le résultat avec l'écart", async () => {
+  it("déroule le tirage sur la page puis affiche le résultat avec l'écart", async () => {
     stubMotion(false);
     mockRoulette();
     renderApp("/soiree/picker");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Roulette Équilibrée" }));
-    const fenetre = await screen.findByRole("dialog", { name: "Tirage en cours" });
-    await userEvent.click(within(fenetre).getByRole("button", { name: "Passer l'animation" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Équilibrée" }));
+    const tirageEnCours = await screen.findByRole("region", { name: "Tirage en cours" });
+    await userEvent.click(within(tirageEnCours).getByRole("button", { name: "Passer l'animation" }));
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Tirage en cours" })).not.toBeInTheDocument();
     expect(await screen.findByText("Voilà les équipes")).toBeInTheDocument();
-    expect(screen.getByText("Écart de cost : 0.4 pts")).toBeInTheDocument();
+    expect(screen.getByText("Équilibré, 0.4 d'écart")).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Équipe A" })).getByText("17.3 pts")).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "Équipe B" })).getByText("17.7 pts")).toBeInTheDocument();
     expect(etapes().getByText("Équipes").closest("li")).toHaveAttribute("aria-current", "step");
@@ -163,19 +163,19 @@ describe("Picker : Roulette", () => {
     mockRoulette();
     renderApp("/soiree/picker");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Roulette Équilibrée" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Équilibrée" }));
 
     expect(await screen.findByText("Voilà les équipes")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Tirage en cours" })).not.toBeInTheDocument();
   });
 
   it("permet de relancer le tirage", async () => {
     stubMotion(true);
     const fetchMock = mockRoulette();
     renderApp("/soiree/picker");
-    await userEvent.click(await screen.findByRole("button", { name: "Roulette Équilibrée" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Équilibrée" }));
 
-    await userEvent.click(await screen.findByRole("button", { name: "Relancer le tirage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Relancer" }));
 
     await vi.waitFor(() =>
       expect(
@@ -185,15 +185,9 @@ describe("Picker : Roulette", () => {
   });
 });
 
-/** Après une Roulette, « Garder ces équipes » mène à la désignation des deux Capitaines. */
-async function designerLesCapitaines(a = "Joueur2", b = "Joueur7") {
-  await userEvent.click(await screen.findByRole("button", { name: "Garder ces équipes" }));
-  await userEvent.click(screen.getByRole("combobox", { name: "Capitaine A" }));
-  await userEvent.click(await screen.findByRole("option", { name: a }));
-  await userEvent.click(screen.getByRole("combobox", { name: "Capitaine B" }));
-  await userEvent.click(await screen.findByRole("option", { name: b }));
-  await userEvent.click(screen.getByRole("button", { name: "Valider les capitaines" }));
-}
+/** Après une Roulette, la couronne va au plus gros cost de chaque Équipe ; un clic la donne à un autre. */
+const couronner = async (prenom: string, equipe: "A" | "B") =>
+  userEvent.click(await screen.findByRole("button", { name: `${prenom} capitaine de l'équipe ${equipe}` }));
 
 describe("Picker : Capitaines après une Roulette", () => {
   function mockRoulette() {
@@ -210,35 +204,27 @@ describe("Picker : Capitaines après une Roulette", () => {
     return () => creation;
   }
 
-  it("propose de désigner un Capitaine par Équipe, parmi les joueurs de cette Équipe", async () => {
-    stubMotion(true);
-    mockRoulette();
-    renderApp("/soiree/picker");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Garder ces équipes" }));
-
-    expect(etapes().getByText("Capitaines").closest("li")).toHaveAttribute("aria-current", "step");
-    await userEvent.click(screen.getByRole("combobox", { name: "Capitaine A" }));
-    const options = within(await screen.findByRole("listbox")).getAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual(["Joueur1", "Joueur2", "Joueur3", "Joueur4", "Joueur5"]);
-  });
-
-  it("n'avance pas tant que les deux Capitaines ne sont pas désignés", async () => {
-    stubMotion(true);
-    mockRoulette();
-    renderApp("/soiree/picker");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Garder ces équipes" }));
-
-    expect(screen.getByRole("button", { name: "Valider les capitaines" })).toBeDisabled();
-  });
-
-  it("envoie les deux Capitaines à la création de la série", async () => {
+  it("couronne d'office le plus gros cost de chaque Équipe, et propose les autres", async () => {
     stubMotion(true);
     const creation = mockRoulette();
     renderApp("/soiree/picker");
-    await designerLesCapitaines("Joueur2", "Joueur7");
-    await userEvent.click(screen.getByRole("button", { name: "Passer" }));
+
+    const equipeA = await screen.findByRole("group", { name: "Équipe A" });
+    expect(within(equipeA).getAllByLabelText("Capitaine")).toHaveLength(1);
+    expect(within(equipeA).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(
+      ["Joueur2", "Joueur3", "Joueur4", "Joueur5"].map((j) => `${j} capitaine de l'équipe A`),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+    await vi.waitFor(() => expect(creation()).toMatchObject({ capitaineA: 1, capitaineB: 6 }));
+  });
+
+  it("envoie les deux Capitaines choisis à la création de la série", async () => {
+    stubMotion(true);
+    const creation = mockRoulette();
+    renderApp("/soiree/picker");
+    await couronner("Joueur2", "A");
+    await couronner("Joueur7", "B");
 
     await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
 
@@ -262,39 +248,23 @@ describe("Picker : Autorole puis Série", () => {
     return { fetchMock, creation: () => creation };
   }
 
-  it("passe l'autorole pour aller à la création de la série", async () => {
-    stubMotion(true);
-    mockEquipes();
-    renderApp("/soiree/picker");
-
-    await designerLesCapitaines();
-    expect(etapes().getByText("Autorole").closest("li")).toHaveAttribute("aria-current", "step");
-    await userEvent.click(screen.getByRole("button", { name: "Passer" }));
-
-    expect(etapes().getByText("Série").closest("li")).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("button", { name: "Créer la série" })).toBeInTheDocument();
-  });
-
-  it("lance l'autorole puis passe à la série", async () => {
+  it("tire les rôles, sans quitter les équipes", async () => {
     stubMotion(true);
     const { fetchMock } = mockEquipes();
     renderApp("/soiree/picker");
 
-    await designerLesCapitaines();
-    await userEvent.click(screen.getByRole("button", { name: "Lancer l'Autorole" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Tirer les rôles au hasard" }));
 
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([r]) => r.url.endsWith("/picker/autorole"))).toBe(true));
-    expect(await screen.findByRole("button", { name: "Créer la série" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Créer la série" })).toBeEnabled();
   });
 
   it("crée la série avec le format et Fearless choisis", async () => {
     stubMotion(true);
     const { creation } = mockEquipes();
     renderApp("/soiree/picker");
-    await designerLesCapitaines();
-    await userEvent.click(screen.getByRole("button", { name: "Passer" }));
 
-    await userEvent.click(screen.getByRole("radio", { name: "BO5" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "BO5" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Fearless" }));
     await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
 
@@ -305,10 +275,8 @@ describe("Picker : Autorole puis Série", () => {
     stubMotion(true);
     mockEquipes();
     const { router } = renderApp("/soiree/picker");
-    await designerLesCapitaines();
-    await userEvent.click(screen.getByRole("button", { name: "Passer" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Créer la série" }));
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/series/5/preparation"));
   });

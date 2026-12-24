@@ -13,21 +13,20 @@ afterEach(() => {
 });
 
 describe("Sidebar", () => {
-  it("lists the five entries in order and highlights the active page", async () => {
+  it("lists the four entries in order and highlights the active page", async () => {
     mockApi({ "GET /auth/me": user(), ...page });
     renderApp("/joueurs");
 
     const nav = await screen.findByRole("navigation", { name: "Navigation principale" });
     const liens = within(nav).getAllByRole("link");
-    expect(liens.map((l) => l.textContent)).toEqual(["Soirée", "Joueurs", "Classements", "Historique", "Clips", "Tutoriel"]);
+    expect(liens.map((l) => l.textContent)).toEqual(["Ce soir", "Soirées", "Joueurs", "Comment ça marche"]);
     expect(liens.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Joueurs"]);
   });
 
   it("shows Administration to administrators only", async () => {
     mockApi({ "GET /auth/me": user({ isAdmin: true }), ...page });
     renderApp("/joueurs");
-    const nav = await screen.findByRole("navigation", { name: "Navigation principale" });
-    expect(await within(nav).findByRole("link", { name: "Administration" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Administration" })).toBeInTheDocument();
   });
 
   it("hides Administration from other users", async () => {
@@ -47,46 +46,29 @@ describe("Sidebar", () => {
   });
 });
 
-describe("Tiroir mobile", () => {
-  it("opens with a button of at least 44 px and closes when a page is chosen", async () => {
-    mockApi({ "GET /auth/me": user(), ...page });
-    const { router } = renderApp("/joueurs");
-
-    const bouton = await screen.findByRole("button", { name: "Ouvrir le menu" });
-    expect(bouton).toHaveClass("size-11");
-    await userEvent.click(bouton);
-
-    const tiroir = await screen.findByRole("dialog");
-    await userEvent.click(within(tiroir).getByRole("link", { name: "Historique" }));
-
-    expect(router.state.location.pathname).toBe("/historique");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-});
-
 async function ouvrirLeMenu() {
   await userEvent.click(await screen.findByRole("button", { name: /Thomas/ }));
   return screen.findByRole("menu");
 }
 
 describe("Menu utilisateur", () => {
-  it("shows the profile link, the theme row and a red logout under a separator", async () => {
+  it("shows the settings, the theme row and a red logout under a separator", async () => {
     mockApi({ "GET /auth/me": user(), ...page });
     renderApp("/joueurs");
 
     const menu = await ouvrirLeMenu();
-    expect(within(menu).getByRole("menuitem", { name: "Mon profil" })).toHaveAttribute("href", "/compte");
+    expect(within(menu).getByRole("menuitem", { name: "Paramètres" })).toHaveAttribute("href", "/compte");
     expect(within(menu).getByRole("menuitem", { name: /Thème/ })).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "Se déconnecter" })).toHaveClass("text-destructive");
     expect(within(menu).getByRole("separator")).toBeInTheDocument();
   });
 
-  it("goes to the profile page", async () => {
+  it("goes to the settings", async () => {
     mockApi({ "GET /auth/me": user(), ...page, "GET /players/me": { linked: false } });
     const { router } = renderApp("/joueurs");
 
     const menu = await ouvrirLeMenu();
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Mon profil" }));
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Paramètres" }));
 
     expect(router.state.location.pathname).toBe("/compte");
   });
@@ -125,20 +107,5 @@ describe("Thème", () => {
     const menu = await ouvrirLeMenu();
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Thème Sombre" }));
     expect(document.documentElement).not.toHaveClass("dark");
-  });
-});
-
-describe("Tiroir mobile et menu utilisateur", () => {
-  it("offers the same user menu in the drawer", async () => {
-    mockApi({ "GET /auth/me": user({ isAdmin: true }), ...page });
-    renderApp("/joueurs");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Ouvrir le menu" }));
-    const tiroir = await screen.findByRole("dialog");
-    expect(within(tiroir).getByRole("link", { name: "Administration" })).toBeInTheDocument();
-    await userEvent.click(within(tiroir).getByRole("button", { name: /Thomas/ }));
-
-    const menu = await screen.findByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: "Se déconnecter" })).toBeInTheDocument();
   });
 });

@@ -81,12 +81,13 @@ describe("RapportEnRevuePanel", () => {
       json({ seriesId: 5, gameId: 7, statut: "Rejete", winner: null, teamAWins: 0, teamBWins: 0, outcome: "EnCours" }),
     );
     mockApi({ "GET /champions": champions, "POST /rapports/12/rejeter": rejeter });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const onDecided = vi.fn();
     const user = userEvent.setup();
 
     renderComponent(<RapportEnRevuePanel revue={revue()} numero={1} onDecided={onDecided} />);
     await user.click(await screen.findByRole("button", { name: "Rejeter le rapport" }));
+    expect(rejeter).not.toHaveBeenCalled();
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /Rejeter/ }));
 
     await vi.waitFor(() => expect(onDecided).toHaveBeenCalled());
     expect(rejeter).toHaveBeenCalledOnce();

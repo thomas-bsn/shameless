@@ -191,7 +191,6 @@ describe("Espace organisateur", () => {
   });
 
   it("arrête la série après confirmation", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const fetch = mockApi({
       ...routes(),
       "POST /series/5/stop": json({ arret: "Interrompue" }),
@@ -199,6 +198,8 @@ describe("Espace organisateur", () => {
     renderApp("/series/5/organisateur");
 
     await userEvent.click(await screen.findByRole("button", { name: "Arrêter la série" }));
+    expect(appels(fetch, "POST", "/api/series/5/stop")).toHaveLength(0);
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /Arrêter/ }));
 
     await waitFor(() => expect(appels(fetch, "POST", "/api/series/5/stop")).toHaveLength(1));
   });

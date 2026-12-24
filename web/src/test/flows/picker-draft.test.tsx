@@ -110,72 +110,62 @@ function mockDraft(apresPick: () => Picker = apresCapitaines) {
   return { lancement: () => lancement, pick: () => pick };
 }
 
-async function jusquAuChoixDuCapitaine() {
-  await userEvent.click(await screen.findByRole("button", { name: "Lancer la Draft" }));
-  const pile = await screen.findByRole("dialog", { name: "Pile ou face" });
-  await userEvent.click(within(pile).getByRole("button", { name: "Lancer la pièce" }));
-  await userEvent.click(within(pile).getByRole("button", { name: "Commencer la Draft" }));
-  return screen.findByRole("dialog", { name: "Choix du capitaine" });
+/** Lance la draft et passe le pile ou face ; rend la liste des joueurs à choisir. */
+async function jusquAuxChoix() {
+  await userEvent.click(await screen.findByRole("button", { name: "Lancer la draft" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Commencer la draft" }));
+  return screen.findByRole("list", { name: "Joueurs à choisir" });
 }
 
-describe("Picker : Draft avec ses fenêtres", () => {
-  it("désigne le premier à choisir dans la fenêtre de pile ou face", async () => {
+describe("Picker : Draft", () => {
+  it("désigne le premier à choisir par pile ou face", async () => {
+    // Animations réduites : la pièce est déjà retombée.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
     const { lancement } = mockDraft();
     renderApp("/soiree/picker");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Lancer la Draft" }));
-    const fenetre = await screen.findByRole("dialog", { name: "Pile ou face" });
+    await userEvent.click(await screen.findByRole("button", { name: "Lancer la draft" }));
+    const pile = await screen.findByRole("region", { name: "Pile ou face" });
 
     expect(lancement()).toMatchObject({ capitaines: "PlusGrosCosts", premierPick: null });
-    expect(within(fenetre).getByText("Qui choisit en premier ?")).toBeInTheDocument();
-    expect(within(fenetre).getByText(/Joueur1, Équipe A/)).toBeInTheDocument();
-    expect(within(fenetre).getByText(/Joueur2, Équipe B/)).toBeInTheDocument();
-
-    await userEvent.click(within(fenetre).getByRole("button", { name: "Lancer la pièce" }));
-    expect(within(fenetre).getByText("Joueur1 choisit en premier")).toBeInTheDocument();
+    expect(within(pile).getByText("Joueur1")).toBeInTheDocument();
+    expect(within(pile).getByText("Joueur2")).toBeInTheDocument();
+    expect(within(pile).getByRole("status").parentElement).toHaveTextContent("Joueur1Choisit en premier");
   });
 
-  it("montre le cost de l'équipe avant et après le joueur sélectionné", async () => {
+  it("dit qui choisit, montre le cost des deux équipes et les joueurs encore libres", async () => {
     mockDraft();
     renderApp("/soiree/picker");
 
-    const fenetre = await jusquAuChoixDuCapitaine();
+    const libres = await jusquAuxChoix();
 
-    expect(within(fenetre).getByText("Joueur1, à toi de choisir")).toBeInTheDocument();
-    expect(within(fenetre).getByText("Équipe A · choix 3 sur 10")).toBeInTheDocument();
-    expect(within(fenetre).getByRole("button", { name: "Choisir" })).toBeDisabled();
-
-    await userEvent.click(within(fenetre).getByRole("radio", { name: /Joueur5/ }));
-
-    expect(within(fenetre).getByText("Équipe A : 5 pts → 8 pts avec Joueur5")).toBeInTheDocument();
-    expect(within(fenetre).getByText("Équipe B : 4 pts")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Joueur1 choisit" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Équipe A" })).getByText("5 pts")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Équipe B" })).getByText("4 pts")).toBeInTheDocument();
+    expect(within(libres).getAllByRole("button")).toHaveLength(8);
+    expect(within(libres).queryByRole("button", { name: "Choisir Joueur1" })).not.toBeInTheDocument();
   });
 
-  it("place le joueur choisi puis rejoint l'étape Équipes à dix joueurs", async () => {
+  it("place le joueur choisi puis montre les équipes à dix joueurs", async () => {
     const { pick } = mockDraft(draftTerminee);
     renderApp("/soiree/picker");
-    const fenetre = await jusquAuChoixDuCapitaine();
+    const libres = await jusquAuxChoix();
 
-    await userEvent.click(within(fenetre).getByRole("radio", { name: /Joueur5/ }));
-    await userEvent.click(within(fenetre).getByRole("button", { name: "Choisir Joueur5" }));
+    await userEvent.click(within(libres).getByRole("button", { name: "Choisir Joueur5" }));
 
     await vi.waitFor(() => expect(pick()).toEqual({ equipe: "A", playerId: 5 }));
     expect(await screen.findByText("Voilà les équipes")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    const etapes = within(screen.getByRole("list", { name: "Étapes du Picker" }));
-    expect(etapes.getByText("Équipes").closest("li")).toHaveAttribute("aria-current", "step");
   });
 
-  it("laisse rouvrir la fenêtre du capitaine après Annuler", async () => {
+  it("laisse revenir au choix de la méthode, puis reprendre la draft en cours", async () => {
     mockDraft();
     renderApp("/soiree/picker");
-    const fenetre = await jusquAuChoixDuCapitaine();
+    await jusquAuxChoix();
 
-    await userEvent.click(within(fenetre).getByRole("button", { name: "Annuler" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Joueur1, choisis un joueur" }));
+    await userEvent.click(screen.getByRole("button", { name: "Retour au choix roulette ou draft" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Garder les équipes actuelles" }));
 
-    expect(await screen.findByRole("dialog", { name: "Choix du capitaine" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Joueurs à choisir" })).toBeInTheDocument();
   });
 });
 
@@ -196,8 +186,7 @@ describe("Picker : capitaines distincts", () => {
   it("grise en B le joueur choisi capitaine en A, et inversement", async () => {
     mockDraft();
     renderApp("/soiree/picker");
-    await userEvent.click(await screen.findByRole("combobox", { name: "Capitaines" }));
-    await userEvent.click(await screen.findByRole("option", { name: "À la main" }));
+    await userEvent.click(await screen.findByRole("button", { name: "À la main" }));
 
     await ouvrirLaListe("Capitaine A");
     await userEvent.click(screen.getByRole("option", { name: "Joueur3" }));
@@ -213,8 +202,8 @@ describe("Picker : capitaines distincts", () => {
   });
 });
 
-describe("Picker : récap sans couronne de capitaine", () => {
-  it("ne marque aucun capitaine dans les cartes d'Équipe", async () => {
+describe("Picker : équipes issues d'une Draft", () => {
+  it("garde les capitaines de la Draft, sans proposer d'en changer", async () => {
     mockApi({
       "GET /auth/me": user(),
       "GET /soirees/open": {
@@ -224,7 +213,8 @@ describe("Picker : récap sans couronne de capitaine", () => {
     });
     renderApp("/soiree/picker");
 
-    expect(await screen.findByRole("group", { name: "Équipe A" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Capitaine")).not.toBeInTheDocument();
+    const equipeA = await screen.findByRole("group", { name: "Équipe A" });
+    expect(within(equipeA).getAllByLabelText("Capitaine")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /capitaine de l'équipe/ })).not.toBeInTheDocument();
   });
 });

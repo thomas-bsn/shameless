@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { Schemas } from "@/api/client";
 import { mockApi, problem } from "@/test/api";
 import { user } from "@/test/fixtures";
@@ -9,22 +9,15 @@ const ouverte: Schemas["OpenSoireeResponse"] = {
 };
 
 describe("Accueil", () => {
-  it("shows the open Soirée to a signed-in user, with a link to it", async () => {
-    mockApi({ "GET /auth/me": user(), "GET /health": new Response("Healthy"), "GET /soirees/open": ouverte });
+  it.each([
+    ["open", ouverte],
+    ["closed", { soiree: null }],
+  ])("sends a signed-in user straight to « Ce soir » when the Soirée is %s", async (_, soiree) => {
+    mockApi({ "GET /auth/me": user(), "GET /soirees/open": soiree });
 
-    renderApp("/");
+    const { router } = renderApp("/");
 
-    expect(await screen.findByText("Une Soirée est en cours.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Aller à la Soirée" })).toHaveAttribute("href", "/soiree");
-  });
-
-  it("invites a signed-in user to open a Soirée when none is open", async () => {
-    mockApi({ "GET /auth/me": user(), "GET /health": new Response("Healthy"), "GET /soirees/open": { soiree: null } });
-
-    renderApp("/");
-
-    expect(await screen.findByText("Aucune Soirée n'est ouverte.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir une Soirée" })).toHaveAttribute("href", "/soiree");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/soiree"));
   });
 
   it("does not ask a visitor's Soirée", async () => {
@@ -32,7 +25,7 @@ describe("Accueil", () => {
 
     renderApp("/");
 
-    expect(await screen.findByRole("link", { name: "Se connecter" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Se connecter/ })).toBeInTheDocument();
     expect(fetch.mock.calls.some(([r]) => r.url.endsWith("/api/soirees/open"))).toBe(false);
   });
 });

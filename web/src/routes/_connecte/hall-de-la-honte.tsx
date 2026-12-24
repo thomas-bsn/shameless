@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** L'ancien Hall de la Honte est devenu la vue DOFD de Classements. */
+/** L'ancienne adresse du Hall de la Honte, devenu une vue de Joueurs. */
 export const Route = createFileRoute("/_connecte/hall-de-la-honte")({
   beforeLoad: () => {
-    throw redirect({ to: "/classements", search: { vue: "dofd" }, replace: true });
+    throw redirect({ to: "/joueurs", search: { vue: "honte" }, replace: true });
   },
 });

@@ -18,7 +18,7 @@ const rowNames = () =>
   screen
     .getAllByRole("row")
     .slice(1)
-    .map((row) => within(row).getAllByRole("link")[0]!.textContent!.slice(0, 3));
+    .map((row) => within(row).getAllByRole("link")[0]!.querySelector(".font-semibold")!.textContent!.slice(0, 3));
 
 describe("Joueurs", () => {
   it("lists the players in a table sorted by cost, with cost, tier letter, role, ranks and winrate", async () => {
@@ -41,7 +41,7 @@ describe("Joueurs", () => {
       "GET /classements/5v5": { joueurs: [ligne(1, "Alice", 68.4), ligne(2, "Bob", null, 0)] },
     });
 
-    renderApp("/joueurs");
+    renderApp("/joueurs?vue=liste");
 
     expect(await screen.findByRole("table")).toBeInTheDocument();
     await screen.findByText("68 %");
@@ -51,15 +51,15 @@ describe("Joueurs", () => {
     const alice = screen.getByRole("row", { name: /Alice/ });
     expect(within(alice).getByRole("link", { name: /Alice/ })).toHaveAttribute("href", "/joueurs/1");
     expect(within(alice).getByText("B")).toBeInTheDocument();
-    expect(within(alice).getByText("3")).toBeInTheDocument();
-    expect(within(alice).getByText("Top")).toBeInTheDocument();
+    expect(within(alice).getByText("B").parentElement).toHaveTextContent("3");
+    expect(within(alice).getByTitle("Top")).toBeInTheDocument();
     expect(within(alice).getByText("Gold II · 40 LP")).toBeInTheDocument();
     expect(within(alice).getByText("non renseigné")).toBeInTheDocument();
 
     const bob = screen.getByRole("row", { name: /Bob/ });
     expect(within(bob).getByText("SS")).toBeInTheDocument();
     expect(within(bob).getByText(/Diamond I/)).toBeInTheDocument();
-    expect(within(bob).getByText("—")).toBeInTheDocument();
+    expect(within(bob).getByText("–")).toBeInTheDocument();
   });
 
   it("sorts by the clicked column and reverses on a second click", async () => {
@@ -73,7 +73,7 @@ describe("Joueurs", () => {
       "GET /classements/5v5": { joueurs: [] },
     });
 
-    renderApp("/joueurs");
+    renderApp("/joueurs?vue=liste");
     await screen.findByRole("table");
 
     await userEvent.click(screen.getByRole("button", { name: "Joueur" }));
@@ -94,7 +94,7 @@ describe("Joueurs", () => {
       "GET /classements/5v5": { joueurs: [] },
     });
 
-    renderApp("/joueurs");
+    renderApp("/joueurs?vue=liste");
     const search = await screen.findByRole("searchbox", { name: "Chercher un joueur" });
 
     await userEvent.type(search, "bob");
@@ -114,7 +114,7 @@ describe("Joueurs", () => {
   it("still lists the players when the customs winrates are unavailable", async () => {
     mockApi({ "GET /auth/me": user(), "GET /players": [player({ id: 1, prenom: "Alice" })] });
 
-    renderApp("/joueurs");
+    renderApp("/joueurs?vue=liste");
 
     expect(await screen.findByRole("row", { name: /Alice/ })).toBeInTheDocument();
   });

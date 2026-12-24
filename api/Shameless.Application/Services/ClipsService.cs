@@ -176,6 +176,19 @@ public sealed class ClipsService
             : CommandResult<MasqueDuFondDuClip>.Conflict("Le clip n'a pas pu être mis à jour : réessayez.");
     }
 
+    /// <summary>Supprime le clip pour de bon : ses métadonnées, puis sa vidéo.</summary>
+    public async Task<CommandResult<bool>> SupprimerAsync(int clipId)
+    {
+        if (await _clips.GetAsync(clipId) is not { } clip)
+            return CommandResult<bool>.NotFound("Ce clip n'existe pas.");
+
+        _clips.Remove(clip);
+        if (!await _clips.TrySaveChangesAsync())
+            return CommandResult<bool>.Conflict("Le clip n'a pas pu être supprimé : réessayez.");
+        _stockage.Supprimer(clip.Fichier);
+        return CommandResult<bool>.Ok(true);
+    }
+
     private async Task<CommandResult<ClipResponse>> EnregistrerAsync(Clip clip) =>
         await _clips.TrySaveChangesAsync()
             ? CommandResult<ClipResponse>.Ok(ClipResponse.From(clip))

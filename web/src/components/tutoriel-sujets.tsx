@@ -1,6 +1,7 @@
+import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LIEN_DU_COMPANION } from "@/lib/liens";
 
 /**
  * Un sujet du Tutoriel. Pour en ajouter un, ajouter une entrée à `sujets` (en bas de ce fichier) :
@@ -25,27 +26,29 @@ export function TroisBlocs({ aQuoiCaSert, pourquoi, comment }: { aQuoiCaSert: Re
     <div className="flex flex-col gap-4">
       {blocs.map(([titre, texte]) => (
         <div key={titre}>
-          <h3 className="text-sm font-semibold">{titre}</h3>
-          <div className="mt-1 text-sm text-muted-foreground">{texte}</div>
+          <h3 className="font-semibold">{titre}</h3>
+          <div className="mt-1 max-w-prose text-zinc-300">{texte}</div>
         </div>
       ))}
     </div>
   );
 }
 
+/** Un sujet replié : le titre reste visible, le détail s'ouvre au clic. */
 export function SujetDuTutoriel({ sujet }: { sujet: Sujet }) {
   const titreId = `tutoriel-${sujet.id}`;
   return (
     <section aria-labelledby={titreId} id={sujet.id}>
-      <Card>
-        <CardHeader>
-          <CardTitle id={titreId} className="flex flex-wrap items-center gap-2 text-lg">
+      <details className="group rounded-xl bg-plan open:pb-5">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-5 [&::-webkit-details-marker]:hidden">
+          <h2 id={titreId} className="titre flex-1 text-3xl">
             {sujet.titre}
-            {sujet.bientot && <Badge variant="secondary">Bientôt</Badge>}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>{sujet.corps}</CardContent>
-      </Card>
+          </h2>
+          {sujet.bientot && <Badge variant="secondary">Bientôt</Badge>}
+          <ChevronDownIcon aria-hidden className="size-5 text-doux transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="px-5">{sujet.corps}</div>
+      </details>
     </section>
   );
 }
@@ -55,7 +58,7 @@ const roles: [string, string][] = [
   ["Capitaine", "Le joueur qui mène une Équipe dans la Draft et dans la Draft de champions, avec son Lien capitaine."],
   ["Organisateur", "Celui qui ouvre la Soirée, crée la Série et la pilote jusqu'au bout."],
   ["Administrateur", "Un Utilisateur qui corrige les games, fixe les costs et les peaks, et gère les clips."],
-  ["Spectateur", "Un membre du serveur Discord qui regarde sans jouer : il fait des pronostics et vote pour le DOFD."],
+  ["Spectateur", "Un membre du serveur Discord qui regarde sans jouer : il fait des pronostics et vote pour LA GROSSE MERDE."],
 ];
 
 /** Les sujets, dans l'ordre d'affichage. */
@@ -64,11 +67,11 @@ export const sujets: Sujet[] = [
     id: "qui-est-quoi",
     titre: "Qui est quoi",
     corps: (
-      <dl className="flex flex-col gap-3 text-sm">
+      <dl className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
         {roles.map(([role, definition]) => (
           <div key={role}>
             <dt className="font-semibold">{role}</dt>
-            <dd className="text-muted-foreground">{definition}</dd>
+            <dd className="text-zinc-300">{definition}</dd>
           </div>
         ))}
       </dl>
@@ -96,7 +99,7 @@ export const sujets: Sujet[] = [
           <ol className="flex list-decimal flex-col gap-2 pl-5">
             <li>
               Télécharge le Companion (Windows 10 ou 11 seulement) :{" "}
-              <a className="font-medium text-foreground underline" href="https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe">
+              <a className="font-medium text-foreground underline" href={LIEN_DU_COMPANION}>
                 Télécharger le Companion
               </a>
               , puis lance le fichier shameless-companion.exe. Le même bouton est dans l'Écran de préparation de la Série.

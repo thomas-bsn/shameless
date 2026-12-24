@@ -4,7 +4,6 @@ import { ClipVideo } from "@/components/clip-video";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RattacherClip, RetirerClip } from "@/components/rattachement-de-clip";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dateHeureLabel } from "@/lib/dates";
 
 /** Les Clips rattachés à une Game, lisibles sur place (ADR 0014). */
@@ -12,21 +11,18 @@ export function GameClips({ gameId }: { gameId: number }) {
   const clips = $api.useQuery("get", "/games/{gameId}/clips", { params: { path: { gameId } } });
 
   return (
-    <Card role="region" aria-labelledby="clips-de-la-game">
-      <CardHeader>
-        <CardTitle id="clips-de-la-game" className="text-sm">
-          Clips
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section aria-labelledby="clips-de-la-game" className="flex flex-col gap-3">
+      <h2 id="clips-de-la-game" className="titre text-3xl">
+        Clips
+      </h2>
         {clips.isPending ? (
           <LoadingRows />
         ) : clips.isError ? (
           <ErrorAlert error={clips.error} />
         ) : clips.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Aucun clip pour cette Game : ceux de #clips y apparaissent.</p>
+          <p className="text-doux">Aucun clip pour cette Game : ceux de #clips y apparaissent.</p>
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="flex flex-col gap-4">
             {clips.data.map((clip) => (
               <li key={clip.id}>
                 <Clip clip={clip} />
@@ -34,8 +30,7 @@ export function GameClips({ gameId }: { gameId: number }) {
             ))}
           </ul>
         )}
-      </CardContent>
-    </Card>
+    </section>
   );
 }
 
@@ -45,7 +40,7 @@ function Clip({ clip }: { clip: Schemas["ClipResponse"] }) {
   return (
     <figure aria-label={clip.nomFichier} className="flex flex-col gap-2">
       <ClipVideo clipId={clip.id} />
-      <figcaption className="text-xs text-muted-foreground">
+      <figcaption className="text-sm text-doux">
         {clip.auteurNom} · {dateHeureLabel(clip.publieLe)}
         {clip.rattachement === "manuel" && " · rattaché à la main"}
       </figcaption>

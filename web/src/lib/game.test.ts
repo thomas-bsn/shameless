@@ -1,16 +1,9 @@
-import { csParMinute, csTotal, dureeLabel, estSaisieAMain, kdaLabel, millierLabel, noteTone, posteLabel, ratioKda, statLabel, trierParRole } from "./game";
+import { csParMinute, csTotal, dureeLabel, estSaisieAMain, millierLabel, posteLabel, ratioKda, statLabel, trierParRole } from "./game";
 
 describe("dureeLabel", () => {
   it("écrit une durée en minutes:secondes", () => {
     expect(dureeLabel(1834)).toBe("30:34");
     expect(dureeLabel(65)).toBe("1:05");
-  });
-});
-
-describe("kdaLabel", () => {
-  it("écrit kills/morts/assists, avec un tiret pour une stat inconnue", () => {
-    expect(kdaLabel({ kills: 7, deaths: 2, assists: 9 })).toBe("7/2/9");
-    expect(kdaLabel({ kills: 1, deaths: null, assists: null })).toBe("1/–/–");
   });
 });
 
@@ -42,14 +35,6 @@ describe("posteLabel", () => {
     expect(posteLabel("Adc")).toBe("ADC");
     expect(posteLabel("Mid")).toBe("Mid");
     expect(posteLabel(null)).toBeNull();
-  });
-});
-
-describe("noteTone", () => {
-  it("classe la note sur 100 : bonne, moyenne, mauvaise", () => {
-    expect(noteTone(75)).toBe("good");
-    expect(noteTone(50)).toBe("mid");
-    expect(noteTone(49)).toBe("bad");
   });
 });
 

@@ -8,7 +8,6 @@ import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RattacherClip, RetirerClip, useRelireLesClips } from "@/components/rattachement-de-clip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -70,7 +69,7 @@ export function FilDeClips() {
         <>
           {aRattacher.length > 0 ? (
             <section aria-label={`À rattacher · ${sansGame.data.total} ${sansGame.data.total > 1 ? "clips" : "clip"}`}>
-              <h2 className="text-lg font-semibold">
+              <h2 className="titre text-4xl">
                 À rattacher · {sansGame.data.total} {sansGame.data.total > 1 ? "clips" : "clip"}
               </h2>
               <p className="mb-3 text-sm text-muted-foreground">Shameless n'a pas su trouver la game.</p>
@@ -96,10 +95,9 @@ export function FilDeClips() {
 
           {soirees.map((soiree) => (
             <section key={soiree.jour} aria-label={soireeLabel(soiree.jour)} className="flex flex-col gap-3">
-              <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{soireeLabel(soiree.jour)}</h2>
+              <h2 className="titre text-4xl">{soireeLabel(soiree.jour)}</h2>
               {soiree.games.map(({ game, clips }) => (
-                <Card key={game.gameId} role="group" aria-label={libelleDeGame(game)}>
-                  <CardContent className="flex flex-col gap-3">
+                <div key={game.gameId} role="group" aria-label={libelleDeGame(game)} className="flex flex-col gap-3 rounded-xl bg-plan p-4">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-medium">{libelleDeGame(game)}</h3>
                       <p className="text-sm">
@@ -114,8 +112,7 @@ export function FilDeClips() {
                         </li>
                       ))}
                     </ul>
-                  </CardContent>
-                </Card>
+                </div>
               ))}
             </section>
           ))}
@@ -226,13 +223,11 @@ export function ClipsTous() {
 
 function EtatVide({ icone, titre, texte }: { icone: React.ReactNode; titre: string; texte: string }) {
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-2 text-center">
-        <span className="text-muted-foreground">{icone}</span>
-        <h2 className="text-lg font-semibold">{titre}</h2>
-        <p className="max-w-md text-sm text-muted-foreground">{texte}</p>
-      </CardContent>
-    </Card>
+    <div className="flex flex-col items-center gap-2 rounded-xl bg-plan p-8 text-center">
+      <span className="text-doux">{icone}</span>
+      <h2 className="titre text-4xl">{titre}</h2>
+      <p className="max-w-md text-doux">{texte}</p>
+    </div>
   );
 }
 
@@ -244,7 +239,7 @@ function Vignette({ clip, onLire }: { clip: Clip; onLire: () => void }) {
       type="button"
       aria-label={`Lire le clip ${clip.nomFichier}`}
       onClick={onLire}
-      className="flex flex-col gap-1 rounded-md border bg-card p-2 text-left hover:bg-accent"
+      className="flex flex-col gap-1 rounded-lg text-left transition hover:brightness-125"
     >
       <ClipMiniature clipId={clip.id} />
       <span className="text-sm font-medium">{clip.auteurNom}</span>
@@ -256,7 +251,7 @@ function Vignette({ clip, onLire }: { clip: Clip; onLire: () => void }) {
   );
 }
 
-function Lecteur({
+export function Lecteur({
   clip,
   ordre,
   onChoisir,
@@ -337,7 +332,7 @@ export function InterrupteurDuFond({ clip }: { clip: Clip }) {
   );
 }
 
-function FenetreDeRattachement({ clip, onFermer }: { clip: Clip; onFermer: () => void }) {
+export function FenetreDeRattachement({ clip, onFermer }: { clip: Clip; onFermer: () => void }) {
   return (
     <Dialog open onOpenChange={(ouvert) => !ouvert && onFermer()}>
       <DialogContent>

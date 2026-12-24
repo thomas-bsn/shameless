@@ -236,9 +236,13 @@ describe("AnneauDeNote", () => {
 });
 
 describe("BadgeDeTitre", () => {
-  it.each(["MVP", "ACE", "DOFD"] as const)("rend le badge %s", async (titre) => {
+  it.each([
+    ["MVP", "MVP"],
+    ["ACE", "ACE"],
+    ["DOFD", "LA GROSSE MERDE"],
+  ] as const)("rend le badge %s", async (titre, texte) => {
     renderComponent(<BadgeDeTitre titre={titre} />);
 
-    expect(await screen.findByText(titre)).toBeInTheDocument();
+    expect(await screen.findByText(texte)).toBeInTheDocument();
   });
 });

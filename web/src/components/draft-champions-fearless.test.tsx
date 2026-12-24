@@ -66,12 +66,21 @@ function mockDraft(body: Schemas["DraftChampionsResponse"]) {
 }
 
 const vues = [
-  ["capitaine", () => <DraftParLien lien="lien-a" portee="Capitaine" />],
   ["spectateur", () => <DraftParLien lien="lien-spec" portee="Spectateur" />],
   ["organisateur", () => <DraftChampionsOrganisateur series={series} gameId={12} />],
 ] as const;
 
 describe("Fearless dans la Draft de champions", () => {
+  it("la vue capitaine marque dans la grille les champions déjà joués", async () => {
+    mockDraft(draft(["Garen", "LeeSin"]));
+
+    renderComponent(<DraftParLien lien="lien-a" portee="Capitaine" />);
+
+    expect(await screen.findByRole("button", { name: /Garen.*déjà joué dans la Série/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Lee Sin.*déjà joué dans la Série/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ahri/ })).not.toHaveAccessibleName(/déjà joué/);
+  });
+
   it.each(vues)("la vue %s liste les champions déjà joués dans la Série", async (_, vue) => {
     mockDraft(draft(["Garen", "LeeSin"]));
 

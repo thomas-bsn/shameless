@@ -1,8 +1,7 @@
 import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
-import { AvatarJoueur } from "@/components/avatar-joueur";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GROSSE_MERDE } from "@/components/grosse-merde";
+import { cn } from "@/lib/utils";
 
 type Pronostic = Schemas["PronosticEvalue"];
 
@@ -18,7 +17,7 @@ export function PronosticsDeLaGame({ gameId }: { gameId: number }) {
 
   return (
     <section aria-labelledby="pronostics-titre" className="flex flex-col gap-3">
-      <h2 id="pronostics-titre" className="text-lg font-semibold">
+      <h2 id="pronostics-titre" className="titre text-3xl">
         Pronostics
       </h2>
       {pronostics.isPending ? (
@@ -26,44 +25,35 @@ export function PronosticsDeLaGame({ gameId }: { gameId: number }) {
       ) : pronostics.isError ? (
         <ErrorAlert error={pronostics.error} />
       ) : pronostics.data.pronostics.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun pronostic pour cette Game.</p>
+        <p className="text-doux">Aucun pronostic pour cette Game.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="flex flex-col gap-4">
           {pronostics.data.pronostics.map((p) => (
-            <Card key={p.pronostiqueurDiscordId} role="group" aria-label={`Pronostic de ${nomDe(p)}`}>
-              <CardHeader>
-                <CardTitle className="text-sm">{nomDe(p)}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-2">
+            <li key={p.pronostiqueurDiscordId}>
+              <div role="group" aria-label={`Pronostic de ${nomDe(p)}`}>
+                <h3 className="font-semibold">{nomDe(p)}</h3>
+                <ul className="flex flex-col gap-1">
                   {p.equipeGagnante && (
                     <Choix label={`Vainqueur : Équipe ${p.equipeGagnante.equipe}`} correct={p.equipeGagnante.correct} />
                   )}
-                  {p.dofd && <Choix label={`DOFD : ${p.dofd.prenom}`} joueur={p.dofd} correct={p.dofd.correct} />}
+                  {p.dofd && <Choix label={`${GROSSE_MERDE} : ${p.dofd.prenom}`} correct={p.dofd.correct} />}
                 </ul>
-              </CardContent>
-            </Card>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
 }
 
-function Choix({ label, joueur, correct }: { label: string; joueur?: { prenom: string; avatarUrl?: string | null }; correct: boolean | null }) {
+function Choix({ label, correct }: { label: string; correct: boolean | null }) {
   return (
-    <li className="flex items-center justify-between gap-2 text-sm">
-      <span className="flex items-center gap-2">
-        {joueur && <AvatarJoueur prenom={joueur.prenom} avatarUrl={joueur.avatarUrl} className="size-5 text-[9px]" />}
-        {label}
+    <li className="flex items-baseline justify-between gap-2 text-zinc-300">
+      <span>{label}</span>
+      <span className={cn("shrink-0", correct === null ? "text-doux" : correct ? "text-vert" : "text-rouge")}>
+        {correct === null ? "En attente" : correct ? "Juste" : "Raté"}
       </span>
-      {correct === null ? (
-        <Badge variant="outline">En attente</Badge>
-      ) : correct ? (
-        <Badge variant="secondary">Juste</Badge>
-      ) : (
-        <Badge variant="destructive">Raté</Badge>
-      )}
     </li>
   );
 }

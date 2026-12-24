@@ -146,22 +146,9 @@ describe("Fiche d'un joueur", () => {
     expect(screen.getByText("Platinum I · 0 LP")).toBeInTheDocument();
     expect(screen.getByText("Diamond I · 0 LP")).toBeInTheDocument();
     expect(screen.getByText("S25")).toBeInTheDocument();
-    expect(await screen.findByText("1 DOFD")).toBeInTheDocument();
+    expect((await screen.findAllByText("LA GROSSE MERDE"))[0]!.parentElement).toHaveTextContent("1");
     expect(screen.getByText("SS")).toBeInTheDocument();
     expect(screen.getByText("6 pts")).toBeInTheDocument();
-  });
-
-  it("affiche la bannière Discord du compte principal en tête de la fiche", async () => {
-    open(
-      fiche({
-        discord: { discordId: "1", username: "aldric", avatarUrl: null, principal: true, bannerUrl: "https://cdn.discordapp.com/banners/1/b.png", bannerColor: null },
-      }),
-    );
-
-    expect(await screen.findByRole("img", { name: "Bannière Discord" })).toHaveAttribute(
-      "src",
-      "https://cdn.discordapp.com/banners/1/b.png",
-    );
   });
 
   it("sans bannière, l'en-tête garde un fond neutre et aucune image de bannière", async () => {

@@ -73,8 +73,20 @@ describe("Administration", () => {
     mockApi({ "GET /auth/me": admin(), ...calme });
     renderApp("/administration");
 
-    expect(await screen.findByText(/rien à traiter/i)).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "À traiter" })).not.toBeInTheDocument();
+    expect(await screen.findByText(/aucun rapport n'attend/i)).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+
+  it("compte sur le lien Admin les games à régler, sans celles de la série en cours", async () => {
+    mockApi({
+      "GET /auth/me": admin(),
+      ...calme,
+      "GET /games/pending": [pendingGame({ id: 12, seriesId: 4 }), pendingGame({ id: 13, seriesId: 5 })],
+      "GET /series/active": { series: [series()] },
+    });
+    renderApp("/administration?onglet=administrateurs");
+
+    await waitFor(() => expect(screen.getByRole("link", { name: /^Admin/ })).toHaveTextContent("1"));
   });
 
   it("liste les games sans résultat et saisit le gagnant, puis le bandeau disparaît", async () => {
@@ -95,7 +107,7 @@ describe("Administration", () => {
     expect(within(bandeau).getByText(/Game 12/)).toBeInTheDocument();
     await userEvent.click(within(bandeau).getByRole("button", { name: "Victoire Équipe B" }));
 
-    expect(await screen.findByText(/rien à traiter/i)).toBeInTheDocument();
+    expect(await screen.findByText("Aucune série en cours.")).toBeInTheDocument();
     expect(api.mock.calls.some(([req]) => (req as Request).method === "PUT")).toBe(true);
   });
 
@@ -112,15 +124,15 @@ describe("Administration", () => {
     });
     renderApp("/administration");
 
-    const bandeau = await screen.findByRole("region", { name: "À traiter" });
-    await userEvent.click(within(bandeau).getByRole("button", { name: "Interrompre la série" }));
+    const serie = await screen.findByRole("article", { name: "Série 5" });
+    await userEvent.click(within(serie).getByRole("button", { name: "Interrompre la série" }));
 
-    const confirmation = await screen.findByRole("alertdialog");
+    const confirmation = await screen.findByRole("dialog");
     expect(within(confirmation).getByText(/games jouées restent/i)).toBeInTheDocument();
     expect(api.mock.calls.some(([req]) => (req as Request).url.endsWith("/series/5/stop"))).toBe(false);
     await userEvent.click(within(confirmation).getByRole("button", { name: "Interrompre" }));
 
-    expect(await screen.findByText(/rien à traiter/i)).toBeInTheDocument();
+    expect(await screen.findByText("Aucune série en cours.")).toBeInTheDocument();
   });
 
   it("ne fait rien quand la confirmation d'interruption est annulée", async () => {
@@ -132,14 +144,14 @@ describe("Administration", () => {
     });
     renderApp("/administration");
 
-    const bandeau = await screen.findByRole("region", { name: "À traiter" });
-    await userEvent.click(within(bandeau).getByRole("button", { name: "Interrompre la série" }));
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Annuler" }));
+    const serie = await screen.findByRole("article", { name: "Série 5" });
+    await userEvent.click(within(serie).getByRole("button", { name: "Interrompre la série" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Annuler" }));
 
     expect(api.mock.calls.some(([req]) => (req as Request).url.endsWith("/series/5/stop"))).toBe(false);
   });
 
-  describe("onglet Joueurs", () => {
+  describe("onglet Niveaux", () => {
     it("réduit la liste au fil de la saisie, sans tenir compte de la casse", async () => {
       mockApi({
         "GET /auth/me": admin(),
@@ -148,12 +160,12 @@ describe("Administration", () => {
         "GET /players/1/cost": cost(),
         "GET /players/2/cost": cost({ playerId: 2, name: "Bastien" }),
       });
-      renderApp("/administration");
+      renderApp("/administration?onglet=joueurs");
 
-      await screen.findByText("Alice");
+      await screen.findByRole("slider", { name: "Cost de Alice" });
       await userEvent.type(screen.getByRole("searchbox", { name: "Rechercher un joueur" }), "BAST");
 
-      expect(screen.getByText("Bastien")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Régler Bastien" })).toBeInTheDocument();
       expect(screen.queryByText("Alice")).not.toBeInTheDocument();
     });
 
@@ -164,16 +176,16 @@ describe("Administration", () => {
         "GET /players": [player({ id: 1, prenom: "Alice" })],
         "GET /players/1/cost": cost(),
       });
-      renderApp("/administration");
+      renderApp("/administration?onglet=joueurs");
 
-      await screen.findByText("Alice");
+      await screen.findByRole("slider", { name: "Cost de Alice" });
       await userEvent.type(screen.getByRole("searchbox", { name: "Rechercher un joueur" }), "zzz");
 
       expect(screen.getByText("Aucun joueur ne correspond.")).toBeInTheDocument();
       expect(screen.queryByText("Alice")).not.toBeInTheDocument();
     });
 
-    it("règle le cost avec − et +, l'enregistre par ligne et montre la source", async () => {
+    it("règle le cost avec − et +, l'enregistre et montre la source", async () => {
       let courant = cost({ costDeDepart: 5.6, sourceDuCostDeDepart: "RangSoloQ" });
       const api = mockApi({
         "GET /auth/me": admin(),
@@ -186,20 +198,40 @@ describe("Administration", () => {
           return new Response(null, { status: 200 });
         },
       });
-      renderApp("/administration");
+      renderApp("/administration?onglet=joueurs");
 
-      const ligne = (await screen.findByText("Alice")).closest("tr") as HTMLElement;
-      expect(await within(ligne).findByText("calculé")).toBeInTheDocument();
-      expect(within(ligne).getByLabelText("Cost de départ")).toHaveValue("5,6");
-      expect(within(ligne).queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
+      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
+      expect(await within(ligne).findByText("Cost calculé")).toBeInTheDocument();
+      expect(within(ligne).getByLabelText("Cost de départ")).toHaveTextContent("5,6");
+      expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
 
       await userEvent.click(within(ligne).getByRole("button", { name: "Augmenter le cost" }));
-      expect(within(ligne).getByLabelText("Cost de départ")).toHaveValue("5,7");
-      expect(within(ligne).getByText(/5,6 avant/)).toBeInTheDocument();
-      await userEvent.click(within(ligne).getByRole("button", { name: "Enregistrer" }));
+      expect(within(ligne).getByLabelText("Cost de départ")).toHaveTextContent("5,7");
+      const modifies = screen.getByRole("region", { name: "Costs modifiés" });
+      expect(modifies).toHaveTextContent("Alice 5,6 devient 5,7");
+      await userEvent.click(within(modifies).getByRole("button", { name: "Enregistrer" }));
 
-      expect(await within(ligne).findByText("fixé par un admin")).toBeInTheDocument();
+      expect(await within(ligne).findByText("Cost fixé par un admin")).toBeInTheDocument();
       expect(api.mock.calls.some(([req]) => (req as Request).method === "PUT")).toBe(true);
+    });
+
+    it("règle le cost au clavier depuis l'échelle, et l'annule", async () => {
+      mockApi({
+        "GET /auth/me": admin(),
+        ...calme,
+        "GET /players": [player({ id: 1, prenom: "Alice" })],
+        "GET /players/1/cost": cost({ costDeDepart: 3 }),
+      });
+      renderApp("/administration?onglet=joueurs");
+
+      await screen.findByText("Cost calculé");
+      const alice = screen.getByRole("slider", { name: "Cost de Alice" });
+      alice.focus();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      expect(alice).toHaveAttribute("aria-valuenow", "3.2");
+
+      await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+      expect(alice).toHaveAttribute("aria-valuenow", "3");
     });
 
     it("borne le cost entre 1 et 6", async () => {
@@ -209,10 +241,10 @@ describe("Administration", () => {
         "GET /players": [player({ id: 1, prenom: "Alice" })],
         "GET /players/1/cost": cost({ costDeDepart: 6 }),
       });
-      renderApp("/administration");
+      renderApp("/administration?onglet=joueurs");
 
-      const ligne = (await screen.findByText("Alice")).closest("tr") as HTMLElement;
-      await within(ligne).findByText("calculé");
+      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
+      await within(ligne).findByText("Cost calculé");
       expect(within(ligne).getByRole("button", { name: "Augmenter le cost" })).toBeDisabled();
     });
 
@@ -228,9 +260,9 @@ describe("Administration", () => {
           return new Response(null, { status: 200 });
         },
       });
-      renderApp("/administration");
+      renderApp("/administration?onglet=joueurs");
 
-      const ligne = (await screen.findByText("Alice")).closest("tr") as HTMLElement;
+      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
       await userEvent.click(within(ligne).getByRole("button", { name: "Renseigner le peak" }));
       await userEvent.selectOptions(await within(ligne).findByLabelText("Tier du peak"), "DIAMOND");
       await userEvent.selectOptions(within(ligne).getByLabelText("Division du peak"), "2");
@@ -250,9 +282,9 @@ describe("Administration", () => {
         "GET /players/1/cost": cost(),
         "DELETE /players/1/peak": new Response(null, { status: 200 }),
       });
-      renderApp("/administration");
+      renderApp("/administration?onglet=joueurs");
 
-      const ligne = (await screen.findByText("Alice")).closest("tr") as HTMLElement;
+      const ligne = await screen.findByRole("region", { name: "Réglages de Alice" });
       expect(within(ligne).getByText(/Diamond I · 45 LP/)).toBeInTheDocument();
       expect(within(ligne).getByText("S25")).toBeInTheDocument();
       await userEvent.click(within(ligne).getByRole("button", { name: "Effacer le peak" }));

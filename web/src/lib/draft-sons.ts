@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { Schemas } from "@/api/client";
 
 type Draft = Schemas["DraftChampionsResponse"];
@@ -61,14 +61,62 @@ export function sonsDeLaTransition(avant: Draft | null | undefined, apres: Draft
 }
 
 const CLE_SON_COUPE = "shameless.draft.son-coupe";
+const abonnes = new Set<() => void>();
+/** Le choix vaut pour la page seule quand le stockage est indisponible. */
+let coupeEnMemoire = false;
 
 const lireCoupe = () => {
   try {
     return localStorage.getItem(CLE_SON_COUPE) === "1";
   } catch {
-    return false;
+    return coupeEnMemoire;
   }
 };
+
+/** Les sons du site, coupés ou non : un seul réglage, retenu sur l'appareil. */
+export function useSonCoupe() {
+  const coupe = useSyncExternalStore((prevenir) => {
+    abonnes.add(prevenir);
+    return () => abonnes.delete(prevenir);
+  }, lireCoupe);
+  const basculer = useCallback(() => {
+    const suivant = !lireCoupe();
+    coupeEnMemoire = suivant;
+    try {
+      localStorage.setItem(CLE_SON_COUPE, suivant ? "1" : "0");
+    } catch {
+      // Stockage indisponible : `coupeEnMemoire` suffit.
+    }
+    abonnes.forEach((prevenir) => prevenir());
+  }, []);
+  return { coupe, basculer };
+}
+
+let audio: AudioContext | null = null;
+
+/** Deux notes courtes pour un message reçu. Rien avant le premier clic : le navigateur les jouerait plus tard, d'un coup. */
+export function ding(): void {
+  if (lireCoupe() || typeof AudioContext === "undefined" || !navigator.userActivation?.hasBeenActive) return;
+  audio ??= new AudioContext();
+  const contexte = audio;
+  void contexte
+    .resume()
+    .then(() =>
+      [784, 1175].forEach((frequence, i) => {
+        const note = contexte.createOscillator();
+        const volume = contexte.createGain();
+        const debut = contexte.currentTime + i * 0.09;
+        note.frequency.value = frequence;
+        volume.gain.setValueAtTime(0, debut);
+        volume.gain.linearRampToValueAtTime(0.09, debut + 0.012);
+        volume.gain.exponentialRampToValueAtTime(0.0001, debut + 0.28);
+        note.connect(volume).connect(contexte.destination);
+        note.start(debut);
+        note.stop(debut + 0.3);
+      }),
+    )
+    .catch(() => {});
+}
 
 /**
  * Joue les sons de la draft. `draft` : undefined tant que non chargée, null si non ouverte. Rien ne se joue
@@ -76,10 +124,9 @@ const lireCoupe = () => {
  * le choix de couper est retenu sur l'appareil.
  */
 export function useSonsDeLaDraft(draft: Draft | null | undefined, equipe: string | null) {
-  const [coupe, setCoupe] = useState(lireCoupe);
+  const { coupe, basculer } = useSonCoupe();
   const actif = useRef(false);
   const precedent = useRef<Draft | null | undefined>(undefined);
-  const disponible = lecteurCourant().disponible;
 
   useEffect(() => {
     const activer = () => {
@@ -98,16 +145,5 @@ export function useSonsDeLaDraft(draft: Draft | null | undefined, equipe: string
     sons.forEach((son) => lecteurCourant().jouer(son));
   }, [draft, equipe, coupe]);
 
-  const basculer = useCallback(() => {
-    setCoupe((valeur) => {
-      try {
-        localStorage.setItem(CLE_SON_COUPE, valeur ? "0" : "1");
-      } catch {
-        // Stockage indisponible : le choix vaut pour cette page seulement.
-      }
-      return !valeur;
-    });
-  }, []);
-
-  return { disponible, coupe, basculer };
+  return { coupe, basculer };
 }

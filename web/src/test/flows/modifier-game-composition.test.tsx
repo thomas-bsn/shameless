@@ -26,7 +26,7 @@ describe("Fenêtre Modifier la game : onglet Composition", () => {
 
     const listes = [1, 2, 3, 4, 5].map((n) => within(dialogue).getByLabelText(`Équipe A, joueur ${n}`) as HTMLSelectElement);
     expect(listes.map((l) => l.selectedOptions[0]!.textContent)).toEqual(["Alice", "Bob", "David", "Emma", "Chloé"]);
-    expect(listes.map((l) => l.previousElementSibling?.textContent)).toEqual(["Top", "Jungle", "Mid", "ADC", "Support"]);
+    expect(listes.map((l) => l.parentElement!.querySelector("[role=img], img[alt]:not([alt=''])")?.getAttribute("alt"))).toEqual(["Top", "Jungle", "Mid", "ADC", "Support"]);
   });
 
   it("enregistre une composition modifiée, le bouton étant grisé sans changement", async () => {

@@ -109,7 +109,8 @@ describe("Soirée", () => {
     renderApp("/soiree");
 
     const face = await screen.findByRole("region", { name: "Série en cours" });
-    expect(within(face).getByText("Série 1 · en cours")).toBeInTheDocument();
+    expect(within(face).getByText("Série 1")).toBeInTheDocument();
+    expect(within(face).getByText("Game 2 en cours")).toBeInTheDocument();
     expect(within(face).getByText("BO3")).toBeInTheDocument();
     expect(within(face).getByText("Fearless")).toBeInTheDocument();
     expect(within(face).getByText("Aldric")).toBeInTheDocument();
@@ -126,8 +127,8 @@ describe("Soirée", () => {
     });
     renderApp("/soiree");
 
-    expect(await screen.findByText("Picker en cours · Draft, 3 joueurs sur 10 choisis")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Reprendre le Picker" })).toHaveAttribute("href", "/soiree/picker");
+    expect(await screen.findByText("Déjà commencé : Draft, 3 joueurs sur 10 choisis.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Reprendre les équipes" })).toHaveAttribute("href", "/soiree/picker");
   });
 
   it("lists the unfolding of the Séries", async () => {
@@ -142,8 +143,8 @@ describe("Soirée", () => {
 
     const deroule = await screen.findByRole("list", { name: "Déroulé de la soirée" });
     expect(within(deroule).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      expect.stringContaining("Série 1 · BO1"),
-      expect.stringContaining("Série 2 · BO3"),
+      expect.stringContaining("Série 1BO1, "),
+      expect.stringContaining("Série 2BO3, "),
     ]);
   });
 

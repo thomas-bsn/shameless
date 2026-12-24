@@ -1,14 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { Link2Icon, OctagonXIcon, TrophyIcon } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { Confirmer } from "@/components/confirmer";
 import { DraftChampionsOrganisateur } from "@/components/draft-champions-organisateur";
+import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { RapportEnRevuePanel } from "@/components/rapport-en-revue-panel";
+import { FlecheDeRetour, formeDeRetour } from "@/components/retour";
 import { SeriesOptionsForm } from "@/components/series-options-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -19,8 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { pendingGame,outcomeLabel, replacementCandidates, sideLabel } from "@/lib/series";
+import { outcomeLabel, pendingGame, replacementCandidates, sideLabel } from "@/lib/series";
 import { sideTextClass } from "@/lib/tier-styles";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_connecte/series/$seriesId_/organisateur")({
   component: EspaceOrganisateurPage,
@@ -44,13 +48,10 @@ function EspaceOrganisateurPage() {
   const series = $api.useQuery("get", "/series/{id}", { params: { path: { id } } });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        to="/series/$seriesId"
-        params={{ seriesId }}
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← Retour au récap
+    <Page className="flex flex-col gap-8">
+      <Link to="/series/$seriesId" params={{ seriesId }} className={cn(formeDeRetour, "mb-0")}>
+        <FlecheDeRetour />
+        Retour au récap
       </Link>
       {series.isPending ? (
         <LoadingRows />
@@ -59,7 +60,7 @@ function EspaceOrganisateurPage() {
       ) : (
         <EspaceOrganisateur series={series.data} />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -75,11 +76,11 @@ function EspaceOrganisateur({ series }: { series: Series }) {
   return (
     <>
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          Pilotage · Série BO{series.format}
+        <h1 className="titre flex flex-wrap items-center gap-3 text-6xl">
+          Pilotage, série BO{series.format}
           {series.fearless && <Badge variant="outline">Fearless</Badge>}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{outcomeLabel(series)}</p>
+        <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
       </div>
 
       {enCours ? (
@@ -98,6 +99,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
           <div className="flex flex-wrap items-start gap-3">
             <Button asChild variant="outline">
               <Link to="/series/$seriesId/preparation" params={{ seriesId: String(series.seriesId) }}>
+                <Link2Icon />
                 Liens et code
               </Link>
             </Button>
@@ -119,57 +121,44 @@ function GamePanel({ series }: { series: Series }) {
   const result = $api.useMutation("put", "/games/{id}/result", { onSuccess: refresh });
 
   return (
-    <section aria-labelledby="game-en-cours">
-      <Card>
-        <CardHeader>
-          <CardTitle id="game-en-cours">{pending ? `Game ${number} en cours` : `Game ${number}`}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {pending ? (
-            <>
-              <p className="text-sm">
-                Équipe A <span className={sideTextClass(pending.teamASide)}>{sideLabel(pending.teamASide)}</span> · Équipe B{" "}
-                <span className={sideTextClass(pending.teamBSide)}>{sideLabel(pending.teamBSide)}</span>
-              </p>
-              {pending.startedAt ? (
-                <p className="text-sm text-muted-foreground">
-                  Partie commencée à{" "}
-                  {new Date(pending.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  La draft de champions est en cours : la partie commence à son dernier pick.
-                </p>
-              )}
-              {pending.rapportEnRevue && (
-                <p className="text-sm text-muted-foreground">
-                  Un rapport du Companion est en revue : accepte-le ou rejette-le avant de saisir le résultat.
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Saisie manuelle de secours, sans Companion : le résultat de la game.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {(["A", "B"] as const).map((winner) => (
-                  <Button
-                    key={winner}
-                    disabled={result.isPending || pending.rapportEnRevue !== null}
-                    onClick={() => result.mutate({ params: { path: { id: pending.id } }, body: { winner } })}
-                  >
-                    Victoire Équipe {winner}
-                  </Button>
-                ))}
-              </div>
-              {result.isError && <ErrorAlert error={result.error} />}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              La game {number} s'ouvre toute seule quand les deux Capitaines sont prêts : chacun se déclare prêt depuis
-              son Lien capitaine, game après game. Rien à lancer ici.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+    <section aria-labelledby="game-en-cours" className="flex flex-col gap-4 rounded-xl bg-plan p-5">
+      <h2 id="game-en-cours" className="titre text-4xl">
+        {pending ? `Game ${number} en cours` : `Game ${number}`}
+      </h2>
+      {pending ? (
+        <>
+          <p>
+            Équipe A côté <span className={sideTextClass(pending.teamASide)}>{sideLabel(pending.teamASide)}</span>, équipe B côté{" "}
+            <span className={sideTextClass(pending.teamBSide)}>{sideLabel(pending.teamBSide)}</span>.{" "}
+            {pending.startedAt
+              ? `Partie commencée à ${new Date(pending.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`
+              : "La draft de champions est en cours : la partie commence à son dernier pick."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {(["A", "B"] as const).map((winner) => (
+              <Button
+                key={winner}
+                variant="outline"
+                disabled={result.isPending || pending.rapportEnRevue !== null}
+                onClick={() => result.mutate({ params: { path: { id: pending.id } }, body: { winner } })}
+              >
+                <TrophyIcon />
+                Victoire Équipe {winner}
+              </Button>
+            ))}
+            <span className="text-sm text-doux">
+              {pending.rapportEnRevue
+                ? "Un rapport du Companion est en revue : accepte-le ou rejette-le avant."
+                : "Seulement si le Companion n'envoie rien."}
+            </span>
+          </div>
+          {result.isError && <ErrorAlert error={result.error} />}
+        </>
+      ) : (
+        <p className="text-zinc-300">
+          La game {number} s'ouvre toute seule quand les deux Capitaines sont prêts, chacun depuis son Lien capitaine. Rien à lancer ici.
+        </p>
+      )}
     </section>
   );
 }
@@ -198,12 +187,10 @@ function ReplacementPanel({ series }: { series: Series }) {
   }
 
   return (
-    <section aria-labelledby="remplacement">
-      <Card>
-        <CardHeader>
-          <CardTitle id="remplacement">Remplacement</CardTitle>
-        </CardHeader>
-        <CardContent>
+    <section aria-labelledby="remplacement" className="flex flex-col gap-4 rounded-xl bg-plan p-5">
+      <h2 id="remplacement" className="titre text-3xl">
+        Remplacement
+      </h2>
           <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
             <div className="flex min-w-48 flex-col gap-2">
               <Label htmlFor="joueur-remplace">Joueur qui sort</Label>
@@ -249,8 +236,6 @@ function ReplacementPanel({ series }: { series: Series }) {
               </div>
             )}
           </form>
-        </CardContent>
-      </Card>
     </section>
   );
 }
@@ -265,6 +250,7 @@ function StopPanel({ series }: { series: Series }) {
       if (stopped.arret === "Annulee") await navigate({ to: "/soiree" });
     },
   });
+  const [demande, setDemande] = useState(false);
   const hasCompletedGame = series.games.some((g) => g.winner);
   const consequence = hasCompletedGame
     ? "La série sera interrompue : les games terminées sont gardées, la game en attente est supprimée."
@@ -276,12 +262,23 @@ function StopPanel({ series }: { series: Series }) {
         variant="destructive"
         className="self-start"
         disabled={stop.isPending}
-        onClick={() => {
-          if (window.confirm(`Arrêter la série ?\n${consequence}`)) stop.mutate({ params: { path: { id: series.seriesId } } });
-        }}
+        onClick={() => setDemande(true)}
       >
+        <OctagonXIcon />
         Arrêter la série
       </Button>
+      {demande && (
+        <Confirmer
+          titre="Arrêter la série ?"
+          texte={consequence}
+          bouton="Arrêter la série"
+          onNon={() => setDemande(false)}
+          onOui={() => {
+            setDemande(false);
+            stop.mutate({ params: { path: { id: series.seriesId } } });
+          }}
+        />
+      )}
       {stop.isError && <ErrorAlert error={stop.error} />}
     </section>
   );
@@ -303,15 +300,15 @@ function RevanchePanel({ series }: { series: Series }) {
   });
 
   return (
-    <section aria-labelledby="revanche">
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle id="revanche">Revanche</CardTitle>
-          <Button asChild variant="outline">
-            <Link to="/soiree/picker">Former de nouvelles équipes</Link>
-          </Button>
-        </CardHeader>
-        <CardContent>
+    <section aria-labelledby="revanche" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="revanche" className="titre text-4xl">
+          Revanche
+        </h2>
+        <Button asChild variant="outline">
+          <Link to="/soiree/picker">Former de nouvelles équipes</Link>
+        </Button>
+      </div>
           <SeriesOptionsForm
             initial={{ format: series.format, fearless: series.fearless }}
             submitLabel="Lancer la revanche"
@@ -319,8 +316,6 @@ function RevanchePanel({ series }: { series: Series }) {
             error={rematch.isError ? rematch.error : null}
             onSubmit={(options) => rematch.mutate({ params: { path: { id: series.seriesId } }, body: options })}
           />
-        </CardContent>
-      </Card>
     </section>
   );
 }

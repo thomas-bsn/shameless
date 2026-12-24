@@ -4,14 +4,13 @@ import { mockApi, problem } from "@/test/api";
 import { renderApp } from "@/test/render";
 
 describe("Tutoriel", () => {
-  it("s'ouvre sans connexion depuis la barre latérale", async () => {
+  it("s'ouvre sans connexion depuis l'accueil", async () => {
     mockApi({ "GET /auth/me": problem(401) });
     renderApp("/");
 
-    const nav = await screen.findByRole("navigation", { name: "Navigation principale" });
-    await userEvent.click(within(nav).getByRole("link", { name: "Tutoriel" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Comment ça marche" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Tutoriel" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Comment ça marche" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Connexion" })).not.toBeInTheDocument();
   });
 
