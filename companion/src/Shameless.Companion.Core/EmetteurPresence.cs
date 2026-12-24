@@ -28,6 +28,9 @@ public sealed class EmetteurPresence(
     private string? _codeRefuse;
     private string? _dernierEchec;
 
+    /// <summary>L'API a répondu 404 : elle ne reconnaît plus le Code.</summary>
+    public event Action? CodeRefuse;
+
     /// <summary>Le client LoL vient d'être détecté (true) ou perdu (false) ; à relier à <see cref="SurveillanceFinDeGame.ClientDetecteChange"/>.</summary>
     public void ClientDetecte(bool detecte)
     {
@@ -73,6 +76,7 @@ public sealed class EmetteurPresence(
             {
                 _codeRefuse = identifiants.Code;
                 journal.Ecrire("Présence : l'API ne reconnaît plus ce Code (Série terminée ou Code renouvelé), signaux suspendus.");
+                CodeRefuse?.Invoke();
                 return;
             }
             reponse.EnsureSuccessStatusCode();

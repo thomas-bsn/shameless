@@ -4,8 +4,8 @@ using System.Text.Json;
 
 namespace Shameless.Companion.Core;
 
-/// <summary>Un Rapport en attente d'envoi : son corps JSON exact (celui du Fichier de Rapport) et où est ce fichier.</summary>
-public sealed record RapportEnFile(string RiotMatchId, string Json, string CheminFichier);
+/// <summary>Un Rapport en attente d'envoi : son corps JSON exact (celui du Fichier de Rapport) où est ce fichier, et la Série connectée à la fin de la game.</summary>
+public sealed record RapportEnFile(string RiotMatchId, string Json, string CheminFichier, int? SeriesId = null);
 
 /// <summary>Les pseudos à qui remettre un Fichier de Rapport (GET /companion/administrateurs).</summary>
 public sealed record PseudosAdministrateurs(IReadOnlyList<string> Superadministrateurs, IReadOnlyList<string> Administrateurs);
@@ -29,7 +29,7 @@ public enum IssueEnvoi
     EnRevue,
     Rejete,
 
-    /// <summary>400/404/409 : refus définitif, le Rapport est sorti de la file, le Fichier de Rapport est gardé.</summary>
+    /// <summary>4xx (sauf 408 et 429), ou Série changée depuis la game : refus définitif, le Rapport est sorti de la file, le Fichier de Rapport est gardé.</summary>
     Refuse,
 
     /// <summary>API injoignable ou en erreur après plusieurs essais : le Rapport reste en file et sera renvoyé.</summary>
@@ -82,6 +82,9 @@ public sealed class EnvoiRapports(
     public event Action<ResultatEnvoi>? Resultat;
     public event Action<PseudosAdministrateurs>? PseudosChange;
 
+    /// <summary>L'API a répondu 404 à un Rapport : elle ne reconnaît plus le Code.</summary>
+    public event Action? CodeRefuse;
+
     /// <summary>Le dernier couple de pseudos connu (cache disque si l'API n'a pas répondu depuis le lancement).</summary>
     public PseudosAdministrateurs? Pseudos => stockage.LirePseudos();
 
@@ -103,10 +106,11 @@ public sealed class EnvoiRapports(
     {
         var json = RapportJson.Serialiser(rapport);
         var chemin = stockage.EcrireFichierRapport(rapport.RiotMatchId, json);
+        var seriesId = identifiants.Lire()?.SeriesId;
         lock (_verrou)
         {
             var file = stockage.LireFile().Where(r => r.RiotMatchId != rapport.RiotMatchId).ToList();
-            file.Add(new RapportEnFile(rapport.RiotMatchId, json, chemin));
+            file.Add(new RapportEnFile(rapport.RiotMatchId, json, chemin, seriesId));
             stockage.EcrireFile(file);
             return LancerEnvoi(ct);
         }
@@ -173,6 +177,14 @@ public sealed class EnvoiRapports(
             return;
         }
 
+        // L'API rattache un Rapport à la game en attente de la Série du Code : avec celui d'une autre Série, il
+        // terminerait la mauvaise game.
+        if (rapport.SeriesId is { } serie && ids.SeriesId is { } connectee && serie != connectee)
+        {
+            Refuser(rapport, $"Rapport {rapport.RiotMatchId} non envoyé : il vient de la Série {serie}, le Companion est connecté à la Série {connectee}.");
+            return;
+        }
+
         var url = $"{ids.UrlInstance.TrimEnd('/')}/companion/{Uri.EscapeDataString(ids.Code)}/rapports";
         try
         {
@@ -198,12 +210,10 @@ public sealed class EnvoiRapports(
                 Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, issue, message, rapport.CheminFichier));
                 await ActualiserPseudosAsync(ct);
             }
-            else if (statut is 400 or 404 or 409)
+            else if (statut is >= 400 and < 500 and not (408 or 429))
             {
-                Retirer(rapport);
-                var message = $"Rapport {rapport.RiotMatchId} refusé par l'API ({statut}) : {await LireTitreAsync(reponse, ct)}";
-                journal.Ecrire(message);
-                Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, IssueEnvoi.Refuse, message, rapport.CheminFichier));
+                Refuser(rapport, $"Rapport {rapport.RiotMatchId} refusé par l'API ({statut}) : {await LireTitreAsync(reponse, ct)}");
+                if (statut == 404) CodeRefuse?.Invoke();
             }
             else
             {
@@ -215,6 +225,13 @@ public sealed class EnvoiRapports(
         {
             Rate(rapport, e.Message);
         }
+    }
+
+    private void Refuser(RapportEnFile rapport, string message)
+    {
+        Retirer(rapport);
+        journal.Ecrire(message);
+        Resultat?.Invoke(new ResultatEnvoi(rapport.RiotMatchId, IssueEnvoi.Refuse, message, rapport.CheminFichier));
     }
 
     private void Retirer(RapportEnFile rapport)

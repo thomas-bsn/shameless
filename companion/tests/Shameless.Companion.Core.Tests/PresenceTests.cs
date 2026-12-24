@@ -124,11 +124,14 @@ public class PresenceTests : IAsyncLifetime
         _stockage.Ecrire(Identifiants);
         _api.Statut = HttpStatusCode.NotFound;
         var emetteur = Emetteur();
+        var refus = 0;
+        emetteur.CodeRefuse += () => Interlocked.Increment(ref refus);
         emetteur.ClientDetecte(true);
         await AttendreAsync(() => _api.Signaux.Count >= 1);
 
         await Task.Delay(300, Ct);
         Assert.Single(_api.Signaux);
+        Assert.Equal(1, Volatile.Read(ref refus));
 
         _api.Statut = HttpStatusCode.NoContent;
         _stockage.Ecrire(Identifiants with { Code = "NOUVEAU-CODE" });

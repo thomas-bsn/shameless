@@ -12,7 +12,7 @@ namespace Shameless.Companion.App;
 internal static class BrancheEnvoi
 {
     public static EnvoiViewModel Brancher(
-        SurveillanceFinDeGame surveillance, IStockageIdentifiants identifiants, HttpClient http, IJournal journal, CancellationToken arret)
+        SurveillanceFinDeGame surveillance, ConnexionCompanion connexion, Action codeRefuse, IStockageIdentifiants identifiants, HttpClient http, IJournal journal, CancellationToken arret)
     {
         var donnees = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shameless Companion");
@@ -21,6 +21,8 @@ internal static class BrancheEnvoi
 
         var envoi = new EnvoiRapports(new StockageEnvoiDisque(donnees, rapports), identifiants, http, journal);
         surveillance.RapportConstruit += rapport => _ = envoi.SoumettreAsync(rapport, arret);
+        envoi.CodeRefuse += codeRefuse;
+        connexion.SerieReconnue += () => _ = envoi.ActualiserPseudosAsync(arret);
         _ = envoi.DemarrerAsync(arret);
         return new EnvoiViewModel(envoi, arret, OuvreurFichier.Reveler);
     }

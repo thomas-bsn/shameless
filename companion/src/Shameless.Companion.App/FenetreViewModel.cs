@@ -49,6 +49,12 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
         await Executer(() => _connexion.DemarrerAsync());
     }
 
+    /// <summary>L'API a refusé le Code en cours de route : on le revérifie, ce qui l'efface et l'indique s'il est mort.</summary>
+    public void ReverifierCode() => Dispatcher.UIThread.Post(() =>
+    {
+        if (_stockage.Lire() is not null) _ = Executer(() => _connexion.DemarrerAsync());
+    });
+
     public Task ConnecterAsync() =>
         Executer(() => _connexion.SeConnecterAsync(UrlInstance.Trim(), Code.Trim()));
 

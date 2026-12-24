@@ -15,9 +15,23 @@ public sealed class StockageEnvoiDisque(string dossierDonnees, string dossierRap
 
     public string EcrireFichierRapport(string riotMatchId, string json)
     {
-        Directory.CreateDirectory(dossierRapports);
         var nomSur = string.Concat(riotMatchId.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        var chemin = Path.Combine(dossierRapports, $"rapport-{nomSur}.json");
+        var nom = $"rapport-{nomSur}.json";
+        try
+        {
+            return EcrireDans(dossierRapports, nom, json);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Windows peut interdire Documents à un exécutable non signé : le Rapport ne doit pas être perdu.
+            return EcrireDans(Path.Combine(dossierDonnees, "Rapports"), nom, json);
+        }
+    }
+
+    private static string EcrireDans(string dossier, string nom, string json)
+    {
+        Directory.CreateDirectory(dossier);
+        var chemin = Path.Combine(dossier, nom);
         File.WriteAllText(chemin, json);
         return chemin;
     }

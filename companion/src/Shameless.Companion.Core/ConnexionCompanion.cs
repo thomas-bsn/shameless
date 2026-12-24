@@ -4,8 +4,8 @@ using System.Text.Json;
 
 namespace Shameless.Companion.Core;
 
-/// <summary>L'URL de l'Instance et le Code Companion saisis par le joueur.</summary>
-public sealed record IdentifiantsCompanion(string UrlInstance, string Code);
+/// <summary>L'URL de l'Instance et le Code Companion saisis par le joueur, avec la Série reconnue pour ce Code.</summary>
+public sealed record IdentifiantsCompanion(string UrlInstance, string Code, int? SeriesId = null);
 
 /// <summary>Où l'app garde ses identifiants : DPAPI sous Windows, mémoire dans les tests.</summary>
 public interface IStockageIdentifiants
@@ -47,7 +47,10 @@ public sealed class ConnexionCompanion(IStockageIdentifiants stockage, HttpClien
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Au lancement : relit les identifiants stockés et reconnaît la Série.</summary>
+    /// <summary>L'API vient de reconnaître la Série du Code.</summary>
+    public event Action? SerieReconnue;
+
+    /// <summary>Au lancement, ou quand l'API a refusé le Code en cours de route : relit les identifiants stockés et reconnaît la Série.</summary>
     public async Task<EtatCompanion> DemarrerAsync(CancellationToken ct = default)
     {
         var identifiants = stockage.Lire();
@@ -69,8 +72,9 @@ public sealed class ConnexionCompanion(IStockageIdentifiants stockage, HttpClien
             }
             reponse.EnsureSuccessStatusCode();
             var serie = await reponse.Content.ReadFromJsonAsync<SerieDuCompanion>(JsonOptions, ct);
-            stockage.Ecrire(new IdentifiantsCompanion(urlInstance, code));
-            return new EtatCompanion(new Connexion.SerieReconnue(serie!));
+            stockage.Ecrire(new IdentifiantsCompanion(urlInstance, code, serie!.SeriesId));
+            SerieReconnue?.Invoke();
+            return new EtatCompanion(new Connexion.SerieReconnue(serie));
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException or UriFormatException
             || (e is TaskCanceledException && !ct.IsCancellationRequested))
