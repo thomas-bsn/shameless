@@ -14,6 +14,23 @@ describe("Tutoriel", () => {
     expect(screen.queryByRole("heading", { name: "Connexion" })).not.toBeInTheDocument();
   });
 
+  it("mène du choix du rôle à la dernière étape, puis laisse rechoisir", async () => {
+    mockApi({ "GET /auth/me": problem(401) });
+    renderApp("/tutoriel");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Je suis capitaine" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Ouvre ton lien" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Mets-toi prêt" })).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.getByRole("heading", { level: 1, name: "Jouez" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Aller à Ce soir" })).toHaveAttribute("href", "/soiree");
+
+    await userEvent.click(screen.getByRole("link", { name: "Changer de rôle" }));
+    await userEvent.click(await screen.findByRole("link", { name: "J'organise" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Ouvre la soirée" })).toBeInTheDocument();
+  });
+
   it("explique qui est quoi avec le vocabulaire du projet", async () => {
     mockApi({ "GET /auth/me": problem(401) });
     renderApp("/tutoriel");

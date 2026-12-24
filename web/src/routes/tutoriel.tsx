@@ -1,170 +1,64 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CheckIcon, CopyIcon, DownloadIcon, PauseIcon, PlayIcon, ShuffleIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { Crottin } from "@/components/grosse-merde";
-import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "lucide-react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { Page } from "@/components/page";
 import { SujetDuTutoriel, sujets } from "@/components/tutoriel-sujets";
 import { Button } from "@/components/ui/button";
 import { COST_TIERS } from "@/lib/cost";
 import { marquerGuideVu } from "@/lib/guide-vu";
-import { portraitUrl, splashUrl } from "@/lib/images-de-champion";
+import { splashUrl } from "@/lib/images-de-champion";
 import { LIEN_DU_COMPANION } from "@/lib/liens";
 import { costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
 
-/** Page publique : pas de session requise. */
+type Role = "organisateur" | "capitaine";
+
+/** Page publique : pas de session requise. Le rôle est dans l'adresse : « retour » du navigateur ramène au choix. */
 export const Route = createFileRoute("/tutoriel")({
+  validateSearch: (search: Record<string, unknown>): { role?: Role } =>
+    search.role === "organisateur" || search.role === "capitaine" ? { role: search.role } : {},
   component: Tutoriel,
 });
 
 interface Etape {
   titre: string;
   texte: string;
-  image: ReactNode;
-}
-interface Guide {
-  titre: string;
-  phrase: string;
+  court: string;
   champion: string;
-  etapes: Etape[];
+  /** Une capture du site de 1440 × 900, dans public/aide. */
+  ecran: string;
+  /** Ce qu'il faut regarder ou cliquer sur la capture : x, y, largeur, hauteur. */
+  cible: [number, number, number, number];
 }
 
-const FAUX_BOUTON = "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 font-semibold text-black";
+const JOUER = { court: "Jouer", champion: "Jinx", ecran: "game", cible: [778, 150, 104, 300] } satisfies Partial<Etape>;
 
-/** Des champions en file, le premier choisi quand on le demande. */
-const Portraits = ({ champions, choisi }: { champions: string[]; choisi?: string }) => (
-  <span className="flex gap-1.5">
-    {champions.map((c) => (
-      <img
-        key={c}
-        src={portraitUrl(c)}
-        alt=""
-        className={cn("h-26 w-14 rounded-md object-cover", choisi && (c === choisi ? "ring-3 ring-white" : "opacity-35 grayscale"))}
-      />
-    ))}
-  </span>
-);
-
-/** Une étape par action, selon ce qu'on vient faire ce soir. */
-const GUIDES: Guide[] = [
-  {
-    titre: "Je joue",
-    phrase: "On me dit quand, je lance LoL.",
-    champion: "Yasuo",
-    etapes: [
-      {
-        titre: "Connecte-toi avec Discord",
-        texte: "Relie ton compte à ton joueur : tu retrouves tes games et tes stats.",
-        image: <span className="rounded-lg bg-discord px-4 py-2 font-semibold text-[#fff]">Se connecter</span>,
-      },
-      {
-        titre: "Va dans le vocal",
-        texte: "L'organisateur ajoute d'un clic tous ceux qui y sont. Il en faut dix.",
-        image: <Portraits champions={["LeeSin", "Darius", "Lulu", "Ezreal"]} />,
-      },
-      {
-        titre: "Joue ta game",
-        texte: "Une fois la draft finie, rejoins la partie personnalisée dans LoL et prends le champion prévu.",
-        image: <Portraits champions={["Yasuo", "Ahri", "Jinx", "Thresh"]} choisi="Yasuo" />,
-      },
-      {
-        titre: "Vote et regarde tes stats",
-        texte: "Le vote de LA GROSSE MERDE dure dix minutes dans Discord. Ta note arrive toute seule.",
-        image: (
-          <span className="flex items-center gap-5">
-            <AnneauDeNote note={76} className="size-18 [&_.titre]:text-3xl" />
-            <Crottin className="size-16" />
-          </span>
-        ),
-      },
-    ],
-  },
-  {
-    titre: "Je suis capitaine",
-    phrase: "Je choisis les champions de mon équipe.",
-    champion: "Azir",
-    etapes: [
-      {
-        titre: "Ouvre ton lien",
-        texte: "Le bot te l'envoie en message privé. Garde-le pour toi : avec lui, on drafte à ta place.",
-        image: <span className="chiffre rounded-lg bg-fond px-4 py-3 text-sm">/draft/capitaine/…</span>,
-      },
-      {
-        titre: "Mets-toi prêt",
-        texte: "La draft démarre toute seule dès que les deux capitaines sont prêts.",
-        image: (
-          <span className={cn(FAUX_BOUTON, "bg-vert")}>
-            <CheckIcon className="size-5" />
-            Prêt
-          </span>
-        ),
-      },
-      {
-        titre: "Bannis, puis choisis",
-        texte: "Le temps est compté à chaque tour. Décide en vocal avec ton équipe.",
-        image: <Portraits champions={["Zed", "Akali", "Ahri"]} choisi="Ahri" />,
-      },
-      {
-        titre: "Besoin d'une pause ?",
-        texte: "Une par capitaine, cinq minutes au plus. L'autre capitaine doit être d'accord.",
-        image: (
-          <span className="inline-flex items-center gap-2 rounded-lg px-4 py-2 font-semibold ring-1 ring-white/40">
-            <PauseIcon className="size-5" />
-            Pause
-          </span>
-        ),
-      },
-    ],
-  },
-  {
+const GUIDES: Record<Role, { titre: string; phrase: string; champion: string; etapes: Etape[] }> = {
+  organisateur: {
     titre: "J'organise",
-    phrase: "J'ouvre la soirée et je fais les équipes.",
+    phrase: "Tu ouvres la soirée, tu fais les équipes, tu lances.",
     champion: "TwistedFate",
     etapes: [
-      {
-        titre: "Ouvre la soirée",
-        texte: "Le bouton est sur la page Ce soir.",
-        image: (
-          <span className={FAUX_BOUTON}>
-            <PlayIcon className="size-5 fill-current" />
-            Ouvrir une soirée
-          </span>
-        ),
-      },
-      {
-        titre: "Choisis les dix joueurs",
-        texte: "Ajoute d'un coup ceux qui sont en vocal, puis complète à la main.",
-        image: <span className="titre text-7xl">10/10</span>,
-      },
-      {
-        titre: "Fais les équipes",
-        texte: "Tire-les au sort, équilibrées ou non, ou laisse deux capitaines choisir. Puis crée la série.",
-        image: (
-          <span className="flex items-center gap-4">
-            <span className="titre text-5xl text-bleu">16,8</span>
-            <ShuffleIcon className="size-8" />
-            <span className="titre text-5xl text-rouge">16,3</span>
-          </span>
-        ),
-      },
-      {
-        titre: "Fais brancher le Companion",
-        texte: "Un seul joueur sous Windows suffit : il entre le code, et les stats arrivent toutes seules.",
-        image: (
-          <span className="flex items-center gap-3">
-            <img src="/companion.png" alt="" className="size-16 rounded-xl" />
-            <span className="flex items-center gap-2 rounded-lg bg-fond px-4 py-3 font-semibold">
-              Code Companion
-              <CopyIcon className="size-4 text-doux" />
-            </span>
-          </span>
-        ),
-      },
+      { titre: "Ouvre la soirée", texte: "Un seul bouton, sur la page Ce soir.", court: "Ouvrir", champion: "Azir", ecran: "ouvrir", cible: [104, 716, 239, 56] },
+      { titre: "Prends dix joueurs", texte: "Ceux du vocal s'ajoutent d'un clic.", court: "Joueurs", champion: "MissFortune", ecran: "joueurs", cible: [889, 148, 214, 44] },
+      { titre: "Fais les équipes", texte: "Au sort, ou par deux capitaines.", court: "Équipes", champion: "TwistedFate", ecran: "equipes", cible: [1113, 717, 206, 56] },
+      { titre: "Donne le code", texte: "À une seule personne, sur un PC Windows avec le Companion.", court: "Code", champion: "Ezreal", ecran: "code", cible: [1062, 744, 108, 44] },
+      { titre: "Jouez", texte: "Le score et les stats arrivent tout seuls.", ...JOUER },
     ],
   },
-];
+  capitaine: {
+    titre: "Je suis capitaine",
+    phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft.",
+    champion: "Azir",
+    etapes: [
+      { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé. Garde-le pour toi.", court: "Lien", champion: "Ashe", ecran: "lien", cible: [130, 734, 225, 46] },
+      { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", champion: "Garen", ecran: "pret", cible: [637, 507, 164, 56] },
+      { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", champion: "Yasuo", ecran: "capitaine", cible: [298, 828, 558, 56] },
+      { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },
+    ],
+  },
+};
 
 const MOTS: { cle: string; mot: ReactNode; sens: string }[] = [
   {
@@ -192,75 +86,193 @@ const MOTS: { cle: string; mot: ReactNode; sens: string }[] = [
 ];
 
 function Tutoriel() {
-  const [choisi, setChoisi] = useState(0);
-  const guide = GUIDES[choisi]!;
+  const { role } = Route.useSearch();
   useEffect(marquerGuideVu, []);
 
+  if (role) return <Etapes key={role} role={role} />;
   return (
-    <Page className="flex flex-col gap-12">
-      <div className="flex flex-col gap-5">
-        <h1 className="titre text-[clamp(44px,6vw,80px)]">Comment ça marche</h1>
-        <div role="group" aria-label="Ton rôle ce soir" className="choix-guide">
-          {GUIDES.map((g, i) => (
-            <button key={g.titre} type="button" aria-pressed={i === choisi} onClick={() => setChoisi(i)} className={cn(i === choisi && "choisi")}>
-              <img src={splashUrl(g.champion)} alt="" />
-              <span className="texte-guide">
-                <span className="block">
-                  <span className="titre block text-[clamp(30px,3.4vw,50px)]">{g.titre}</span>
-                  <span className="hidden text-zinc-200 sm:block">{g.phrase}</span>
-                </span>
-              </span>
-            </button>
+    <>
+      <ChoixDuRole />
+      <Page className="flex flex-col gap-12">
+        <section aria-labelledby="mots" className="flex flex-col gap-4">
+          <h2 id="mots" className="titre text-4xl">
+            Les mots à connaître
+          </h2>
+          <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+            {MOTS.map(({ cle, mot, sens }) => (
+              <div key={cle}>
+                <dt className="flex min-h-9 items-center">{mot}</dt>
+                <dd className="mt-1 text-zinc-300">{sens}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="titre text-4xl">En détail</h2>
+            <Button variant="outline" asChild>
+              <a href={LIEN_DU_COMPANION}>
+                <DownloadIcon />
+                Companion pour Windows
+              </a>
+            </Button>
+          </div>
+          {sujets.map((sujet) => (
+            <SujetDuTutoriel key={sujet.id} sujet={sujet} />
           ))}
         </div>
-        <section key={guide.titre} aria-label={guide.titre}>
-          <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {guide.etapes.map((e, i) => (
-              <li key={e.titre} className="surgit flex flex-col overflow-hidden rounded-xl bg-plan">
-                <div aria-hidden className="flex h-38 items-center justify-center bg-plan2 px-3">
-                  {e.image}
-                </div>
-                <div className="flex gap-4 p-5">
-                  <span className="titre text-6xl text-or">{i + 1}</span>
-                  <div>
-                    <h2 className="titre text-3xl">{e.titre}</h2>
-                    <p className="mt-2 text-zinc-300">{e.texte}</p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+      </Page>
+    </>
+  );
+}
+
+/** Tout est éteint ; le côté visé s'allume en entier, depuis le curseur. */
+function ChoixDuRole() {
+  const [allume, setAllume] = useState<Role | null>(null);
+  const eclairer = (role: Role) => (e: PointerEvent<HTMLElement>) => {
+    const cadre = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--x", `${e.clientX - cadre.left}px`);
+    e.currentTarget.style.setProperty("--y", `${e.clientY - cadre.top}px`);
+    setAllume(role);
+  };
+  return (
+    <div className="aide aide-choix" onPointerLeave={() => setAllume(null)}>
+      <h1 className="sr-only">Comment ça marche</h1>
+      <p className="question titre">Tu fais quoi ce soir ?</p>
+      {(["organisateur", "capitaine"] as const).map((role) => {
+        const { titre, phrase, champion } = GUIDES[role];
+        return (
+          <Link
+            key={role}
+            to="/tutoriel"
+            search={{ role }}
+            aria-label={titre}
+            className={cn("cote-aide", role, role === allume && "allume")}
+            onPointerMove={eclairer(role)}
+            onFocus={() => setAllume(role)}
+            onBlur={() => setAllume(null)}
+          >
+            <img src={splashUrl(champion)} alt="" className="eteint" />
+            <img src={splashUrl(champion)} alt="" className="eclaire" />
+            <span className="halo" />
+            <span className="texte">
+              <span className="titre block">{titre}</span>
+              <span className="phrase">{phrase}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Les étapes d'un rôle : une phrase, et le vrai écran où ça se passe. */
+function Etapes({ role }: { role: Role }) {
+  const { etapes } = GUIDES[role];
+  const navigate = Route.useNavigate();
+  const [n, setN] = useState(0);
+  const etape = etapes[n]!;
+  const derniere = n === etapes.length - 1;
+
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") setN((v) => Math.min(etapes.length - 1, v + 1));
+      if (e.key === "ArrowLeft") setN((v) => Math.max(0, v - 1));
+      if (e.key === "Escape") void navigate({ search: {} });
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [etapes.length, navigate]);
+
+  return (
+    <div className={cn("aide aide-etapes", role)}>
+      <img key={etape.champion} src={splashUrl(etape.champion)} alt="" className="fond" />
+      <div className="voile" />
+      <Braises role={role} />
+      <Link to="/tutoriel" search={{}} className="absolute top-5 left-6 z-20 flex min-h-11 items-center gap-2 rounded-full bg-black/70 pr-4 pl-3 font-semibold hover:bg-white hover:text-black">
+        <ChevronLeftIcon className="size-5" />
+        Changer de rôle
+      </Link>
+
+      <div className="propos">
+        <div key={n} aria-live="polite">
+          <h1 className="titre">{etape.titre}</h1>
+          <p>{etape.texte}</p>
+        </div>
+        {derniere ? (
+          <Button size="lg" asChild>
+            <Link to="/soiree">
+              Aller à Ce soir
+              <ChevronRightIcon />
+            </Link>
+          </Button>
+        ) : (
+          <Button size="lg" onClick={() => setN(n + 1)}>
+            Suivant
+            <ChevronRightIcon />
+          </Button>
+        )}
       </div>
 
-      <section aria-labelledby="mots" className="flex flex-col gap-4">
-        <h2 id="mots" className="titre text-4xl">
-          Les mots à connaître
-        </h2>
-        <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-          {MOTS.map(({ cle, mot, sens }) => (
-            <div key={cle}>
-              <dt className="flex min-h-9 items-center">{mot}</dt>
-              <dd className="mt-1 text-zinc-300">{sens}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="titre text-4xl">En détail</h2>
-          <Button variant="outline" asChild>
-            <a href={LIEN_DU_COMPANION}>
-              <DownloadIcon />
-              Companion pour Windows
-            </a>
-          </Button>
-        </div>
-        {sujets.map((sujet) => (
-          <SujetDuTutoriel key={sujet.id} sujet={sujet} />
+      <div aria-hidden className="pile">
+        {etapes.map((e, i) => (
+          <div key={e.ecran} className="ecran" data-rang={i < n ? "passe" : i - n} onClick={() => setN(i === n && !derniere ? n + 1 : i)}>
+            <img src={`/aide/${e.ecran}.jpg`} alt="" />
+            {i === n && (
+              <svg viewBox="0 0 1440 900">
+                <rect x={e.cible[0]} y={e.cible[1]} width={e.cible[2]} height={e.cible[3]} rx="10" />
+                <rect className="appel" x={e.cible[0]} y={e.cible[1]} width={e.cible[2]} height={e.cible[3]} rx="10" />
+              </svg>
+            )}
+          </div>
         ))}
       </div>
-    </Page>
+
+      <nav aria-label="Étapes" className="pas">
+        {etapes.map((e, i) => (
+          <button key={e.court} type="button" aria-label={e.titre} aria-current={i === n ? "step" : undefined} onClick={() => setN(i)} className={cn("titre", i <= n && "fait")}>
+            <span>{e.court}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
   );
+}
+
+/** Des braises qui montent devant le décor, à la couleur du rôle. */
+function Braises({ role }: { role: Role }) {
+  const toile = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = toile.current!;
+    const x = c.getContext("2d");
+    if (!x || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const taille = () => {
+      c.width = c.clientWidth;
+      c.height = c.clientHeight;
+    };
+    taille();
+    window.addEventListener("resize", taille);
+    const braises = Array.from({ length: 60 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: 1 + Math.random() * 2.5, v: 0.2 + Math.random() * 0.7 }));
+    let image = 0;
+    const dessiner = (t: number) => {
+      x.clearRect(0, 0, c.width, c.height);
+      x.fillStyle = role === "organisateur" ? "#f2c14e" : "#4c9aff";
+      for (const b of braises) {
+        b.y = b.y < 0 ? c.height : b.y - b.v;
+        b.x += Math.sin(t / 900 + b.r * 9) * 0.3;
+        x.globalAlpha = 0.25 + 0.4 * Math.abs(Math.sin(t / 700 + b.r * 40));
+        x.beginPath();
+        x.arc(b.x, b.y, b.r, 0, 7);
+        x.fill();
+      }
+      image = requestAnimationFrame(dessiner);
+    };
+    image = requestAnimationFrame(dessiner);
+    return () => {
+      cancelAnimationFrame(image);
+      window.removeEventListener("resize", taille);
+    };
+  }, [role]);
+  return <canvas ref={toile} aria-hidden className="pointer-events-none absolute inset-0 size-full" />;
 }
