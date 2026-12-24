@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Shameless.Application.Interfaces;
 using Shameless.Tests.Integration.Infrastructure;
 
 namespace Shameless.Tests.Integration;
@@ -12,11 +14,11 @@ public class ImagesDeProfilTests(ApiFactory factory) : IntegrationTest(factory)
     private const string BanniereDiscord = "https://cdn.discordapp.com/banners/6003/ban1.png";
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
 
-    private async Task<(HttpClient Client, int PlayerId)> UtilisateurLieAsync()
+    private async Task<(HttpClient Client, int PlayerId)> UtilisateurLieAsync(int? icone = null)
     {
         var client = Factory.CreateAnonymousClient();
         await TestSession.CompleteLoginAsync(client, Factory.Discord.AddProfile("6003", "lou", "photo1", "ban1", null, TestSession.GuildId));
-        Factory.Riot.AddAccount("Lou#EUW", "GOLD", "I");
+        Factory.Riot.AddAccount("Lou#EUW", "GOLD", "I", icone: icone);
         var id = (await ReadJsonAsync(await client.PostAsJsonAsync("/players", new { prenom = "Lou", riotId = "Lou#EUW" }, Ct))).GetProperty("id").GetInt32();
         await ReadJsonAsync(await client.PostAsJsonAsync("/players/link", new { playerId = id }, Ct));
         return (client, id);
@@ -32,11 +34,49 @@ public class ImagesDeProfilTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Sans_choix_la_photo_est_celle_de_Discord_et_la_banniere_reste_au_champion()
+    public async Task Sans_choix_ni_icone_Riot_la_photo_est_celle_de_Discord_et_la_banniere_reste_au_champion()
     {
         var (client, id) = await UtilisateurLieAsync();
 
         Assert.Equal((PhotoDiscord, null), await DuJoueurAsync(client, id));
+    }
+
+    [Fact]
+    public async Task L_icone_Riot_est_la_photo_de_depart_et_suit_le_compte_a_chaque_actualisation()
+    {
+        var (client, id) = await UtilisateurLieAsync(icone: 4568);
+        Assert.EndsWith("/profile-icons/4568.jpg", (await DuJoueurAsync(client, id)).Photo);
+        var moi = await client.GetFromJsonAsync<JsonElement>("/auth/me", Ct);
+        Assert.EndsWith("/profile-icons/4568.jpg", moi.GetProperty("avatarUrl").GetString());
+        Assert.EndsWith("/profile-icons/4568.jpg", moi.GetProperty("iconeRiotUrl").GetString());
+
+        Factory.Riot.AddAccount("Lou#EUW", "GOLD", "I", icone: 29);
+        await ActualiserAsync(id);
+        Assert.EndsWith("/profile-icons/29.jpg", (await DuJoueurAsync(client, id)).Photo);
+
+        // Riot ne donne plus l'icône : l'ancienne reste.
+        Factory.Riot.AddAccount("Lou#EUW", "GOLD", "I");
+        await ActualiserAsync(id);
+        Assert.EndsWith("/profile-icons/29.jpg", (await DuJoueurAsync(client, id)).Photo);
+    }
+
+    [Fact]
+    public async Task On_prefere_Discord_a_l_icone_Riot_puis_on_y_revient_mais_Riot_n_a_pas_de_banniere()
+    {
+        var (client, id) = await UtilisateurLieAsync(icone: 4568);
+
+        await ChoisirAsync(client, "Photo", new { source = "Discord" });
+        Assert.Equal(PhotoDiscord, (await DuJoueurAsync(client, id)).Photo);
+
+        await ChoisirAsync(client, "Photo", new { source = "Riot" });
+        Assert.EndsWith("/profile-icons/4568.jpg", (await DuJoueurAsync(client, id)).Photo);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/profil/images/Banniere", new { source = "Riot" }, Ct)).StatusCode);
+    }
+
+    private async Task ActualiserAsync(int id)
+    {
+        using var scope = Factory.Services.CreateScope();
+        Assert.Empty((await scope.ServiceProvider.GetRequiredService<IPlayerService>().RefreshRiotAsync(id))!.Echecs);
     }
 
     [Fact]

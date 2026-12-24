@@ -36,6 +36,16 @@ export function grouperParSoiree(clips: Clip[]): SoireeDuFil[] {
     }));
 }
 
+/** Les clips par jour de soirée (« 2026-10-17 » : le lancement de la Game, sinon la publication), du premier publié au dernier. */
+export function grouperParJour(clips: Clip[]): Map<string, Clip[]> {
+  const parJour = new Map<string, Clip[]>();
+  for (const clip of [...clips].sort((a, b) => a.publieLe.localeCompare(b.publieLe) || a.id - b.id)) {
+    const jour = jourLocal(clip.game?.lanceeLe ?? clip.publieLe);
+    parJour.set(jour, [...(parJour.get(jour) ?? []), clip]);
+  }
+  return parJour;
+}
+
 /** « Série 5 · Game 2 », ou « Game #7 » pour une Game hors Série. */
 export const libelleDeGame = (game: Game) =>
   game.seriesId == null ? `Game #${game.gameId}` : `Série ${game.seriesId} · Game ${game.gameNumber}`;

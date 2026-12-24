@@ -11,6 +11,7 @@ export const user = (overrides: Partial<Schemas["AuthUserResponse"]> = {}): Sche
   bannerColor: null,
   discordAvatarUrl: "https://cdn.discordapp.com/embed/avatars/1.png",
   banniereChoisieUrl: null,
+  iconeRiotUrl: null,
   ...overrides,
 });
 

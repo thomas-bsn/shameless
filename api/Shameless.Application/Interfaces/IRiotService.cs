@@ -13,5 +13,7 @@ public interface IRiotService
     /// Lève une exception quand Riot échoue : l'appelant garde alors les anciens.
     /// </summary>
     Task<ProfilSoloQ> GetProfilSoloQAsync(string puuid);
+    /// <summary>Le numéro de l'icône du compte. Lève une exception quand Riot échoue.</summary>
+    Task<int?> GetIconeAsync(string puuid);
     Task<string?> GetRiotIdFromPuuidAsync(string puuid);
 }

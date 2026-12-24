@@ -64,7 +64,7 @@ describe("Onglet Clips", () => {
       ]),
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
 
     const aRattacher = await screen.findByRole("region", { name: /À rattacher/ });
     expect(within(aRattacher).getByRole("button", { name: "Lire le clip orphelin.mp4" })).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("Onglet Clips", () => {
       ]),
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Lire le clip premier.mp4" }));
 
     const lecteur = await screen.findByRole("dialog", { name: /^Clip de/ });
@@ -116,7 +116,7 @@ describe("Onglet Clips", () => {
       },
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Lire le clip baron.mp4" }));
     await userEvent.click(await screen.findByRole("button", { name: /Retirer de la game/i }));
 
@@ -137,7 +137,7 @@ describe("Onglet Clips", () => {
       },
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Lire le clip baron.mp4" }));
     await userEvent.click(await screen.findByRole("button", { name: "Changer de game" }));
     const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
@@ -164,7 +164,7 @@ describe("Onglet Clips", () => {
       },
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
     const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
     await userEvent.click(await within(fenetre).findByRole("button", { name: /Game 2 · BO3/ }));
@@ -187,7 +187,7 @@ describe("Onglet Clips", () => {
       },
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Rattacher pentakill.mp4" }));
     const fenetre = await screen.findByRole("dialog", { name: "À quelle game ce clip appartient-il ?" });
     expect(await within(fenetre).findByText(/Aucune Game lancée/)).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe("Onglet Clips", () => {
   it("dit quand il n'y a aucun clip, avec le mode d'emploi", async () => {
     mockApi({ "GET /auth/me": user(), "GET /clips": liste(() => []) });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
 
     expect(await screen.findByText("Aucun clip pour l'instant")).toBeInTheDocument();
     expect(screen.getByText(/#clips/)).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe("Onglet Clips", () => {
   it("dit quand tout est rattaché", async () => {
     mockApi({ "GET /auth/me": user(), "GET /clips": liste(() => [rattache(1, game(42, 2))]) });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
 
     expect(await screen.findByText("Tout est rattaché")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /À rattacher/ })).not.toBeInTheDocument();

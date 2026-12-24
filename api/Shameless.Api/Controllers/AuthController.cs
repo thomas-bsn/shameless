@@ -170,7 +170,8 @@ public sealed class AuthController : ControllerBase
             BannerUrl: row?.BannerUrl,
             BannerColor: row?.BannerColor,
             DiscordAvatarUrl: row?.DiscordAvatarUrl,
-            BanniereChoisieUrl: row?.BanniereAffichee
+            BanniereChoisieUrl: row?.BanniereAffichee,
+            IconeRiotUrl: row?.IconeRiotUrl
         ));
     }
 

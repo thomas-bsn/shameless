@@ -3,9 +3,9 @@ using Shameless.Application.Interfaces;
 
 namespace Shameless.Application.Services;
 
-public enum SourceDImage { Discord, Champion, Image }
+public enum SourceDImage { Riot, Discord, Champion, Image }
 
-/// <summary>La photo et la bannière qu'un Utilisateur choisit : celles de Discord, un champion (et son skin), ou son image.</summary>
+/// <summary>La photo et la bannière qu'un Utilisateur choisit : son icône Riot (photo), celles de Discord, un champion (et son skin), ou son image.</summary>
 public sealed class ImagesDeProfilService(IUserRepository users, IChampionCatalog champions)
 {
     public const int TailleMax = 2 * 1024 * 1024;
@@ -18,9 +18,12 @@ public sealed class ImagesDeProfilService(IUserRepository users, IChampionCatalo
         byte[]? contenu = null;
         switch (source)
         {
+            case SourceDImage.Riot:
+                // Sans choix, la photo est l'icône Riot : rien à retenir, elle suit le compte.
+                if (partie == PartieDuProfil.Banniere) return CommandResult<bool>.Invalid("Un compte Riot n'a pas de bannière.");
+                break;
             case SourceDImage.Discord:
-                // Sans choix, la bannière est le champion le plus joué : préférer celle de Discord se dit.
-                if (partie == PartieDuProfil.Banniere) choix = User.BanniereDeDiscord;
+                choix = User.DeDiscord;
                 break;
             case SourceDImage.Champion:
                 if (skin is < 0 or > SkinMax || (await champions.GetAllAsync(ct)).All(c => c.Id != championId))

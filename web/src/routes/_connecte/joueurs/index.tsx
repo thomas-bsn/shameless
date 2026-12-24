@@ -10,6 +10,7 @@ import { Page } from "@/components/page";
 import { HallDeLaHonte, Victoires } from "@/components/podiums-des-joueurs";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Seg } from "@/components/seg";
+import { TierListSoloQ } from "@/components/tier-list-soloq";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { anime } from "@/lib/anime";
@@ -46,11 +47,11 @@ function Joueurs() {
     setPalier(sur);
     anime(() => void navigate({ search: suivante === "cost" ? {} : { vue: suivante } }));
   };
-  const escalier = vue === "cost" || vue === "soloq";
+  const enImages = vue === "cost" || vue === "soloq";
   const source = vue === "victoires" ? classement : vue === "honte" ? hall : players;
 
   return (
-    <div className={cn("relative flex min-h-[calc(100vh-64px)] flex-col overflow-hidden", escalier && "scene")}>
+    <div className={cn("relative flex min-h-[calc(100vh-64px)] flex-col overflow-hidden", vue === "cost" && "scene")}>
       <h1 className="sr-only">Joueurs</h1>
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-6">
         <Seg
@@ -78,7 +79,7 @@ function Joueurs() {
           ]}
         />
         <div className="flex flex-wrap gap-2">
-          {escalier && (
+          {enImages && (
             <div className="relative">
               <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-3.5 size-5 text-doux" />
               <Input
@@ -101,11 +102,13 @@ function Joueurs() {
         <Page><LoadingRows /></Page>
       ) : source.isError ? (
         <Page><ErrorAlert error={source.error} /></Page>
-      ) : escalier ? (
+      ) : enImages ? (
         players.data!.length === 0 ? (
           <Page><p className="titre text-5xl">Aucun joueur pour l'instant</p></Page>
+        ) : vue === "soloq" ? (
+          <TierListSoloQ joueurs={players.data!} recherche={recherche} />
         ) : (
-          <EscalierDesJoueurs relief={vue} joueurs={players.data!} recherche={recherche} victoires={victoires} hontes={hontes} onReste={(p) => aller("liste", p)} />
+          <EscalierDesJoueurs joueurs={players.data!} recherche={recherche} victoires={victoires} hontes={hontes} onReste={(p) => aller("liste", p)} />
         )
       ) : (
         <Page className="pt-5">

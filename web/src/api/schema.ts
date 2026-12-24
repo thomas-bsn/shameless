@@ -7051,6 +7051,7 @@ export interface components {
             bannerColor: null | string;
             discordAvatarUrl: null | string;
             banniereChoisieUrl: null | string;
+            iconeRiotUrl: null | string;
         };
         AutoroleRequest: {
             variante: components["schemas"]["AutoroleVariante"];
@@ -8484,7 +8485,7 @@ export interface components {
             f: null | number;
         };
         /** @enum {unknown} */
-        SourceDImage: "Discord" | "Champion" | "Image";
+        SourceDImage: "Riot" | "Discord" | "Champion" | "Image";
         /** @enum {unknown} */
         SourceDuCostDeDepart: "MoisPrecedent" | "RangSoloQ" | "FixeParAdmin";
         /** @enum {unknown} */

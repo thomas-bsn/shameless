@@ -13,7 +13,7 @@ public class UserRepository : IUserRepository
 
     public async Task<UserDto?> GetByDiscordIdAsync(long discordId)
     {
-        var user = await _db.Users.AsNoTracking().OrderBy(u => u.Id).FirstOrDefaultAsync(u => u.DiscordId == discordId);
+        var user = await _db.Users.AsNoTracking().Include(u => u.Player).OrderBy(u => u.Id).FirstOrDefaultAsync(u => u.DiscordId == discordId);
         return user == null ? null : ToDto(user);
     }
 
@@ -63,10 +63,10 @@ public class UserRepository : IUserRepository
         _db.ImagesDeProfil.Where(i => i.Id == id).Select(i => i.Contenu).FirstOrDefaultAsync();
 
     public async Task<List<UserDto>> ListAsync() =>
-        (await _db.Users.AsNoTracking().OrderBy(u => u.DiscordUsername).ThenBy(u => u.Id).ToListAsync()).Select(ToDto).ToList();
+        (await _db.Users.AsNoTracking().Include(u => u.Player).OrderBy(u => u.DiscordUsername).ThenBy(u => u.Id).ToListAsync()).Select(ToDto).ToList();
 
     public async Task<List<UserDto>> ListByRoleAsync(UserRole role) =>
-        (await _db.Users.AsNoTracking().Where(u => u.Role == role).OrderBy(u => u.Id).ToListAsync()).Select(ToDto).ToList();
+        (await _db.Users.AsNoTracking().Include(u => u.Player).Where(u => u.Role == role).OrderBy(u => u.Id).ToListAsync()).Select(ToDto).ToList();
 
     public Task<UserDto?> SetRoleAsync(long discordId, UserRole role, string promotedBy, DateTime promotedAt, bool createIfMissing) =>
         EnregistrerAsync(discordId, createIfMissing, user =>
@@ -86,7 +86,7 @@ public class UserRepository : IUserRepository
         const int Tentatives = 3;
         for (var essai = 1; ; essai++)
         {
-            var user = await _db.Users.OrderBy(u => u.Id).FirstOrDefaultAsync(u => u.DiscordId == discordId);
+            var user = await _db.Users.Include(u => u.Player).OrderBy(u => u.Id).FirstOrDefaultAsync(u => u.DiscordId == discordId);
             if (user is null)
             {
                 if (!createIfMissing) return null;
@@ -125,8 +125,9 @@ public class UserRepository : IUserRepository
         Id = u.Id,
         DiscordId = u.DiscordId,
         DiscordUsername = u.DiscordUsername,
-        AvatarUrl = u.AvatarUrl,
+        AvatarUrl = u.Photo(u.Player?.IconeRiotUrl),
         DiscordAvatarUrl = u.DiscordAvatarUrl,
+        IconeRiotUrl = u.Player?.IconeRiotUrl,
         BanniereAffichee = u.BanniereAffichee,
         ImagesChoisies = u.PhotoChoisie != null || u.BanniereChoisie != null,
         BannerUrl = u.BannerUrl,

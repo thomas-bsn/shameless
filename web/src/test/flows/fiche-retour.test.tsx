@@ -17,7 +17,7 @@ describe("« ← Retour » de la fiche joueur", () => {
     api();
     const { router } = renderApp("/joueurs?vue=soloq");
 
-    await userEvent.click(await screen.findByRole("link", { name: "Ouvrir sa fiche" }));
+    await userEvent.click(await screen.findByRole("link", { name: /Aldric/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Retour" }));
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/joueurs"));

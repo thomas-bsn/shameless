@@ -11,6 +11,15 @@ public class Player
     public string? MainRole { get; set; }
     /// <summary>Le champion (id Data Dragon) le plus joué dans ses dernières SoloQ, relu avec <see cref="MainRole"/>.</summary>
     public string? ChampionSoloQ { get; set; }
+    /// <summary>L'icône du compte Riot (son numéro), relue avec les rangs ; null tant que Riot ne l'a pas donnée.</summary>
+    public int? IconeRiot { get; set; }
+    public string? IconeRiotUrl => IconeRiot is { } n
+        ? $"https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/{n}.jpg"
+        : null;
+
+    /// <summary>La photo du Joueur : celle de son Discord principal s'il en a choisi une, sinon son icône Riot, sinon Discord.</summary>
+    public string? AvatarUrl => User is null ? IconeRiotUrl : User.Photo(IconeRiotUrl);
+
     public DateTime CreatedAt { get; set; }
     public int? LP { get; set; }
 

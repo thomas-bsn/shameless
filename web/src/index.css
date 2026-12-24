@@ -311,12 +311,12 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .choix-g
 .chute { position: absolute; top: -70px; animation: chute 4s linear infinite backwards; } .pluie > :nth-child(1) { left: 6%; animation-delay: 0.00s; animation-duration: 3.4s; } .pluie > :nth-child(2) { left: 43%; animation-delay: 0.53s; animation-duration: 4.0s; } .pluie > :nth-child(3) { left: 80%; animation-delay: 1.06s; animation-duration: 4.6s; } .pluie > :nth-child(4) { left: 27%; animation-delay: 1.59s; animation-duration: 5.2s; } .pluie > :nth-child(5) { left: 64%; animation-delay: 2.12s; animation-duration: 3.4s; } .pluie > :nth-child(6) { left: 11%; animation-delay: 2.65s; animation-duration: 4.0s; } .pluie > :nth-child(7) { left: 48%; animation-delay: 3.18s; animation-duration: 4.6s; } .pluie > :nth-child(8) { left: 85%; animation-delay: 3.71s; animation-duration: 5.2s; } .pluie > :nth-child(9) { left: 32%; animation-delay: 0.24s; animation-duration: 3.4s; } .pluie > :nth-child(10) { left: 69%; animation-delay: 0.77s; animation-duration: 4.0s; } .pluie > :nth-child(11) { left: 16%; animation-delay: 1.30s; animation-duration: 4.6s; } .pluie > :nth-child(12) { left: 53%; animation-delay: 1.83s; animation-duration: 5.2s; }
 @keyframes chute { to { translate: 0 800px; rotate: 200deg; } }
 .filtres select { padding: 0 8px; font-size: 14px; } .filtres .seg { padding: 0 10px; }
-/* Accueil sans compte : un mur de lames, sans aucun nom. */
-.mur { position: absolute; inset: 0 -8vw; display: flex; gap: 6px; }
-.mur span { flex: 1 1 0; min-width: 0; overflow: hidden; position: relative; transform: skewX(-7deg); animation: tombe 0.8s var(--ease-sec) backwards; }
-.mur span:nth-child(2) { animation-delay: 0.09s; } .mur span:nth-child(3) { animation-delay: 0.18s; } .mur span:nth-child(4) { animation-delay: 0.27s; } .mur span:nth-child(5) { animation-delay: 0.36s; }
-.mur img { position: absolute; inset: 0 -60%; width: 220%; max-width: none; height: 100%; object-fit: cover; object-position: 50% 20%; transform: skewX(7deg); }
-@media (max-width: 640px) { .mur span:nth-child(n + 4) { display: none; } }
+/* Accueil sans compte : un mur de champions où une draft se joue, sans aucun nom. */
+.mur { position: absolute; inset: -2vh -4vw; display: grid; grid-template-columns: repeat(14, 1fr); align-content: start; gap: 5px; transform: skewX(-7deg) scale(1.1); }
+.mur span { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--color-plan); filter: grayscale(1) brightness(0.28); transition: filter 0.5s, scale 0.5s var(--ease-sec), box-shadow 0.4s; }
+.mur .bleu, .mur .rouge { z-index: 1; filter: none; scale: 1.12; box-shadow: 0 0 0 4px var(--color-bleu), 0 0 50px color-mix(in srgb, var(--color-bleu) 55%, transparent); } .mur .rouge { box-shadow: 0 0 0 4px var(--color-rouge), 0 0 50px color-mix(in srgb, var(--color-rouge) 55%, transparent); }
+.mur img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 640px) { .mur { grid-template-columns: repeat(14, 20vw); inset: -2vh auto auto -140vw; } }
 /* Admin, Maintenant : une affaire en grand, deux camps qui se font face. */
 .affaire { position: relative; display: flex; gap: 6px; height: clamp(360px, 48vh, 460px); overflow: hidden; border-radius: 12px; animation: surgit 0.45s var(--ease-sec); }
 .cote-affaire { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transform: skewX(-7deg); text-align: left; background: #111; transition: flex-grow 0.45s var(--ease-sec); }

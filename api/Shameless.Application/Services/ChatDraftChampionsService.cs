@@ -97,7 +97,7 @@ public sealed class ChatDraftChampionsService
             var equipe = acces.Equipe!;
             var capitaineId = draft.Game.Series?.CapitaineOf(equipe);
             var joueur = draft.Game.Participants.FirstOrDefault(p => p.PlayerId == capitaineId)?.Player;
-            return Ok(MessageDraftChampions.PrefixeCapitaine + equipe, joueur?.Prenom ?? $"Capitaine {equipe}", joueur?.User?.AvatarUrl, equipe);
+            return Ok(MessageDraftChampions.PrefixeCapitaine + equipe, joueur?.Prenom ?? $"Capitaine {equipe}", joueur?.AvatarUrl, equipe);
         }
 
         switch (auteur)

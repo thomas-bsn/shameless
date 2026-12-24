@@ -65,10 +65,10 @@ public sealed record FicheJoueur(
             joueur.Id,
             joueur.Prenom,
             joueur.RiotId,
-            joueur.User is { } user ? new CompteDiscordLie(user.DiscordId.ToString(), user.DiscordUsername, user.AvatarUrl, true, user.BannerUrl, user.BannerColor) : null,
+            joueur.User is { } user ? new CompteDiscordLie(user.DiscordId.ToString(), user.DiscordUsername, user.Photo(null), true, user.BannerUrl, user.BannerColor) : null,
             joueur.Users
                 .OrderBy(u => u.PlayerLinkedAt).ThenBy(u => u.Id)
-                .Select(u => new CompteDiscordLie(u.DiscordId.ToString(), u.DiscordUsername, u.AvatarUrl, u.Id == joueur.UserId))
+                .Select(u => new CompteDiscordLie(u.DiscordId.ToString(), u.DiscordUsername, u.Photo(null), u.Id == joueur.UserId))
                 .ToList(),
             joueur.CurrentCost,
             RangActuel.De(joueur.RankTier, joueur.RankDivision, joueur.LP),

@@ -25,6 +25,14 @@ const players = [
 ];
 
 const vise = () => screen.findByRole("region", { name: "Joueur visé" });
+/** Les rangs de la tier list SoloQ, avec les prénoms de leurs lames. */
+const rangs = async () =>
+  new Map(
+    (await screen.findAllByRole("region", { name: /^Rang / })).map((r) => [
+      r.getAttribute("aria-label"),
+      within(r).queryAllByRole("link").map((l) => l.querySelector(".titre.truncate")!.textContent),
+    ]),
+  );
 const marches = async () =>
   (await screen.findAllByRole("region", { name: /^Marche / })).map((m) => [
     m.getAttribute("aria-label"),
@@ -77,9 +85,9 @@ describe("Joueurs en escalier", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "SoloQ" }));
     await waitFor(() => expect(router.state.location.search).toEqual({ vue: "soloq" }));
-    const parRang = new Map((await marches()) as [string, string[]][]);
-    expect(parRang.get("Marche Platinum")).toEqual(["Chloé"]);
-    expect(parRang.get("Marche Gold")).toEqual(["Bob", "Éva", "Alice"]);
+    const parRang = await rangs();
+    expect(parRang.get("Rang Platinum")).toEqual(["Chloé"]);
+    expect(parRang.get("Rang Gold")).toEqual(["Bob", "Éva", "Alice"]);
 
     await userEvent.click(screen.getByRole("button", { name: "Cost" }));
     await waitFor(() => expect(router.state.location.search).toEqual({}));
@@ -95,10 +103,10 @@ describe("Joueurs en escalier", () => {
     });
     renderApp("/joueurs?vue=soloq");
 
-    const parRang = new Map((await marches()) as [string, string[]][]);
-    expect(parRang.get("Marche Grandmaster")).toEqual(["Alice"]);
-    expect(parRang.get("Marche Master")).toEqual(["Bob"]);
-    expect(await vise()).toHaveTextContent("peak S25");
+    const parRang = await rangs();
+    expect(parRang.get("Rang Grandmaster")).toEqual(["Alice"]);
+    expect(parRang.get("Rang Master")).toEqual(["Bob"]);
+    expect(screen.getByRole("link", { name: /Alice/ })).toHaveTextContent("peak S25");
   });
 
   it("range chaque marche ligne par ligne, du meilleur en haut à gauche au plus bas en bas à droite", async () => {
@@ -138,9 +146,49 @@ describe("Joueurs en escalier", () => {
     expect(await screen.findByText(/^1 à 15 sur 40/)).toBeInTheDocument();
   });
 
+  it("closes a crowded SoloQ rank on « +N », then opens it whole with its own search", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": [
+        ...Array.from({ length: 20 }, (_, i) => player({ id: i + 1, prenom: `Or${i + 1}`, riotId: `Or${i + 1}#EUW`, rankTier: "GOLD", rankDivision: 1, lp: 99 - i })),
+        player({ id: 30, prenom: "Alice", rankTier: "SILVER" }),
+      ],
+    });
+    renderApp("/joueurs?vue=soloq");
+
+    const or = await screen.findByRole("region", { name: "Rang Gold" });
+    const visibles = within(or).getAllByRole("link").length;
+    expect(visibles).toBeLessThan(20);
+    const reste = within(or).getByRole("button", { name: "Voir les 20 joueurs Gold" });
+    expect(reste).toHaveTextContent(`+${20 - visibles}`);
+
+    await userEvent.click(reste);
+    expect(within(or).getAllByRole("link")).toHaveLength(20);
+    await userEvent.type(within(or).getByRole("searchbox", { name: "Chercher dans Gold" }), "or17");
+    expect(within(or).getAllByRole("link")).toHaveLength(1);
+    // Les autres rangs ne bougent pas.
+    expect(screen.getByRole("link", { name: /Alice/ })).toBeInTheDocument();
+
+    await userEvent.click(within(or).getByRole("button", { name: "Réduire" }));
+    expect(within(or).getAllByRole("link")).toHaveLength(visibles);
+  });
+
+  it("finds a player hidden behind « +N » from the page search", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": Array.from({ length: 20 }, (_, i) => player({ id: i + 1, prenom: `Or${i + 1}`, riotId: `Or${i + 1}#EUW`, rankTier: "GOLD", rankDivision: 1, lp: 99 - i })),
+    });
+    renderApp("/joueurs?vue=soloq");
+
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Chercher un joueur" }), "or20");
+    expect(screen.getAllByRole("link", { name: /^Or/ })).toHaveLength(1);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Chercher un joueur" }), "zzz");
+    expect(screen.getByText("Personne ne correspond")).toBeInTheDocument();
+  });
+
   it("redirects the former rankings address", async () => {
     const { router } = renderApp("/classements?vue=soloq");
-    await vise();
+    await rangs();
     expect(router.state.location.pathname).toBe("/joueurs");
     expect(router.state.location.search).toEqual({ vue: "soloq" });
   });

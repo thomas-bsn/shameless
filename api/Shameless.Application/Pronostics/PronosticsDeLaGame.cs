@@ -32,7 +32,7 @@ public sealed record PronosticsDeLaGame(
 
         JoueurPronostique? Joueur(int? playerId, Player? player, ResultatDuTitre titre) =>
             playerId is { } id
-                ? new JoueurPronostique(id, player?.Prenom ?? "", votesClos ? titre.Gagnants.Contains(id) : null, player?.User?.AvatarUrl)
+                ? new JoueurPronostique(id, player?.Prenom ?? "", votesClos ? titre.Gagnants.Contains(id) : null, player?.AvatarUrl)
                 : null;
 
         // Une game terminée a toujours commencé : sans début enregistré, sa clôture borne les pronostics. Une

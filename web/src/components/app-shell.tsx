@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarDaysIcon, CircleHelpIcon, ShieldIcon, SwordsIcon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, CircleHelpIcon, ClapperboardIcon, ShieldIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { SessionMenu } from "@/components/session-menu";
@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 /** `aussi` : les pages qui dépendent d'une entrée sans être sous son adresse. */
 const navigation = [
   { to: "/soiree", label: "Ce soir", icone: SwordsIcon, aussi: ["/series"] },
-  { to: "/historique", label: "Soirées", icone: CalendarDaysIcon, aussi: ["/games", "/clips"] },
+  { to: "/historique", label: "Soirées", icone: CalendarDaysIcon, aussi: ["/games"] },
+  { to: "/clips", label: "Clips", icone: ClapperboardIcon, aussi: [] },
   { to: "/joueurs", label: "Joueurs", icone: UsersIcon, aussi: ["/classements"] },
   { to: "/tutoriel", label: "Comment ça marche", icone: CircleHelpIcon, aussi: [] },
 ] as const;
@@ -38,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <header className="sticky top-0 z-40 flex h-16 items-center gap-1 bg-fond px-3 sm:gap-6 sm:px-6">
         <Marque />
-        <nav aria-label="Navigation principale" className="flex flex-1">
+        <nav aria-label="Navigation principale" className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
           {!visiteur &&
             navigation.map(({ to, label, icone: Icone, aussi }) => {
               const actif = ici(to, aussi);

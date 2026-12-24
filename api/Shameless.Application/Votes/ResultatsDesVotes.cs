@@ -71,7 +71,7 @@ public sealed record ResultatDuTitre(List<int> Gagnants, List<VoixDuJoueur> Deco
         var decompte = choix
             .OfType<int>()
             .GroupBy(playerId => playerId)
-            .Select(g => new VoixDuJoueur(g.Key, joueurs.GetValueOrDefault(g.Key)?.Prenom ?? "", g.Count(), joueurs.GetValueOrDefault(g.Key)?.User?.AvatarUrl))
+            .Select(g => new VoixDuJoueur(g.Key, joueurs.GetValueOrDefault(g.Key)?.Prenom ?? "", g.Count(), joueurs.GetValueOrDefault(g.Key)?.AvatarUrl))
             .OrderByDescending(v => v.Voix)
             .ThenBy(v => v.Prenom, StringComparer.OrdinalIgnoreCase)
             .ToList();

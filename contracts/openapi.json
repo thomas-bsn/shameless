@@ -7936,7 +7936,8 @@
           "bannerUrl",
           "bannerColor",
           "discordAvatarUrl",
-          "banniereChoisieUrl"
+          "banniereChoisieUrl",
+          "iconeRiotUrl"
         ],
         "type": "object",
         "properties": {
@@ -7986,6 +7987,12 @@
             ]
           },
           "banniereChoisieUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "iconeRiotUrl": {
             "type": [
               "null",
               "string"
@@ -13886,6 +13893,7 @@
       },
       "SourceDImage": {
         "enum": [
+          "Riot",
           "Discord",
           "Champion",
           "Image"

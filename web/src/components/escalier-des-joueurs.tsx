@@ -1,33 +1,30 @@
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Schemas } from "@/api/client";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { RankIcon } from "@/components/rank";
 import { Button } from "@/components/ui/button";
-import { COST_TIERS, costTier, evolutionDuCost, groupByCostTier } from "@/lib/cost";
+import { COST_TIERS, type CostTier, costTier, evolutionDuCost, groupByCostTier } from "@/lib/cost";
 import { matchesPlayerOrRole } from "@/lib/players";
-import { rankLabel, roleDeJeu, tierName } from "@/lib/ranks";
-import { compareRanks, displayRank, groupBySoloQTier } from "@/lib/soloq";
+import { rankLabel, roleDeJeu } from "@/lib/ranks";
+import { compareRanks, displayRank } from "@/lib/soloq";
 import { costTierFond, costTierTexte } from "@/lib/tier-styles";
+import { useLargeur } from "@/lib/use-largeur";
 import { cn } from "@/lib/utils";
 
 type Joueur = Schemas["PlayerDto"];
-export type Relief = "cost" | "soloq";
 
 interface Marche {
-  cle: string;
-  nom: string;
-  tete: ReactNode;
-  fond: string;
+  cle: CostTier;
   joueurs: Joueur[];
   /** Combien de joueurs ne tiennent pas sur la marche. */
   reste: number;
 }
 
-/** De la marche la plus basse à la plus haute ; onze au plus (les rangs SoloQ). */
-const HAUTEURS = ["h-14", "h-20", "h-26", "h-32", "h-38", "h-44", "h-50", "h-56", "h-62", "h-68", "h-74"];
+/** De la marche la plus basse à la plus haute. */
+const HAUTEURS = ["h-14", "h-20", "h-26", "h-32", "h-38", "h-44"];
 /** Au-delà de quatre joueurs, une marche les range sur deux lignes. */
 const colonnesDe = (n: number) => (n > 4 ? Math.ceil(n / 2) : Math.max(1, n));
 
@@ -40,26 +37,14 @@ function lignesDe({ joueurs, reste }: Marche): Joueur[][] {
 /** À cost égal, le meilleur rang d'abord. */
 const parCostPuisRang = (a: Joueur, b: Joueur) => b.currentCost - a.currentCost || compareRanks(displayRank(b), displayRank(a));
 
-function marchesDe(relief: Relief, joueurs: Joueur[]): Marche[] {
+/** Les six marches restent, même vides : la hauteur dit le palier. */
+function marchesDe(joueurs: Joueur[]): Marche[] {
   const parCost = new Map(groupByCostTier(joueurs).map((g) => [g.tier, g.players]));
-  const marches =
-    relief === "cost"
-      ? // Les six marches restent, même vides : la hauteur dit le palier.
-        COST_TIERS.map((tier) => ({
-          cle: tier,
-          nom: `Marche ${tier}`,
-          tete: <span className="titre text-4xl text-black">{tier}</span>,
-          fond: costTierFond[tier],
-          joueurs: [...(parCost.get(tier) ?? [])].sort(parCostPuisRang),
-        }))
-      : groupBySoloQTier(joueurs).map((g) => ({
-          cle: g.tier,
-          nom: `Marche ${tierName(g.tier)}`,
-          tete: <RankIcon tier={g.tier} className="size-11" />,
-          fond: "bg-plan2",
-          joueurs: g.players,
-        }));
-  return marches.reverse().map((m) => ({ ...m, reste: 0 }));
+  return COST_TIERS.map((tier) => ({
+    cle: tier,
+    joueurs: [...(parCost.get(tier) ?? [])].sort(parCostPuisRang),
+    reste: 0,
+  })).reverse();
 }
 
 /** Garde l'escalier lisible quel que soit le nombre de joueurs : les marches trop larges montrent les premiers, puis « +12 ». */
@@ -79,37 +64,25 @@ function tenir(marches: Marche[], place: number, choisi: number | undefined): Ma
 /** Un portrait et son écart, en pixels : de quoi compter ceux qui tiennent dans la largeur. */
 const PORTRAIT_PX = 66;
 
-function useLargeur(): number {
-  const [largeur, setLargeur] = useState(window.innerWidth);
-  useEffect(() => {
-    const lire = () => setLargeur(window.innerWidth);
-    window.addEventListener("resize", lire);
-    return () => window.removeEventListener("resize", lire);
-  }, []);
-  return largeur;
-}
-
-/** Les Joueurs en escalier, du plus petit au plus grand cost ou rang ; celui qu'on vise prend toute la scène. */
+/** Les Joueurs en escalier, du plus petit au plus grand cost ; celui qu'on vise prend toute la scène. */
 export function EscalierDesJoueurs({
-  relief,
   joueurs,
   recherche,
   victoires,
   hontes,
   onReste,
 }: {
-  relief: Relief;
   joueurs: Joueur[];
   recherche: string;
   victoires: ReadonlyMap<number, number>;
   hontes: ReadonlyMap<number, number>;
-  /** Ouvre la liste, sur un palier de cost quand on vient de sa marche. */
-  onReste: (palier?: string) => void;
+  /** Ouvre la liste sur le palier de la marche. */
+  onReste: (palier: string) => void;
 }) {
   const largeur = useLargeur();
   const [vise, setVise] = useState<number | null>(null);
   const escalier = useRef<HTMLDivElement>(null);
-  const toutes = useMemo(() => marchesDe(relief, joueurs), [relief, joueurs]);
+  const toutes = useMemo(() => marchesDe(joueurs), [joueurs]);
   const trouve = recherche.trim() ? joueurs.find((j) => matchesPlayerOrRole(j, recherche)) : undefined;
   const joueur = trouve ?? joueurs.find((j) => j.id === vise) ?? toutes.findLast((m) => m.joueurs.length > 0)?.joueurs[0];
   const marches = useMemo(() => tenir(toutes, Math.max(16, Math.floor((largeur - 48) / PORTRAIT_PX)), joueur?.id), [toutes, largeur, joueur?.id]);
@@ -117,7 +90,7 @@ export function EscalierDesJoueurs({
   // Sur téléphone l'escalier défile : il s'ouvre du côté des meilleurs.
   useEffect(() => {
     if (escalier.current) escalier.current.scrollLeft = escalier.current.scrollWidth;
-  }, [relief]);
+  }, []);
 
   useEffect(() => {
     const ordre = toutes.flatMap((m) => m.joueurs.map((j) => j.id));
@@ -145,7 +118,7 @@ export function EscalierDesJoueurs({
         {marches.map((m, i) => {
           const lignes = lignesDe(m);
           return (
-          <section key={m.cle} aria-label={m.nom} className="flex flex-auto flex-col items-center gap-1.5">
+          <section key={m.cle} aria-label={`Marche ${m.cle}`} className="flex flex-auto flex-col items-center gap-1.5">
             <div className="flex flex-col items-start gap-1">
               {lignes.map((ligne, n) => (
                 <div key={n} className="flex gap-1">
@@ -179,7 +152,7 @@ export function EscalierDesJoueurs({
                     <button
                       type="button"
                       aria-label={`Voir les ${m.reste} autres joueurs`}
-                      onClick={() => onReste(relief === "cost" ? m.cle : undefined)}
+                      onClick={() => onReste(m.cle)}
                       className="titre h-24 w-[58px] shrink-0 rounded-md bg-plan2 text-2xl hover:bg-white hover:text-black"
                     >
                       +{m.reste}
@@ -188,8 +161,8 @@ export function EscalierDesJoueurs({
                 </div>
               ))}
             </div>
-            <div className={cn("flex w-full items-center justify-center rounded-t-md", HAUTEURS[i], m.fond, relief === "cost" && m.cle !== costTier(joueur.currentCost) && "opacity-55")}>
-              {m.tete}
+            <div className={cn("flex w-full items-center justify-center rounded-t-md", HAUTEURS[i], costTierFond[m.cle], m.cle !== costTier(joueur.currentCost) && "opacity-55")}>
+              <span className="titre text-4xl text-black">{m.cle}</span>
             </div>
           </section>
           );

@@ -103,6 +103,7 @@ public class PlayerService : IPlayerService
         };
 
         var created = await _players.AddAsync(player);
+        await RefreshIconeAsync(created);
 
         return new PlayerResponse
         {
@@ -299,6 +300,7 @@ public class PlayerService : IPlayerService
             await _players.UpdateRankAsync(player.Id, soloTier, soloDivision, ranks.Solo?.LP);
             var (flexTier, flexDivision) = NormalizeRank(ranks.Flex);
             await _players.UpdateFlexRankAsync(player.Id, flexTier, flexDivision, ranks.Flex?.LP);
+            await RefreshIconeAsync(player);
             return null;
         }
         catch (Exception ex)
@@ -306,6 +308,13 @@ public class PlayerService : IPlayerService
             _logger.LogError(ex, "Failed to refresh rank for player {PlayerId} ({PUUID})", player.Id, player.Puuid);
             return CauseLisible(ex);
         }
+    }
+
+    /// <summary>Relit l'icône du compte. Décorative : un échec de Riot garde l'ancienne et ne compte pas comme un échec des rangs.</summary>
+    private async Task RefreshIconeAsync(PlayerDto player)
+    {
+        try { await _players.UpdateIconeRiotAsync(player.Id, await _riot.GetIconeAsync(player.Puuid!)); }
+        catch (Exception ex) { _logger.LogWarning(ex, "Profile icon unavailable for player {PlayerId}", player.Id); }
     }
 
     /// <summary>

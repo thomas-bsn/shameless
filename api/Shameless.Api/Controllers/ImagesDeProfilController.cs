@@ -13,7 +13,7 @@ namespace Shameless.Api.Controllers;
 [ApiController]
 public sealed class ImagesDeProfilController(ImagesDeProfilService images) : ControllerBase
 {
-    /// <summary>Choisit sa photo ou sa bannière : celle de Discord, un champion et son skin, ou une image envoyée.</summary>
+    /// <summary>Choisit sa photo ou sa bannière : son icône Riot (photo seulement), celle de Discord, un champion et son skin, ou une image envoyée.</summary>
     [HttpPut("profil/images/{partie}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]

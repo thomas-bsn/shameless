@@ -98,6 +98,9 @@ public sealed class RiotService : IRiotService
         return new RiotRanksDto(Solo: Rank(leagues, "RANKED_SOLO_5x5"), Flex: Rank(leagues, "RANKED_FLEX_SR"));
     }
 
+    public async Task<int?> GetIconeAsync(string puuid) =>
+        (await GetAsync<SummonerResponse>($"{_options.RegionalBaseUrl}/lol/summoner/v4/summoners/by-puuid/{Uri.EscapeDataString(puuid)}"))?.ProfileIconId;
+
     /// <summary>
     /// Un GET sur Riot ; toute réponse non réussie ou tout échec de transport devient une
     /// <see cref="RiotException"/> avec sa cause.

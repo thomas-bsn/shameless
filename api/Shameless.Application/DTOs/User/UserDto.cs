@@ -10,6 +10,7 @@ public class UserDto
     public string? DiscordUsername { get; set; }
     public string? AvatarUrl { get; set; }
     public string? DiscordAvatarUrl { get; set; }
+    public string? IconeRiotUrl { get; set; }
     public string? BanniereAffichee { get; set; }
     public bool ImagesChoisies { get; set; }
     public string? BannerUrl { get; set; }

@@ -40,7 +40,7 @@ describe("Masquer un clip du Fond", () => {
       },
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Lire le clip pentakill.mp4" }));
     const lecteur = await screen.findByRole("dialog");
     const interrupteur = await within(lecteur).findByRole("switch", { name: "Clip dans le Fond" });
@@ -63,7 +63,7 @@ describe("Masquer un clip du Fond", () => {
       "GET /clips": liste(() => [clip({ masqueDuFond: true })]),
     });
 
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
     await userEvent.click(await screen.findByRole("button", { name: "Lire le clip pentakill.mp4" }));
     const lecteur = await screen.findByRole("dialog");
 

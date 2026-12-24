@@ -26,7 +26,7 @@ public sealed record HallDeLaHonte(List<LigneHallDeLaHonte> Joueurs)
         {
             var rang = i > 0 && classes[i].Dofd == classes[i - 1].Dofd ? lignes[i - 1].Rang : i + 1;
             var (joueur, dofd) = classes[i];
-            lignes.Add(new LigneHallDeLaHonte(rang, joueur.Id, joueur.Prenom, joueur.RiotId, dofd, joueur.User?.AvatarUrl));
+            lignes.Add(new LigneHallDeLaHonte(rang, joueur.Id, joueur.Prenom, joueur.RiotId, dofd, joueur.AvatarUrl));
         }
         return new HallDeLaHonte(lignes);
     }

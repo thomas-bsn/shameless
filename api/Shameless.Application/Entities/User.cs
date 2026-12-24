@@ -8,20 +8,21 @@ public class User
     /// <summary>La photo de Discord, relue à chaque connexion.</summary>
     public string? DiscordAvatarUrl { get; set; }
 
-    /// <summary>La photo choisie sur le site (URL) ; null : celle de Discord.</summary>
+    /// <summary>La photo choisie sur le site : une URL ou <see cref="DeDiscord"/> ; null : l'icône Riot du Joueur, à défaut Discord.</summary>
     public string? PhotoChoisie { get; set; }
 
-    /// <summary>La photo à montrer partout.</summary>
-    public string? AvatarUrl => PhotoChoisie ?? DiscordAvatarUrl;
+    /// <summary>La photo à montrer partout, avec l'icône Riot de son Joueur comme photo de départ.</summary>
+    public string? Photo(string? iconeRiotUrl) =>
+        PhotoChoisie == DeDiscord ? DiscordAvatarUrl : PhotoChoisie ?? iconeRiotUrl ?? DiscordAvatarUrl;
 
-    /// <summary>La valeur de <see cref="BanniereChoisie"/> qui désigne la bannière de Discord, même si elle change ensuite.</summary>
-    public const string BanniereDeDiscord = "discord";
+    /// <summary>Le choix qui désigne l'image de Discord, même si elle change ensuite.</summary>
+    public const string DeDiscord = "discord";
 
-    /// <summary>La bannière choisie sur le site : une URL ou <see cref="BanniereDeDiscord"/> ; null : le champion le plus joué.</summary>
+    /// <summary>La bannière choisie sur le site : une URL ou <see cref="DeDiscord"/> ; null : le champion le plus joué.</summary>
     public string? BanniereChoisie { get; set; }
 
     /// <summary>La bannière choisie à montrer ; null : le champion le plus joué.</summary>
-    public string? BanniereAffichee => BanniereChoisie == BanniereDeDiscord ? BannerUrl : BanniereChoisie;
+    public string? BanniereAffichee => BanniereChoisie == DeDiscord ? BannerUrl : BanniereChoisie;
 
     /// <summary>Bannière Discord (GIF si animée) ; null si l'Utilisateur n'en a pas.</summary>
     public string? BannerUrl { get; set; }

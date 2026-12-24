@@ -16,7 +16,7 @@ namespace Shameless.Tests.Integration.Infrastructure;
 public sealed class FakeRiotService : HttpMessageHandler
 {
     private sealed record Compte(string RiotId, string Puuid, string? SoloTier, string? SoloDivision, int SoloLp,
-        string? FlexTier, string? FlexDivision, int FlexLp, string? MainRole, string? Champion);
+        string? FlexTier, string? FlexDivision, int FlexLp, string? MainRole, string? Champion, int? Icone);
 
     private readonly Dictionary<string, Compte> _accounts = new();
 
@@ -35,8 +35,8 @@ public sealed class FakeRiotService : HttpMessageHandler
 
     /// <summary>Déclare un compte ; un tier null : pas classé dans la file (SoloQ ou Flex).</summary>
     public void AddAccount(string riotId, string? tier, string? division, int lp = 0, string? mainRole = "MIDDLE",
-        string? flexTier = null, string? flexDivision = null, int flexLp = 0, string? champion = null) =>
-        _accounts[riotId] = new Compte(riotId, $"puuid-{riotId}", tier, division, lp, flexTier, flexDivision, flexLp, mainRole, champion);
+        string? flexTier = null, string? flexDivision = null, int flexLp = 0, string? champion = null, int? icone = null) =>
+        _accounts[riotId] = new Compte(riotId, $"puuid-{riotId}", tier, division, lp, flexTier, flexDivision, flexLp, mainRole, champion, icone);
 
     private readonly HashSet<string> _puuidsPerimes = new();
 
@@ -137,6 +137,9 @@ public sealed class FakeRiotService : HttpMessageHandler
                 files.Add(new { queueType = "RANKED_FLEX_SR", tier = flex, rank = compte.FlexDivision ?? "", leaguePoints = compte.FlexLp });
             return Json(files);
         }
+
+        if (chemin.StartsWith("/lol/summoner/v4/summoners/by-puuid/"))
+            return Par(chemin.Split('/')[^1])?.Icone is { } icone ? Json(new { profileIconId = icone }) : new(HttpStatusCode.NotFound);
 
         if (chemin.Contains("/lol/match/v5/matches/by-puuid/"))
         {

@@ -19,7 +19,7 @@ public class PlayerDto
     public string? PeakSeason { get; set; }
     public int PeakLp { get; set; } = 0;
     public decimal CurrentCost { get; set; }
-    /// <summary>Photo Discord du compte lié au Joueur ; null s'il n'est lié à aucun Utilisateur ou sans photo.</summary>
+    /// <summary>La photo du Joueur : choisie, sinon son icône Riot, sinon Discord ; null sans aucune des trois.</summary>
     public string? AvatarUrl { get; set; }
 
     /// <summary>La bannière choisie par son Discord principal ; null : montrer le champion le plus joué.</summary>

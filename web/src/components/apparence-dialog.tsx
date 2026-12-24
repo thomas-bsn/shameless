@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { ArrowLeftIcon, ImageUpIcon, SearchIcon } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeftIcon, ImageUpIcon, SearchIcon, SwordsIcon } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Seg } from "@/components/seg";
@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { choixDe, type ChoixDImage, imageDe, type Partie, preparerImage } from "@/lib/apparence";
+import { choixDe, type ChoixDImage, type DesComptes, imageDe, type Partie, preparerImage } from "@/lib/apparence";
 import { portraitUrl } from "@/lib/images-de-champion";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ const PARTIES: [Partie, string][] = [
   ["Banniere", "Bannière"],
 ];
 
-/** Choisir sa photo et sa bannière : celles de Discord, un champion et son skin, ou une image à soi. L'aperçu suit chaque clic. */
+/** Choisir sa photo et sa bannière : son icône Riot, celles de Discord, un champion et son skin, ou une image à soi. L'aperçu suit chaque clic. */
 export function ApparenceDialog({
   partieInitiale,
   user,
@@ -32,14 +32,17 @@ export function ApparenceDialog({
   onFermer: () => void;
 }) {
   const [partie, setPartie] = useState(partieInitiale);
-  const discord: Record<Partie, string | null> = { Photo: user.discordAvatarUrl, Banniere: user.bannerUrl };
+  const comptes: Record<Partie, DesComptes> = {
+    Photo: { Riot: user.iconeRiotUrl, Discord: user.discordAvatarUrl },
+    Banniere: { Riot: null, Discord: user.bannerUrl },
+  };
   const [depart] = useState<Record<Partie, ChoixDImage | null>>({
-    Photo: choixDe(user.avatarUrl, discord.Photo),
-    Banniere: choixDe(user.banniereChoisieUrl, discord.Banniere),
+    Photo: choixDe(user.avatarUrl, comptes.Photo),
+    Banniere: choixDe(user.banniereChoisieUrl, comptes.Banniere),
   });
   const [apparence, setApparence] = useState(depart);
   const [sources, setSources] = useState<Record<Partie, Source>>({
-    Photo: depart.Photo?.source ?? "Discord",
+    Photo: depart.Photo?.source ?? "Champion",
     Banniere: depart.Banniere?.source ?? "Champion",
   });
   const queryClient = useQueryClient();
@@ -47,10 +50,15 @@ export function ApparenceDialog({
   const enregistrer = $api.useMutation("put", "/profil/images/{partie}");
   const choix = apparence[partie];
   const source = sources[partie];
-  const photo = imageDe("Photo", apparence.Photo, discord.Photo);
-  const banniere = imageDe("Banniere", apparence.Banniere, discord.Banniere);
-  const discordUrl = discord[partie];
-  const choisir = (c: ChoixDImage) => setApparence((a) => ({ ...a, [partie]: c }));
+  const photo = imageDe("Photo", apparence.Photo, comptes.Photo);
+  const banniere = imageDe("Banniere", apparence.Banniere, comptes.Banniere);
+  const duCompte = comptes[partie];
+  const fichier = useRef<HTMLInputElement>(null);
+  const [illisible, setIllisible] = useState(false);
+  const prendre = (c: ChoixDImage) => {
+    setApparence((a) => ({ ...a, [partie]: c }));
+    setSources((s) => ({ ...s, [partie]: c.source }));
+  };
 
   const valider = async () => {
     try {
@@ -76,7 +84,7 @@ export function ApparenceDialog({
 
   return (
     <Dialog open onOpenChange={(ouvert) => !ouvert && onFermer()}>
-      <DialogContent className="grid-cols-[minmax(0,1fr)] gap-5 sm:max-w-4xl">
+      <DialogContent className="grid-cols-[minmax(0,1fr)] gap-5 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Photo et bannière</DialogTitle>
           <DialogDescription>Ce que les autres voient sur ta page de joueur.</DialogDescription>
@@ -94,32 +102,50 @@ export function ApparenceDialog({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Seg label="À modifier" valeur={partie} onChange={setPartie} options={PARTIES} />
-          <Seg
-            label="Source de l'image"
-            valeur={source}
-            onChange={(s) => {
-              setSources({ ...sources, [partie]: s });
-              if (s === "Discord") choisir({ source: "Discord" });
-            }}
-            options={[
-              ["Discord", "Discord"],
-              ["Champion", "Un champion"],
-              ["Image", "Mon image"],
-            ]}
+        <Seg label="À modifier" valeur={partie} onChange={setPartie} options={PARTIES} />
+
+        <div role="group" aria-label="Source de l'image" className={cn("grid gap-3", partie === "Photo" ? "grid-cols-4" : "grid-cols-3")}>
+          {partie === "Photo" && (
+            <Vignette nom="Icône Riot" image={duCompte.Riot} actif={source === "Riot"} disabled={!duCompte.Riot} onClick={() => prendre({ source: "Riot" })} />
+          )}
+          <Vignette nom="Discord" image={duCompte.Discord} actif={source === "Discord"} disabled={!duCompte.Discord} onClick={() => prendre({ source: "Discord" })} />
+          <Vignette
+            nom="Un champion"
+            image={choix?.source === "Champion" ? imageDe(partie, choix, duCompte) : null}
+            icone={<SwordsIcon />}
+            actif={source === "Champion"}
+            onClick={() => setSources({ ...sources, [partie]: "Champion" })}
+          />
+          <Vignette
+            nom="Mon image"
+            image={choix?.source === "Image" ? choix.url : null}
+            icone={<ImageUpIcon />}
+            actif={source === "Image"}
+            onClick={() => fichier.current?.click()}
           />
         </div>
+        <input
+          ref={fichier}
+          type="file"
+          aria-label="Fichier de l'image"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={async (e) => {
+            const choisi = e.target.files?.[0];
+            e.target.value = ""; // Reprendre le même fichier doit marcher.
+            if (!choisi) return;
+            try {
+              const url = await preparerImage(choisi, partie);
+              prendre({ source: "Image", url });
+              setIllisible(false);
+            } catch {
+              setIllisible(true);
+            }
+          }}
+        />
+        {illisible && <p className="text-rouge">Cette image est illisible. Essaie un PNG, un JPEG ou un WebP.</p>}
 
-        {source === "Champion" && <ChoixDuChampion key={partie} choix={choix?.source === "Champion" ? choix : null} onChoisir={choisir} />}
-        {source === "Image" && <ChoixDeLImage partie={partie} onChoisir={(url) => choisir({ source: "Image", url })} />}
-        {source === "Discord" && (
-          <p className="text-doux">
-            {discordUrl
-              ? `${partie === "Photo" ? "La photo" : "La bannière"} de ton compte Discord.`
-              : `Ton compte Discord n'a pas de ${partie === "Photo" ? "photo" : "bannière"} : choisis plutôt un champion ou une image.`}
-          </p>
-        )}
+        {source === "Champion" && <ChoixDuChampion key={partie} choix={choix?.source === "Champion" ? choix : null} onChoisir={prendre} />}
 
         {enregistrer.error != null && <ErrorAlert error={enregistrer.error} />}
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-trait bg-plan px-6 py-4">
@@ -235,31 +261,33 @@ function Skins({ champion, skin, onRetour, onChoisir }: { champion: Champion; sk
   );
 }
 
-function ChoixDeLImage({ partie, onChoisir }: { partie: Partie; onChoisir: (url: string) => void }) {
-  const [erreur, setErreur] = useState(false);
+/** Une source d'image, montrée par l'image qu'elle donne. */
+function Vignette({
+  nom,
+  image,
+  icone,
+  actif,
+  disabled,
+  onClick,
+}: {
+  nom: string;
+  image: string | null;
+  icone?: ReactNode;
+  actif: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div className="flex flex-col gap-2">
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-trait p-8 text-center focus-within:ring-2 focus-within:ring-ring hover:bg-plan2">
-        <ImageUpIcon aria-hidden className="size-8 text-doux" />
-        <span className="font-medium">Choisir une image</span>
-        <span className="text-sm text-doux">{partie === "Photo" ? "Carrée de préférence : elle est affichée en rond." : "En largeur de préférence, 1920 pixels ou plus pour rester nette."}</span>
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          className="sr-only"
-          onChange={async (e) => {
-            const fichier = e.target.files?.[0];
-            if (!fichier) return;
-            try {
-              onChoisir(await preparerImage(fichier, partie));
-              setErreur(false);
-            } catch {
-              setErreur(true);
-            }
-          }}
-        />
-      </label>
-      {erreur && <p className="text-rouge">Cette image est illisible. Essaie un PNG, un JPEG ou un WebP.</p>}
-    </div>
+    <button type="button" aria-pressed={actif} disabled={disabled} onClick={onClick} className="group flex min-w-0 flex-col gap-2 disabled:opacity-40">
+      <span
+        className={cn(
+          "relative grid h-24 w-full place-items-center overflow-hidden rounded-lg bg-plan2 text-doux transition [&_svg]:size-8",
+          actif ? "ring-3 ring-white" : "group-enabled:group-hover:ring-2 group-enabled:group-hover:ring-doux",
+        )}
+      >
+        {image ? <img src={image} alt="" className="absolute inset-0 size-full object-cover" /> : icone}
+      </span>
+      <span className={cn("w-full truncate text-center text-sm", actif ? "font-semibold" : "text-doux")}>{nom}</span>
+    </button>
   );
 }

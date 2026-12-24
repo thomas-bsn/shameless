@@ -247,6 +247,28 @@ describe("Profil (variante A3)", () => {
     expect(recus).toEqual([{ source: "Champion", championId: "LeeSin", skin: 0, image: null }]);
   });
 
+  it("part de l'icône Riot et permet de préférer sa photo Discord", async () => {
+    const icone = "https://exemple.test/profile-icons/29.jpg";
+    const recus: unknown[] = [];
+    mockApi(
+      routes({
+        "GET /auth/me": user({ avatarUrl: icone, iconeRiotUrl: icone, discordAvatarUrl: "https://cdn.discordapp.com/avatars/1/a.png" }),
+        "PUT /profil/images/Photo": async (r) => {
+          recus.push(await r.json());
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    renderApp("/compte");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Changer la photo" }));
+    expect(await screen.findByRole("button", { name: "Icône Riot" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Discord" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => expect(recus).toEqual([{ source: "Discord", championId: null, skin: 0, image: null }]));
+  });
+
   it("garde la fenêtre ouverte et dit pourquoi quand l'image est refusée", async () => {
     mockApi(routes({ "PUT /profil/images/Photo": problem(400, "L'image est trop lourde : 2 Mo au maximum.") }));
     renderApp("/compte");

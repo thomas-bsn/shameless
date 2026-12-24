@@ -37,7 +37,7 @@ const liste = (req: Request) => {
 describe("Clips : onglet Tous", () => {
   it("liste tous les clips à plat, avec ou sans game, dans un onglet à part", async () => {
     mockApi({ "GET /auth/me": user(), "GET /clips": liste });
-    renderApp("/clips");
+    renderApp("/clips?vue=soiree");
 
     await userEvent.click(await screen.findByRole("tab", { name: "Tous" }));
 

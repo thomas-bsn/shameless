@@ -40,7 +40,7 @@ public record GameHistoryParticipantDto(
     StatsDuParticipant? Stats,
     NoteDePerformance? Performance,
     List<string> ChampsCorriges,
-    string? AvatarUrl = null, // la photo Discord du compte lié au Joueur
+    string? AvatarUrl = null, // la photo du Joueur
     StatsDuParticipant? StatsOrigine = null, // ses stats telles que le Companion les a envoyées, sans correction
     string? ChampionOrigine = null, // le champion du rapport du Companion, sans correction
     DetailsDuJoueur? Details = null, // rôle joué, objets, sorts, runes, valeurs par minute et parts d'équipe
@@ -54,7 +54,7 @@ public record GameHistoryParticipantDto(
             participant.Player.RankDivision, participant.Player.CurrentCost, ValeursEffectives.Champion(participant),
             ValeursEffectives.Stats(participant), lecture.Note,
             participant.Corrections.Select(c => Entities.ChampCorrigeableExtensions.Nom(c.Champ)).Order().ToList(),
-            participant.Player.User?.AvatarUrl, ValeursEffectives.StatsOrigine(participant), ValeursEffectives.ChampionOrigine(participant),
+            participant.Player.AvatarUrl, ValeursEffectives.StatsOrigine(participant), ValeursEffectives.ChampionOrigine(participant),
             lecture.Details, lecture.Place, lecture.Badge, lecture.Impact);
 }
 
@@ -66,9 +66,9 @@ public record GameParticipantDto(
     decimal? Cost,
     int PlayerId,
     Picker.Role? Role = null, // le rôle attribué par l'Autorole, quand il y en a un
-    string? AvatarUrl = null // la photo Discord du compte lié au Joueur
+    string? AvatarUrl = null // la photo du Joueur
 )
 {
     public static GameParticipantDto From(Entities.Player player, Picker.Role? role = null) =>
-        new(player.Prenom, player.RiotId, player.RankTier, player.RankDivision, player.CurrentCost, player.Id, role, player.User?.AvatarUrl);
+        new(player.Prenom, player.RiotId, player.RankTier, player.RankDivision, player.CurrentCost, player.Id, role, player.AvatarUrl);
 }

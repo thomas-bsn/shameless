@@ -25,6 +25,7 @@ public interface IPlayerRepository
     /// <summary>Le Joueur lié à ce compte Discord (n'importe lequel de ses comptes), ou null.</summary>
     Task<int?> GetPlayerIdByDiscordIdAsync(long discordId);
     Task UpdatePeakAsync(int playerId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
+    Task UpdateIconeRiotAsync(int id, int? icone);
     Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil);
     Task<Player?> GetByIdAsync(int id);
 

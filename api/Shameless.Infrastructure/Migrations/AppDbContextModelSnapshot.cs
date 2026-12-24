@@ -867,6 +867,10 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("flex_rank_tier");
 
+                    b.Property<int?>("IconeRiot")
+                        .HasColumnType("integer")
+                        .HasColumnName("icone_riot");
+
                     b.Property<bool>("IsPlacement")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
