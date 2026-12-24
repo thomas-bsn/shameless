@@ -2,30 +2,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Shameless.Companion.App.App"
              RequestedThemeVariant="Dark">
-  <!-- L'habillage de Rift Voice (thomas-bsn/riftvoice), l'autre app PC de l'auteur. -->
+  <!-- Les couleurs et les polices du site. -->
   <Application.Resources>
-    <FontFamily x:Key="PoliceTitre">avares://Shameless.Companion.App/Assets/Fonts#Saira Condensed</FontFamily>
-    <FontFamily x:Key="PoliceTexte">avares://Shameless.Companion.App/Assets/Fonts#Inter Tight</FontFamily>
-    <SolidColorBrush x:Key="Fond" Color="#0F1116" />
-    <SolidColorBrush x:Key="Plan" Color="#1C1F27" />
-    <SolidColorBrush x:Key="Texte" Color="#F1F2F4" />
-    <SolidColorBrush x:Key="Doux" Color="#A9ADB8" />
-    <SolidColorBrush x:Key="Accent" Color="#34D399" />
-    <SolidColorBrush x:Key="Alerte" Color="#F0525A" />
-    <!-- Engrenage : Lucide « settings » (ISC). -->
-    <StreamGeometry x:Key="Boulon">M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z</StreamGeometry>
+    <FontFamily x:Key="PoliceTitre">avares://Shameless.Companion.App/Assets/Fonts#Companion Titre</FontFamily>
+    <FontFamily x:Key="PoliceTexte">avares://Shameless.Companion.App/Assets/Fonts#Companion Texte</FontFamily>
+    <SolidColorBrush x:Key="Fond" Color="#08080A" />
+    <SolidColorBrush x:Key="Plan" Color="#141417" />
+    <SolidColorBrush x:Key="Plan2" Color="#1F1F24" />
+    <SolidColorBrush x:Key="Gris" Color="#34343D" />
+    <SolidColorBrush x:Key="Trait" Color="#2C2C33" />
+    <SolidColorBrush x:Key="Doux" Color="#A6A6B0" />
+    <SolidColorBrush x:Key="Vert" Color="#3ECF8E" />
+    <SolidColorBrush x:Key="Or" Color="#F2C14E" />
+    <SolidColorBrush x:Key="Rouge" Color="#FF5A4F" />
   </Application.Resources>
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#34D399" AltHigh="#0F1116" RegionColor="#0F1116" BaseHigh="#F1F2F4"
-                               BaseMedium="#A9ADB8" ChromeMediumLow="#1C1F27" ChromeLow="#1C1F27" ErrorText="#F0525A" />
+        <ColorPaletteResources x:Key="Dark" Accent="#FFFFFF" RegionColor="#08080A" ErrorText="#FF5A4F" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <Style Selector="Window">
       <Setter Property="Background" Value="{StaticResource Fond}" />
-      <Setter Property="Foreground" Value="{StaticResource Texte}" />
+      <Setter Property="Foreground" Value="White" />
       <Setter Property="FontFamily" Value="{StaticResource PoliceTexte}" />
+      <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="TextBlock.titre">
       <Setter Property="FontFamily" Value="{StaticResource PoliceTitre}" />
@@ -34,39 +35,45 @@
     <Style Selector="TextBlock.doux">
       <Setter Property="Foreground" Value="{StaticResource Doux}" />
     </Style>
-    <Style Selector="Border.plan">
-      <Setter Property="Background" Value="{StaticResource Plan}" />
-      <Setter Property="CornerRadius" Value="6" />
-    </Style>
     <Style Selector="TextBox">
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Padding" Value="12,10" />
-      <Setter Property="Background" Value="#E60F1116" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,9" />
     </Style>
     <Style Selector="Button">
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Padding" Value="16,9" />
-      <Setter Property="Background" Value="#2A2E38" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="13,9" />
+      <Setter Property="Background" Value="{StaticResource Plan2}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Gris}" />
+    </Style>
     <Style Selector="Button.principal">
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="Button.principal:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Accent}" />
-      <Setter Property="Foreground" Value="#0F1116" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="Foreground" Value="Black" />
     </Style>
     <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#5EE0B0" />
+      <Setter Property="Background" Value="#D4D4D8" />
     </Style>
     <Style Selector="Ellipse.point">
-      <Setter Property="Width" Value="8" />
-      <Setter Property="Height" Value="8" />
-      <Setter Property="Fill" Value="{StaticResource Alerte}" />
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="Fill" Value="#52525C" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Ellipse.point.ok">
-      <Setter Property="Fill" Value="{StaticResource Accent}" />
+    <Style Selector="Ellipse.point.vert"><Setter Property="Fill" Value="{StaticResource Vert}" /></Style>
+    <Style Selector="Ellipse.point.or"><Setter Property="Fill" Value="{StaticResource Or}" /></Style>
+    <Style Selector="Ellipse.point.rouge"><Setter Property="Fill" Value="{StaticResource Rouge}" /></Style>
+    <Style Selector="Ellipse.point.pouls">
+      <Style.Animations>
+        <Animation Duration="0:0:0.6" IterationCount="Infinite" PlaybackDirection="Alternate">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.3" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
     </Style>
   </Application.Styles>
 </Application>

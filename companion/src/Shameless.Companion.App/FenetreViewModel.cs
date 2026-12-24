@@ -12,7 +12,11 @@ namespace Shameless.Companion.App;
 /// </summary>
 public sealed class FenetreViewModel : INotifyPropertyChanged
 {
-    private static readonly string[] Champions = ["Azir", "Yasuo", "LeeSin", "Jinx", "Thresh"];
+    private const double LargeurFenetre = 680;
+
+    private sealed record Ecran(string Titre, string Detail, string Champion, int Avancement, string Point = "", bool Pouls = false);
+
+    private readonly Dictionary<string, Bitmap> _illustrations = [];
 
     private readonly ConnexionCompanion _connexion;
     private readonly IStockageIdentifiants _stockage;
@@ -63,8 +67,8 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
     public EnvoiViewModel Envoi { get; }
     public DiagnosticViewModel Diagnostic { get; }
 
-    /// <summary>Les illustrations du fond ; vide tant qu'elles ne sont pas chargées, ou sans réseau.</summary>
-    public IReadOnlyList<Bitmap> Illustrations { get; private set; } = [];
+    /// <summary>L'illustration de l'état ; null tant qu'elle n'est pas chargée, ou sans réseau.</summary>
+    public Bitmap? Illustration => _illustrations.GetValueOrDefault(Etat.Champion);
 
     public bool UrlModifiable => InstanceOfficielle.Modifiable;
     public string UrlInstance { get; set; } = InstanceOfficielle.Url;
@@ -80,35 +84,38 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
     }
 
     public bool ClientDetecte => _clientDetecte;
-    public bool SerieReconnue => _serie is not null;
     public bool DiagnosticOuvert => _diagnosticOuvert;
-    public bool AccueilOuvert => !_diagnosticOuvert;
     public bool EchecVisible => Envoi.EchecVisible && !_changement;
     public bool FormulaireVisible => _changement || (_serie is null && !EchecVisible);
-    public bool PeutChanger => !FormulaireVisible;
+    public bool PeutChanger => !FormulaireVisible && !EchecVisible;
     public bool PeutGarder => _changement && _serie is not null;
-    public bool ScoreVisible => _serie is not null && !_changement && !EchecVisible;
+    public bool ScoreVisible => _serie is not null && !_changement;
     /// <summary>Sans Code, l'API répondrait 404 et le Code déjà gardé serait effacé.</summary>
     public bool PeutEnregistrer => !_occupe && !string.IsNullOrWhiteSpace(_code);
 
     public string Score => _serie is { } s ? $"{s.TeamAWins}-{s.TeamBWins}" : "";
-    public string Format => _serie is { } s ? $"BO{s.Format}{(s.Fearless ? " Fearless" : "")}" : "";
-    public string Equipes => _serie is { } s ? $"{string.Join(", ", s.EquipeA)}\ncontre {string.Join(", ", s.EquipeB)}" : "";
+    private string Format => _serie is { } s ? $"BO{s.Format}{(s.Fearless ? " Fearless" : "")}" : "";
 
     public string Titre => Etat.Titre;
     public string Detail => Etat.Detail;
+    public double Jauge => LargeurFenetre * Etat.Avancement / 100;
+    public bool PointVert => Etat.Point == "vert";
+    public bool PointOr => Etat.Point == "or";
+    public bool PointRouge => Etat.Point == "rouge";
+    public bool Pouls => Etat.Pouls;
 
-    private (string Titre, string Detail) Etat => this switch
+    private Ecran Etat => this switch
     {
-        { _occupe: true, FormulaireVisible: true } => ("Vérification…", "Le site cherche ta série."),
-        { _changement: true } => ("Nouveau code", _erreur ?? "Il remplacera celui de la série en cours."),
-        { EchecVisible: true } => ("Pas envoyé", $"Rien n'est perdu, la game est dans un fichier. Donne-le à un admin{Admins}."),
-        { _serie: null } => ("Entre ton code", _erreur ?? "Il est sur la page de la série, bouton Copier."),
-        { _envoiEnCours: true } => ("Envoi…", "La game est finie, les stats partent vers le site."),
-        { _enGame: true } => ("En game", "Laisse le Companion ouvert jusqu'à l'écran des stats."),
-        { _clientDetecte: false } => ("Lance LoL", "La série est reconnue. Ouvre le client, je m'occupe du reste."),
-        { _vientDEnvoyer: true } => ("Envoyé", "Les stats sont sur le site. Prêt pour la suivante."),
-        _ => ("Prêt", "Lance la game normalement."),
+        { _occupe: true, FormulaireVisible: true } => new("Vérification…", "Le site cherche ta série.", "Azir", 10, "or", true),
+        { _changement: true } => new("Nouveau code", _erreur ?? "Il remplace celui de la série en cours.", "Azir", 0),
+        { EchecVisible: true } => new("Pas envoyé", $"Rien n'est perdu, la game est dans un fichier. Donne-le à un admin{Admins}.", "Amumu", 85, "rouge"),
+        { _serie: null, _vientDEnvoyer: true, _erreur: null } => new("Série finie", "Tu en refais une ? Entre son code.", "Azir", 100),
+        { _serie: null } => new("Entre ton code", _erreur ?? "Il est sur la page de la série, bouton Copier.", "Azir", 0),
+        { _envoiEnCours: true } => new("Envoi…", "La game est finie, les stats partent vers le site.", "Jinx", 85, "or", true),
+        { _enGame: true } => new("En game", "Laisse le Companion ouvert jusqu'à l'écran des stats.", "LeeSin", 65, "vert", true),
+        { _clientDetecte: false } => new("Lance LoL", "La série est reconnue. Ouvre le client, je m'occupe du reste.", "Yasuo", 25, "or"),
+        { _vientDEnvoyer: true } => new("Envoyé", "Les stats sont sur le site. Prêt pour la suivante.", "Jinx", 100, "vert"),
+        _ => new("Prêt", "Lance la game normalement.", "Yasuo", 45, "vert"),
     };
 
     private string Admins =>
@@ -156,21 +163,21 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
         Notifier();
     }
 
-    /// <summary>Les illustrations officielles de Riot (Data Dragon) ; sans réseau, le fond reste uni.</summary>
+    /// <summary>Les illustrations officielles de Riot (Data Dragon) ; sans réseau, leur cadre reste uni.</summary>
     public async Task ChargerIllustrationsAsync(HttpClient http)
     {
         try
         {
-            Illustrations = await Task.WhenAll(Champions.Select(async c =>
+            foreach (var champion in new[] { Etat.Champion, "Azir", "Yasuo", "LeeSin", "Jinx", "Amumu" }.Distinct())
             {
-                var octets = await http.GetByteArrayAsync($"https://ddragon.leagueoflegends.com/cdn/img/champion/loading/{c}_0.jpg");
-                return new Bitmap(new MemoryStream(octets));
-            }));
-            Notifier();
+                var octets = await http.GetByteArrayAsync($"https://ddragon.leagueoflegends.com/cdn/img/champion/centered/{champion}_0.jpg");
+                _illustrations[champion] = Bitmap.DecodeToWidth(new MemoryStream(octets), 760);
+                Notifier();
+            }
         }
         catch (Exception e)
         {
-            _journal.Ecrire($"Illustrations du fond non chargées : {e.Message}");
+            _journal.Ecrire($"Illustrations non chargées : {e.Message}");
         }
     }
 
@@ -212,7 +219,7 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
                 }
                 _serie = null;
                 _erreur = _vientDEnvoyer
-                    ? "Stats envoyées, série finie. Tu en refais une ? Entre son code."
+                    ? null
                     : "Ce code ne marche pas : il a changé, ou la série est finie.";
                 if (saisi || !_changement) _code = "";
                 _changement = false;

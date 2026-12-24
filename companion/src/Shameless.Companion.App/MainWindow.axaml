@@ -5,123 +5,98 @@
         x:DataType="app:FenetreViewModel"
         Title="Shameless Companion"
         Icon="/Assets/companion.png"
-        Width="720" Height="400" CanResize="False"
+        Width="680" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterScreen">
-  <Panel>
-    <!-- Le mur d'illustrations, qui se fond dans l'écran. -->
-    <ItemsControl ItemsSource="{Binding Illustrations}" Opacity="0.75" Height="300" VerticalAlignment="Top">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate><Image Source="{Binding}" Stretch="UniformToFill" Margin="1,0" /></DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-    <Rectangle Height="302" VerticalAlignment="Top">
-      <Rectangle.Fill>
-        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-          <GradientStop Offset="0" Color="#4D0F1116" />
-          <GradientStop Offset="0.6" Color="#8C0F1116" />
-          <GradientStop Offset="1" Color="#FF0F1116" />
-        </LinearGradientBrush>
-      </Rectangle.Fill>
-    </Rectangle>
-
-    <Grid RowDefinitions="Auto,*">
-      <Grid ColumnDefinitions="*,Auto,Auto" Margin="24,14,16,0">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Border Width="28" Height="28" CornerRadius="6" ClipToBounds="True">
-            <Image Source="/Assets/companion.png" Stretch="UniformToFill" />
-          </Border>
-          <TextBlock Classes="titre" Text="SHAMELESS COMPANION" FontSize="20" LetterSpacing="1" VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="0,0,10,0">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Classes="point" Classes.ok="{Binding ClientDetecte}" />
-            <TextBlock Text="LoL" FontSize="13" VerticalAlignment="Center" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Classes="point" Classes.ok="{Binding SerieReconnue}" />
-            <TextBlock Text="Série" FontSize="13" VerticalAlignment="Center" />
-          </StackPanel>
-        </StackPanel>
-        <Button Grid.Column="2" Background="Transparent" Padding="7" Click="OnDiagnostic"
-                ToolTip.Tip="Diagnostic" AutomationProperties.Name="Diagnostic">
-          <Path Data="{StaticResource Boulon}" Width="20" Height="20" Stretch="Uniform" Stroke="{StaticResource Texte}"
-                StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" />
-        </Button>
-      </Grid>
-
-      <!-- Accueil : ce qu'il faut faire, ou ce qui se passe. -->
-      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="24,0,24,26" IsVisible="{Binding AccueilOuvert}">
-        <StackPanel VerticalAlignment="Bottom" Spacing="16">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="titre" Text="{Binding Titre}" FontSize="52" />
-            <TextBlock Text="{Binding Detail}" FontSize="16" Foreground="#C3C7D0" TextWrapping="Wrap" />
-          </StackPanel>
-          <!-- Version Debug seulement : l'exécutable officiel ne connaît que son Instance. -->
-          <TextBox Text="{Binding UrlInstance}" AutomationProperties.Name="Adresse de l'API (Debug)" Foreground="#FBBF24">
-            <TextBox.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="UrlModifiable" />
-                <Binding Path="FormulaireVisible" />
-              </MultiBinding>
-            </TextBox.IsVisible>
-          </TextBox>
-          <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding FormulaireVisible}">
-            <TextBox Text="{Binding Code}" PasswordChar="•" Watermark="Code de la série" AutomationProperties.Name="Code de la série" />
-            <Button Grid.Column="1" Classes="principal" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="Enregistrer"
-                    IsDefault="True" Click="OnConnecter" IsEnabled="{Binding PeutEnregistrer}" />
-            <Button Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="Garder l'ancien" Click="OnGarder"
-                    IsVisible="{Binding PeutGarder}" />
-          </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding PeutChanger}">
-            <Button Classes="principal" Content="Ouvrir le fichier" Click="OnOuvrirFichier" IsVisible="{Binding EchecVisible}" />
-            <Button Content="Réessayer" Click="OnReessayer" IsVisible="{Binding EchecVisible}" />
-            <Button Content="J'ai compris" Click="OnCompris" IsVisible="{Binding EchecVisible}" />
-            <Button Content="Changer de code" Click="OnChanger" />
-          </StackPanel>
-        </StackPanel>
-        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="24,0,0,0" MaxWidth="250" IsVisible="{Binding ScoreVisible}">
-          <TextBlock Classes="doux" Text="{Binding Format}" FontSize="13" TextAlignment="Right" />
-          <TextBlock Classes="titre" Text="{Binding Score}" FontSize="80" TextAlignment="Right" />
-          <TextBlock Classes="doux" Text="{Binding Equipes}" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" />
-        </StackPanel>
-      </Grid>
-
-      <!-- Diagnostic : la console et les fichiers des games. -->
-      <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="24,8,24,20" IsVisible="{Binding DiagnosticOuvert}">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="titre" Text="Diagnostic" FontSize="32" />
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Content="Tester la connexion" Click="OnTester" />
-            <Button Content="Copier" Click="OnCopier" />
-            <Button Content="Retour" Click="OnDiagnostic" />
-          </StackPanel>
-        </Grid>
-        <Border Grid.Row="1" Background="#F2090A0E" CornerRadius="6" Margin="0,8" Padding="12,8">
-          <ScrollViewer x:Name="Defilement">
-            <SelectableTextBlock x:Name="Console" Text="{Binding Diagnostic.Console}" TextWrapping="Wrap" LineHeight="19"
-                                 FontFamily="Consolas,Menlo,monospace" FontSize="12" />
-          </ScrollViewer>
-        </Border>
-        <Panel Grid.Row="2">
-          <TextBlock Classes="doux" Text="Le fichier JSON de chaque game apparaîtra ici." FontSize="13" IsVisible="{Binding Diagnostic.SansFichier}" />
-          <ItemsControl ItemsSource="{Binding Diagnostic.Fichiers}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="app:FichierDeGame">
-                <Border Classes="plan" Margin="0,0,0,4" Padding="12,2,2,2">
-                  <Grid ColumnDefinitions="Auto,*,Auto">
-                    <TextBlock Text="{Binding Date}" FontSize="13" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Classes="doux" Text="{Binding Nom}" FontSize="13" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <Button Grid.Column="2" Content="Voir le JSON" Padding="12,5" FontSize="13" Click="OnVoirFichier" />
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+  <!-- Le bandeau, à laisser dans un coin de l'écran. Seul le diagnostic, déplié dessous, change la hauteur. -->
+  <StackPanel>
+    <Grid ColumnDefinitions="200,*,Auto" Height="176" ClipToBounds="True">
+      <Border Margin="-16,0,0,0" ClipToBounds="True" Background="{StaticResource Plan2}" RenderTransform="skewX(-7deg)">
+        <Panel RenderTransform="skewX(7deg)">
+          <Image Source="{Binding Illustration}" Stretch="UniformToFill" Margin="-24,0" />
+          <Rectangle Fill="#70000000" Margin="-24,0" />
+          <TextBlock Classes="titre" Text="{Binding Score}" FontSize="80" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     IsVisible="{Binding ScoreVisible}" />
         </Panel>
-      </Grid>
+      </Border>
+
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="24,0,8,0" Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Ellipse Classes="point" Classes.vert="{Binding PointVert}" Classes.or="{Binding PointOr}" Classes.rouge="{Binding PointRouge}"
+                   Classes.pouls="{Binding Pouls}" />
+          <TextBlock Classes="titre" Text="{Binding Titre}" FontSize="42" />
+        </StackPanel>
+        <TextBlock Classes="doux" Text="{Binding Detail}" TextWrapping="Wrap" />
+        <!-- Version Debug seulement : l'exécutable officiel ne connaît que son Instance. -->
+        <TextBox Text="{Binding UrlInstance}" AutomationProperties.Name="Adresse de l'API (Debug)" Foreground="{StaticResource Or}" Padding="12,5">
+          <TextBox.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="UrlModifiable" />
+              <Binding Path="FormulaireVisible" />
+            </MultiBinding>
+          </TextBox.IsVisible>
+        </TextBox>
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding FormulaireVisible}">
+          <TextBox Text="{Binding Code}" PasswordChar="•" Watermark="Code de la série" AutomationProperties.Name="Code de la série" />
+          <Button Grid.Column="1" Classes="principal" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="Enregistrer"
+                  IsDefault="True" Click="OnConnecter" IsEnabled="{Binding PeutEnregistrer}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding EchecVisible}">
+          <Button Classes="principal" Content="Réessayer" Click="OnReessayer" />
+          <Button Content="Ouvrir le fichier" Click="OnOuvrirFichier" />
+          <Button Content="J'ai compris" Click="OnCompris" />
+        </StackPanel>
+      </StackPanel>
+
+      <Panel Grid.Column="2" Margin="8,14,14,14">
+        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Padding="8" Click="OnDiagnostic"
+                ToolTip.Tip="Diagnostic" AutomationProperties.Name="Diagnostic">
+          <Path Data="M7 3.3h10L22 12l-5 8.7H7L2 12z M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0z" Width="21" Height="20" Stretch="Uniform"
+                Stroke="White" StrokeThickness="2" StrokeJoin="Round" />
+        </Button>
+        <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Changer de code" Click="OnChanger" IsVisible="{Binding PeutChanger}" />
+        <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Garder l'ancien" Click="OnGarder" IsVisible="{Binding PeutGarder}" />
+      </Panel>
     </Grid>
-  </Panel>
+
+    <!-- Où en est la game : du code à l'envoi. -->
+    <Border Height="4" Background="{StaticResource Plan2}">
+      <Border Background="White" HorizontalAlignment="Left" Width="{Binding Jauge}">
+        <Border.Transitions>
+          <Transitions><DoubleTransition Property="Width" Duration="0:0:0.6" Easing="CubicEaseOut" /></Transitions>
+        </Border.Transitions>
+      </Border>
+    </Border>
+
+    <Grid RowDefinitions="Auto,*,Auto" Height="400" Margin="16" IsVisible="{Binding DiagnosticOuvert}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="titre" Text="Diagnostic" FontSize="34" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Tester la connexion" Click="OnTester" />
+          <Button Content="Copier la console" Click="OnCopier" />
+        </StackPanel>
+      </Grid>
+      <Border Grid.Row="1" Background="Black" CornerRadius="8" Margin="0,12" Padding="12">
+        <ScrollViewer x:Name="Defilement">
+          <SelectableTextBlock x:Name="Console" Text="{Binding Diagnostic.Console}" TextWrapping="Wrap" LineHeight="20"
+                               FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+        </ScrollViewer>
+      </Border>
+      <Panel Grid.Row="2">
+        <TextBlock Classes="doux" Text="Le fichier JSON de chaque game apparaîtra ici." IsVisible="{Binding Diagnostic.SansFichier}" />
+        <ItemsControl ItemsSource="{Binding Diagnostic.Fichiers}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:FichierDeGame">
+              <Border Background="{StaticResource Plan}" CornerRadius="8" Margin="0,0,0,6" Padding="12,4,4,4">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <TextBlock Text="{Binding Date}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="doux" Text="{Binding Nom}" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="2" Content="Voir le JSON" Padding="12,6" Click="OnVoirFichier" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Panel>
+    </Grid>
+  </StackPanel>
 </Window>
