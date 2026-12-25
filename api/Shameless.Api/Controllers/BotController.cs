@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Shameless.Api.Auth;
@@ -5,6 +6,8 @@ using Shameless.Api.Extensions;
 using Shameless.Api.Models.Requests.Series;
 using Shameless.Application.Bot;
 using Shameless.Application.Clips;
+using Shameless.Application.Cost;
+using Shameless.Application.Interfaces;
 using Shameless.Application.Services;
 
 namespace Shameless.Api.Controllers;
@@ -78,7 +81,22 @@ public sealed class BotController : ControllerBase
         await _games.GetPourLeBotAsync(id) is { } game
             ? game
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game n'existe pas.");
+
+    /// <summary>
+    /// Le tier de cost de chaque Compte Discord lié à un Joueur. Le bot relit cette liste et y aligne les rôles du
+    /// serveur : un compte absent n'est plus lié et perd son rôle.
+    /// </summary>
+    [HttpGet("costs")]
+    [ProducesResponseType<List<CostDuBot>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public async Task<List<CostDuBot>> GetCosts([FromServices] IPlayerRepository players) =>
+        (await players.GetCostsParDiscordAsync())
+            .Select(c => new CostDuBot(c.Key.ToString(CultureInfo.InvariantCulture), ReglesDuCost.TierDuCost(c.Value)))
+            .ToList();
 }
 
 /// <param name="TailleMaxClipOctets">La taille maximale d'un clip en vigueur (ADR 0025).</param>
 public sealed record SantePourLeBot(string Status, long TailleMaxClipOctets);
+
+/// <param name="Tier">D, C, B, A, S ou SS, arrondi comme sur le site.</param>
+public sealed record CostDuBot(string DiscordId, string Tier);

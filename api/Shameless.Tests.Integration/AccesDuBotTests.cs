@@ -39,6 +39,32 @@ public class AccesDuBotTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Le_bot_lit_le_tier_de_cost_de_chaque_discord_lie()
+    {
+        var admin = Factory.CreateAdminClient();
+        var alice = await CreatePlayerAsync(admin, "Alice");
+        await CreatePlayerAsync(admin, "Sans Discord");
+        (await admin.PutAsJsonAsync($"/players/{alice}/cost", new { cost = 4.5m }, Ct)).EnsureSuccessStatusCode();
+        await LierADiscordAsync(alice, "111111111111111111");
+        await LierADiscordAsync(alice, "222222222222222222");
+
+        Assert.Equal(["111111111111111111:S", "222222222222222222:S"], await CostsAsync()); // 4,5 → S, comme le site
+
+        (await Factory.CreateSignedInClient("222222222222222222").DeleteAsync("/players/link", Ct)).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"/players/{alice}/cost", new { cost = 2m }, Ct)).EnsureSuccessStatusCode();
+
+        Assert.Equal(["111111111111111111:C"], await CostsAsync());
+
+        (await admin.DeleteAsync($"/players/{alice}", Ct)).EnsureSuccessStatusCode();
+
+        Assert.Empty(await CostsAsync());
+
+        async Task<List<string>> CostsAsync() =>
+            (await ReadJsonAsync(await Factory.CreateBotClient().GetAsync("/bot/costs", Ct))).EnumerateArray()
+                .Select(c => $"{c.GetProperty("discordId").GetString()}:{c.GetProperty("tier").GetString()}").Order().ToList();
+    }
+
+    [Fact]
     public async Task Une_game_inconnue_repond_404_au_bot()
     {
         await AssertRefusAsync(await Factory.CreateBotClient().GetAsync("/bot/games/999", Ct), HttpStatusCode.NotFound);

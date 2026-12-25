@@ -934,6 +934,64 @@
         }
       }
     },
+    "/bot/costs": {
+      "get": {
+        "tags": [
+          "Bot"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostDuBot"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostDuBot"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostDuBot"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/catalogue": {
       "get": {
         "tags": [
@@ -10451,6 +10509,21 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CostDuBot": {
+        "required": [
+          "discordId",
+          "tier"
+        ],
+        "type": "object",
+        "properties": {
+          "discordId": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
           }
         }
       },

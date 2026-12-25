@@ -178,6 +178,10 @@ public class PlayerRepository : IPlayerRepository
     public Task<int?> GetPlayerIdByDiscordIdAsync(long discordId) =>
         _db.Users.AsNoTracking().Where(u => u.DiscordId == discordId).Select(u => u.PlayerId).FirstOrDefaultAsync();
 
+    public Task<Dictionary<long, decimal>> GetCostsParDiscordAsync() =>
+        _db.Users.Where(u => u.Player != null).Select(u => new { u.DiscordId, u.Player!.CurrentCost })
+            .ToDictionaryAsync(u => u.DiscordId, u => u.CurrentCost);
+
     public async Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil)
     {
         var player = await _db.Players.FindAsync(id);

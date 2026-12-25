@@ -30,6 +30,9 @@ public interface IPlayerRepository
 
     /// <summary>Le Joueur lié à ce compte Discord (n'importe lequel de ses comptes), ou null.</summary>
     Task<int?> GetPlayerIdByDiscordIdAsync(long discordId);
+
+    /// <summary>Le cost actuel derrière chaque Compte Discord lié : un Joueur qui en a plusieurs y est plusieurs fois.</summary>
+    Task<Dictionary<long, decimal>> GetCostsParDiscordAsync();
     Task UpdatePeakAsync(int playerId, string? peakTier, int? peakDivision, string? peakSeason, int peakLp);
     Task UpdateIconeRiotAsync(int id, int? icone);
     Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil);

@@ -957,6 +957,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bot/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CostDuBot"][];
+                        "application/json": components["schemas"]["CostDuBot"][];
+                        "text/json": components["schemas"]["CostDuBot"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalogue": {
         parameters: {
             query?: never;
@@ -8504,6 +8559,10 @@ export interface components {
             perk4: null | number;
             /** Format: int32 */
             perk5: null | number;
+        };
+        CostDuBot: {
+            discordId: string;
+            tier: string;
         };
         CostMensuelHistorique: {
             /** Format: date */

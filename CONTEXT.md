@@ -319,7 +319,8 @@ kills, CS, niveau, etc.), avec les objectifs en repères.
 - **Cible** (ou **Vue en cibles**) : la vue de l'onglet Performance d'une Game où les dix joueurs
 sont placés en anneaux autour d'un centre selon leur note, avec leur badge MVP ou ACE.
 - **Bot** : le bot Discord global, dans un repo séparé. Pour Shameless, il annonce les  
-séries, poste les récaps, gère les votes et rattache les clips. Il échange avec l'API  
+séries, poste les récaps, gère les votes, rattache les clips et donne à chaque Compte Discord lié un rôle
+à son tier de cost. Il échange avec l'API  
 par deux identités machine distinctes (ADR 0013) : l'API l'appelle (candidats vocaux,  
 webhooks `teams_formed`, `captain_link`, `spectator_link`, `game_started`, `game_completed`), et il appelle les routes  
 `/bot/…` de l'API avec sa propre clé. Ce n'est jamais un utilisateur connecté.
