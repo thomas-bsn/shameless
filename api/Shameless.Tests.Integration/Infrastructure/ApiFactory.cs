@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Shameless.Api.Interfaces;
 using Shameless.Application.BackgroundJobs;
+using Shameless.Application.Bot;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Services;
 using Shameless.Infrastructure.Data;
@@ -87,6 +88,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await using var db = CreateDbContext();
         await db.Database.ExecuteSqlRawAsync(
             "TRUNCATE pronostics, clips, bulletins_de_vote, spectateurs_de_game, evenements_bot, rapports_companion, drafts_champions_actions, drafts_champions, liens_acces, picker_session_players, picker_sessions, custom_game_participants, custom_games, series_players, best_of_series, soirees, player_monthly_costs, players, users RESTART IDENTITY CASCADE");
+
+        await db.LiaisonBot.ExecuteUpdateAsync(s => s
+            .SetProperty(l => l.CodeEmpreinte, (string?)null).SetProperty(l => l.CodeExpireLe, (DateTime?)null)
+            .SetProperty(l => l.BotUrl, (string?)null).SetProperty(l => l.Secrets, (string?)null).SetProperty(l => l.LieeLe, (DateTime?)null));
+        Services.GetRequiredService<ReglagesDuBot>().RevenirAuxVariables();
 
         // La base vide est celle d'un premier démarrage : la configuration redonne son Superadministrateur de test.
         await using var scope = Services.CreateAsyncScope();

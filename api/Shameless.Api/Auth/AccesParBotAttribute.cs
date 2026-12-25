@@ -16,7 +16,7 @@ namespace Shameless.Api.Auth;
 /// <remarks>
 /// Ce n'est pas un schéma d'authentification : le bot n'est jamais un « utilisateur connecté » et la
 /// clé n'ouvre donc aucune route des Utilisateurs. Inversement, une session n'ouvre aucune route du bot.
-/// La clé se change (ou se révoque, vide) par l'env, sans changement de code.
+/// La clé se change depuis Admin > Bot (ADR 0024), ou par l'env ; vide, tout est refusé.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class AccesParBotAttribute : Attribute, IAllowAnonymous, IAuthorizationFilter, IOrderedFilter

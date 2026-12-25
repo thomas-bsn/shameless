@@ -47,8 +47,7 @@ public sealed class PublicationWebhooksBotJob : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        if (!_bot.Value.WebhooksActifs) return;
-
+        // Tourne même sans bot lié : la liaison peut arriver à tout moment (ADR 0024).
         while (!ct.IsCancellationRequested)
         {
             await Task.Delay(_publication.Value.Interval, _clock, ct);

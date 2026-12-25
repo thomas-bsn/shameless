@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Shameless.Application.BackgroundJobs;
 using Shameless.Application.Bot;
 using Shameless.Application.Clips;
@@ -29,7 +30,11 @@ public static class OptionsExtensions
             .Bind(configuration.GetSection(FermetureAutomatiqueSoireeOptions.Section));
 
         services.AddOptions<BotOptions>()
-            .Bind(configuration.GetSection(BotOptions.Section));
+            .Bind(configuration.GetSection(BotOptions.Section))
+            .PostConfigure<IOptions<AuthOptions>>((bot, auth) =>
+            {
+                if (string.IsNullOrWhiteSpace(bot.WebUrl)) bot.WebUrl = auth.Value.ReturnOrigins.FirstOrDefault();
+            });
 
         services.AddOptions<PublicationWebhooksBotOptions>()
             .Bind(configuration.GetSection(PublicationWebhooksBotOptions.Section));

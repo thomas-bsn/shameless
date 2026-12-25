@@ -7,10 +7,12 @@ namespace Shameless.Api.Auth;
 public static class Policies
 {
     public const string Admin = "Admin";
+    public const string Superadmin = "Superadmin";
 }
 
 /// <summary>Admin = Administrateur ou Superadministrateur en base, relu à chaque requête (ADR 0017).</summary>
-public sealed class AdminRequirement : IAuthorizationRequirement;
+/// <param name="SuperadminSeulement">Un simple Administrateur ne suffit pas.</param>
+public sealed record AdminRequirement(bool SuperadminSeulement = false) : IAuthorizationRequirement;
 
 public sealed class AdminHandler(IUserRepository users) : AuthorizationHandler<AdminRequirement>
 {
@@ -19,7 +21,7 @@ public sealed class AdminHandler(IUserRepository users) : AuthorizationHandler<A
         if (context.User.DiscordIdOrNull() is not { } discordId) return;
 
         var user = await users.GetByDiscordIdAsync(discordId);
-        if (user is { Role: UserRole.Administrateur or UserRole.Superadministrateur })
+        if (user?.Role == UserRole.Superadministrateur || (user?.Role == UserRole.Administrateur && !requirement.SuperadminSeulement))
             context.Succeed(requirement);
     }
 }

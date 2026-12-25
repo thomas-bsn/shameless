@@ -17,7 +17,8 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
         "GET health",
         "GET champions",
         "GET catalogue",
-        "GET companion/administrateurs"
+        "GET companion/administrateurs",
+        "POST liaison-bot"
     ];
 
     public static TheoryData<string> AdminActions() =>

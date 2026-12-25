@@ -35,6 +35,7 @@ public class AppDbContext : DbContext
     public DbSet<MessageDraftChampions> MessagesDraftChampions => Set<MessageDraftChampions>();
     public DbSet<RapportCompanion> RapportsCompanion => Set<RapportCompanion>();
     public DbSet<EvenementBot> EvenementsBot => Set<EvenementBot>();
+    public DbSet<LiaisonBot> LiaisonBot => Set<LiaisonBot>();
     public DbSet<BulletinDeVote> BulletinsDeVote => Set<BulletinDeVote>();
     public DbSet<SpectateurDeGame> SpectateursDeGame => Set<SpectateurDeGame>();
     public DbSet<Pronostic> Pronostics => Set<Pronostic>();
@@ -233,6 +234,7 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new MessageDraftChampionsConfiguration());
         modelBuilder.ApplyConfiguration(new RapportCompanionConfiguration());
         modelBuilder.ApplyConfiguration(new EvenementBotConfiguration());
+        modelBuilder.ApplyConfiguration(new LiaisonBotConfiguration());
         modelBuilder.ApplyConfiguration(new BulletinDeVoteConfiguration());
         modelBuilder.ApplyConfiguration(new SpectateurDeGameConfiguration());
         modelBuilder.ApplyConfiguration(new PronosticConfiguration());

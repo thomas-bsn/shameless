@@ -21,6 +21,7 @@ namespace Shameless.Infrastructure.Integrations.Bot;
 public sealed class BotDiscordClient : IBotDiscord
 {
     public const string CheminCandidatsVocaux = "internal/shameless/voice-candidates";
+    public const string CheminSante = "internal/shameless/health";
     public const string CheminWebhook = "internal/shameless/webhook";
 
     /// <summary>Le JSON du contrat du bot : snake_case, nulls omis (tout champ du snapshot est optionnel).</summary>
@@ -53,7 +54,7 @@ public sealed class BotDiscordClient : IBotDiscord
             using var response = await _http.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
                 throw new BotIndisponibleException(response.StatusCode == HttpStatusCode.Unauthorized
-                    ? "Le bot Discord refuse la clé de l'API : vérifiez SHAMELESS_BOT_API_KEY des deux côtés."
+                    ? "Le bot Discord refuse la clé de l'API : vérifiez la liaison dans Admin > Bot."
                     : "Le bot Discord n'est pas prêt : réessayez dans un instant.");
 
             var body = await response.Content.ReadFromJsonAsync<CandidatsVocauxJson>(Json, cancellationToken)
@@ -65,6 +66,44 @@ public sealed class BotDiscordClient : IBotDiscord
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             throw new BotIndisponibleException("Le bot Discord ne répond pas : réessayez dans un instant.", ex);
+        }
+    }
+
+    public async Task<SanteDuBot> GetSanteAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_options.AppelsActifs)
+            throw new BotIndisponibleException("Aucun bot Discord n'est lié à cette Instance, ou sa clé manque.");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, Url(CheminSante));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.OutboundApiKey);
+        if (_options.WebhooksActifs) Signer(request, []);
+        try
+        {
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                return new SanteDuBot(true, false, "Uchuu refuse la clé de Shameless : refais la liaison avec un nouveau code.", null);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new SanteDuBot(true, null, "Uchuu ne connaît pas encore cette vérification : mets le bot à jour, ou vérifie son adresse.", null);
+            if (!response.IsSuccessStatusCode)
+                return new SanteDuBot(true, null, $"Uchuu a répondu une erreur (HTTP {(int)response.StatusCode}).", null);
+
+            var sante = await response.Content.ReadFromJsonAsync<SanteJson>(Json, cancellationToken) ?? new SanteJson();
+            return new SanteDuBot(true, true, null, new DetailDeLaSante(
+                sante.WebhookSignatureOk,
+                sante.Discord?.Connected ?? false,
+                sante.Discord?.LatencyMs,
+                sante.Guild?.Name,
+                sante.Api?.Ok ?? false,
+                sante.Api?.Error,
+                (sante.Features ?? []).Select(f => new FonctionDuBot(f.Key, f.Label, f.Enabled, f.Channel?.Name, f.Ok, f.Problem)).ToList()));
+        }
+        catch (JsonException)
+        {
+            return new SanteDuBot(true, null, "La réponse d'Uchuu est illisible : vérifie l'adresse du bot.", null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return new SanteDuBot(false, null, "Uchuu ne répond pas : vérifie qu'il est lancé et que son adresse est la bonne.", null);
         }
     }
 
@@ -81,12 +120,10 @@ public sealed class BotDiscordClient : IBotDiscord
             occurred_at = webhook.OccurredAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
             data = webhook.Data
         }, Json);
-        var timestamp = _clock.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, Url(CheminWebhook));
         request.Content = new ByteArrayContent(corps) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } };
-        request.Headers.Add("X-Shameless-Timestamp", timestamp);
-        request.Headers.Add("X-Shameless-Signature", Signature(_options.WebhookSecret!, timestamp, corps));
+        Signer(request, corps);
         try
         {
             using var response = await _http.SendAsync(request, cancellationToken);
@@ -104,6 +141,14 @@ public sealed class BotDiscordClient : IBotDiscord
         }
     }
 
+    /// <summary>Signe ce corps avec un timestamp frais.</summary>
+    private void Signer(HttpRequestMessage request, byte[] corps)
+    {
+        var timestamp = _clock.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        request.Headers.Add("X-Shameless-Timestamp", timestamp);
+        request.Headers.Add("X-Shameless-Signature", Signature(_options.WebhookSecret!, timestamp, corps));
+    }
+
     /// <summary><c>sha256=</c> + hex(HMAC-SHA256(secret, <c>"{timestamp}."</c> + corps)).</summary>
     public static string Signature(string secret, string timestamp, byte[] corps)
     {
@@ -114,4 +159,15 @@ public sealed class BotDiscordClient : IBotDiscord
     private Uri Url(string chemin) => new(new Uri(_options.Url!.TrimEnd('/') + "/"), chemin);
 
     private sealed record CandidatsVocauxJson(string? ChannelId, List<string>? MemberIds);
+
+    private sealed record SanteJson(
+        DiscordJson? Discord = null, NomJson? Guild = null, bool WebhookSignatureOk = false, ApiJson? Api = null, List<FonctionJson>? Features = null);
+
+    private sealed record DiscordJson(bool Connected, int? LatencyMs);
+
+    private sealed record NomJson(string? Name);
+
+    private sealed record ApiJson(bool Ok, string? Error);
+
+    private sealed record FonctionJson(string Key, string Label, bool Enabled, NomJson? Channel, bool Ok, string? Problem);
 }

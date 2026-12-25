@@ -2,6 +2,7 @@ namespace Shameless.Application.Bot;
 
 /// <summary>
 /// Section de configuration <c>Bot</c> : l'intégration avec le bot Discord de l'Instance (ADR 0013).
+/// Une liaison faite depuis Admin > Bot remplace ces valeurs à chaud (<see cref="ReglagesDuBot"/>, ADR 0024).
 /// Tout est optionnel : sans configuration, l'Instance démarre, aucun webhook n'est émis, les candidats
 /// vocaux sont indisponibles et les routes <c>/bot/…</c> refusent tout.
 /// </summary>
@@ -27,7 +28,7 @@ public sealed class BotOptions
     /// </summary>
     public string? ApiKey { get; set; }
 
-    /// <summary>URL publique du site, pour les liens envoyés au bot (récap, Série). Vide : pas de lien.</summary>
+    /// <summary>URL publique du site, pour les liens envoyés au bot (récap, Série). Vide : la première <c>Auth:AllowedReturnOrigins</c>.</summary>
     public string? WebUrl { get; set; }
 
     /// <summary>Délai max d'un appel au bot.</summary>

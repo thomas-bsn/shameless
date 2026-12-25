@@ -26,6 +26,12 @@ public sealed class BotController : ControllerBase
         _liens = liens;
     }
 
+    /// <summary>Le bot vérifie qu'il joint l'API et que sa clé est la bonne.</summary>
+    [HttpGet("sante")]
+    [ProducesResponseType<SantePourLeBot>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public SantePourLeBot Sante() => new("ok");
+
     /// <summary>
     /// Le DM du Lien capitaine de l'Équipe ("A" | "B") n'est pas parti (<c>captain_link</c>) : compte Discord
     /// non lié, DM fermé… L'organisateur le voit sur l'Écran de préparation et copie le lien à la main.
@@ -55,3 +61,5 @@ public sealed class BotController : ControllerBase
             ? game
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game n'existe pas.");
 }
+
+public sealed record SantePourLeBot(string Status);

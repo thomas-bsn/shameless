@@ -205,6 +205,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/administration/bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EtatDeLaLiaison"];
+                        "application/json": components["schemas"]["EtatDeLaLiaison"];
+                        "text/json": components["schemas"]["EtatDeLaLiaison"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/administration/bot/sante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SanteDuBot"];
+                        "application/json": components["schemas"]["SanteDuBot"];
+                        "text/json": components["schemas"]["SanteDuBot"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/administration/bot/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CodeDeLiaison"];
+                        "application/json": components["schemas"]["CodeDeLiaison"];
+                        "text/json": components["schemas"]["CodeDeLiaison"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/discord/login": {
         parameters: {
             query?: never;
@@ -480,6 +662,61 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bot/sante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SantePourLeBot"];
+                        "application/json": components["schemas"]["SantePourLeBot"];
+                        "text/json": components["schemas"]["SantePourLeBot"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3725,6 +3962,76 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/liaison-bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LiaisonBotRequest"];
+                    "text/json": components["schemas"]["LiaisonBotRequest"];
+                    "application/*+json": components["schemas"]["LiaisonBotRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LiaisonBotResponse"];
+                        "application/json": components["schemas"]["LiaisonBotResponse"];
+                        "text/json": components["schemas"]["LiaisonBotResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7216,6 +7523,11 @@ export interface components {
             seriesId: number;
             code: string;
         };
+        CodeDeLiaison: {
+            code: string;
+            /** Format: date-time */
+            expireLe: string;
+        };
         CoequipierDeLaFiche: {
             /** Format: int32 */
             playerId: number;
@@ -7408,6 +7720,16 @@ export interface components {
             /** Format: int32 */
             playerId: null | number;
         };
+        DetailDeLaSante: {
+            signatureOk: boolean;
+            discordConnecte: boolean;
+            /** Format: int32 */
+            discordLatenceMs: null | number;
+            serveur: null | string;
+            retourOk: boolean;
+            retourErreur: null | string;
+            fonctions: components["schemas"]["FonctionDuBot"][];
+        };
         DetailsDuJoueur: {
             role: null | components["schemas"]["Role"];
             sourceDuRole: components["schemas"]["SourceDuRole"];
@@ -7517,6 +7839,14 @@ export interface components {
             /** Format: date-time */
             termineeLe: null | string;
         };
+        EtatDeLaLiaison: {
+            source: components["schemas"]["SourceDeLaLiaison"];
+            url: null | string;
+            /** Format: date-time */
+            lieeLe: null | string;
+            /** Format: date-time */
+            codeExpireLe: null | string;
+        };
         /** @enum {unknown} */
         EtatDeQuete: "EnCours" | "Terminee" | null;
         EvenementDeChronologieDto: {
@@ -7568,6 +7898,14 @@ export interface components {
             lastModified: null | string;
             entityTag: null | components["schemas"]["EntityTagHeaderValue"];
             enableRangeProcessing: boolean;
+        };
+        FonctionDuBot: {
+            cle: string;
+            nom: string;
+            active: boolean;
+            salon: null | string;
+            ok: boolean;
+            probleme: null | string;
         };
         GameCandidateDuClip: {
             /** Format: int32 */
@@ -7841,6 +8179,16 @@ export interface components {
         };
         /** @enum {unknown} */
         LettreDImpact: "S+" | "S" | "A" | "B" | "C" | "D";
+        LiaisonBotRequest: {
+            code: string;
+            botUrl: string;
+        };
+        LiaisonBotResponse: {
+            botApiKey: string;
+            webhookSecret: string;
+            botToApiKey: string;
+            webUrl: null | string;
+        };
         LiensSerieResponse: {
             /** Format: int32 */
             seriesId: number;
@@ -8361,6 +8709,15 @@ export interface components {
             name: string;
             iconUrl: string;
         };
+        SanteDuBot: {
+            joignable: boolean;
+            cleAcceptee: null | boolean;
+            probleme: null | string;
+            detail: null | components["schemas"]["DetailDeLaSante"];
+        };
+        SantePourLeBot: {
+            status: string;
+        };
         SelectPlayersRequest: {
             playerIds: number[];
         };
@@ -8484,6 +8841,8 @@ export interface components {
             /** Format: int32 */
             f: null | number;
         };
+        /** @enum {unknown} */
+        SourceDeLaLiaison: "Aucune" | "Variables" | "Onglet";
         /** @enum {unknown} */
         SourceDImage: "Riot" | "Discord" | "Champion" | "Image";
         /** @enum {unknown} */

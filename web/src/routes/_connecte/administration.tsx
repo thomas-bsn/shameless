@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ClapperboardIcon, KeyRoundIcon, ListVideoIcon, SirenIcon, UsersIcon } from "lucide-react";
+import { BotIcon, ClapperboardIcon, KeyRoundIcon, ListVideoIcon, SirenIcon, UsersIcon } from "lucide-react";
 import { AdministrateursAdmin } from "@/components/administration/administrateurs-admin";
+import { BotAdmin } from "@/components/administration/bot-admin";
 import { ClipsAdmin } from "@/components/administration/clips-admin";
 import { GamesAdmin } from "@/components/administration/games-admin";
 import { JoueursAdmin } from "@/components/administration/joueurs-admin";
@@ -16,6 +17,7 @@ const ONGLETS = [
   { id: "joueurs", label: "Joueurs", icone: UsersIcon },
   { id: "games", label: "Games", icone: ListVideoIcon },
   { id: "clips", label: "Clips", icone: ClapperboardIcon },
+  { id: "bot", label: "Bot", icone: BotIcon },
   { id: "administrateurs", label: "Admins", icone: KeyRoundIcon },
 ] as const;
 
@@ -76,6 +78,9 @@ function PageAdministration() {
       </TabsContent>
       <TabsContent value="clips">
         <ClipsAdmin />
+      </TabsContent>
+      <TabsContent value="bot">
+        <BotAdmin superadmin={user.role === "Superadministrateur"} />
       </TabsContent>
       <TabsContent value="administrateurs">
         <AdministrateursAdmin moiDiscordId={user.discordUserId} />

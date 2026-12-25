@@ -223,6 +223,163 @@
         }
       }
     },
+    "/administration/bot": {
+      "get": {
+        "tags": [
+          "AdministrationBot"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtatDeLaLiaison"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtatDeLaLiaison"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtatDeLaLiaison"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdministrationBot"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/administration/bot/sante": {
+      "get": {
+        "tags": [
+          "AdministrationBot"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanteDuBot"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanteDuBot"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanteDuBot"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/administration/bot/code": {
+      "post": {
+        "tags": [
+          "AdministrationBot"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeDeLiaison"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeDeLiaison"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeDeLiaison"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/discord/login": {
       "get": {
         "tags": [
@@ -455,6 +612,55 @@
           },
           "413": {
             "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bot/sante": {
+      "get": {
+        "tags": [
+          "Bot"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SantePourLeBot"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SantePourLeBot"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SantePourLeBot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4040,6 +4246,85 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/liaison-bot": {
+      "post": {
+        "tags": [
+          "Bot"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiaisonBotRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiaisonBotRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiaisonBotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiaisonBotResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiaisonBotResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiaisonBotResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8632,6 +8917,22 @@
           }
         }
       },
+      "CodeDeLiaison": {
+        "required": [
+          "code",
+          "expireLe"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expireLe": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CoequipierDeLaFiche": {
         "required": [
           "playerId",
@@ -9392,6 +9693,54 @@
           }
         }
       },
+      "DetailDeLaSante": {
+        "required": [
+          "signatureOk",
+          "discordConnecte",
+          "discordLatenceMs",
+          "serveur",
+          "retourOk",
+          "retourErreur",
+          "fonctions"
+        ],
+        "type": "object",
+        "properties": {
+          "signatureOk": {
+            "type": "boolean"
+          },
+          "discordConnecte": {
+            "type": "boolean"
+          },
+          "discordLatenceMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "serveur": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "retourOk": {
+            "type": "boolean"
+          },
+          "retourErreur": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fonctions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FonctionDuBot"
+            }
+          }
+        }
+      },
       "DetailsDuJoueur": {
         "required": [
           "role",
@@ -9921,6 +10270,40 @@
           }
         }
       },
+      "EtatDeLaLiaison": {
+        "required": [
+          "source",
+          "url",
+          "lieeLe",
+          "codeExpireLe"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/SourceDeLaLiaison"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lieeLe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "codeExpireLe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "EtatDeQuete": {
         "enum": [
           "EnCours",
@@ -10170,6 +10553,43 @@
           },
           "enableRangeProcessing": {
             "type": "boolean"
+          }
+        }
+      },
+      "FonctionDuBot": {
+        "required": [
+          "cle",
+          "nom",
+          "active",
+          "salon",
+          "ok",
+          "probleme"
+        ],
+        "type": "object",
+        "properties": {
+          "cle": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "salon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "probleme": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11356,6 +11776,47 @@
           "C",
           "D"
         ]
+      },
+      "LiaisonBotRequest": {
+        "required": [
+          "code",
+          "botUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "botUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "LiaisonBotResponse": {
+        "required": [
+          "botApiKey",
+          "webhookSecret",
+          "botToApiKey",
+          "webUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "botApiKey": {
+            "type": "string"
+          },
+          "webhookSecret": {
+            "type": "string"
+          },
+          "botToApiKey": {
+            "type": "string"
+          },
+          "webUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "LiensSerieResponse": {
         "required": [
@@ -13391,6 +13852,53 @@
           }
         }
       },
+      "SanteDuBot": {
+        "required": [
+          "joignable",
+          "cleAcceptee",
+          "probleme",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "joignable": {
+            "type": "boolean"
+          },
+          "cleAcceptee": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "probleme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detail": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DetailDeLaSante"
+              }
+            ]
+          }
+        }
+      },
+      "SantePourLeBot": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "SelectPlayersRequest": {
         "required": [
           "playerIds"
@@ -13890,6 +14398,13 @@
             "format": "int32"
           }
         }
+      },
+      "SourceDeLaLiaison": {
+        "enum": [
+          "Aucune",
+          "Variables",
+          "Onglet"
+        ]
       },
       "SourceDImage": {
         "enum": [
@@ -14782,6 +15297,9 @@
     },
     {
       "name": "ActualisationRiot"
+    },
+    {
+      "name": "AdministrationBot"
     },
     {
       "name": "Auth"

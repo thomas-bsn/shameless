@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         // Background jobs
         services.AddHostedService<RefreshRanksJob>();
         services.AddHostedService<FermetureAutomatiqueSoireeJob>();
+        services.AddHostedService<Shameless.Api.Startup.ChargementDeLaLiaisonDuBot>();
         services.AddHostedService<PublicationWebhooksBotJob>();
         services.AddHostedService<Shameless.Api.Auth.ImportDesSuperadministrateursDeLaConfiguration>();
 
@@ -33,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPickerSessionRepository, PickerSessionRepository>();
         services.AddScoped<IDraftChampionsRepository, DraftChampionsRepository>();
         services.AddScoped<IEvenementBotRepository, EvenementBotRepository>();
+        services.AddScoped<ILiaisonBotRepository, LiaisonBotRepository>();
         services.AddScoped<IVotesRepository, VotesRepository>();
         services.AddScoped<IPronosticsRepository, PronosticsRepository>();
         services.AddScoped<IClipRepository, ClipRepository>();
@@ -62,11 +64,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ClipsService>();
         services.AddScoped<RolesService>();
         services.AddScoped<ImagesDeProfilService>();
+        services.AddScoped<LiaisonBotService>();
 
         // Singletons
         services.AddSingleton<IOAuthStateStore, OAuthStateStore>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<PresenceCompanionService>();
+        services.AddSingleton<ReglagesDuBot>();
         services.AddSingleton<IRandomSource, SharedRandomSource>();
         services.AddSingleton<IStockageDesClips, StockageDesClipsSurDisque>();
 

@@ -54,6 +54,10 @@ ne se rouvre jamais (ADR 0015).
 - **Uchuu** : le bot Discord de l'Instance (dépôt `harceleur_bot`), intégration facultative.  
 Le wizard génère les secrets partagés et affiche les valeurs à reporter dans le bot,  
 sans jamais l'appeler (ADR 0016).
+- **Lier Uchuu** : relier le bot à l'Instance depuis Admin > Bot, par un code à usage unique  
+valable 10 minutes que le Superadministrateur colle dans Uchuu (ADR 0024). Cette liaison passe  
+avant les variables d'environnement ; **Délier** l'oublie et y revient. À ne pas confondre avec  
+**Lier** un Compte Discord à un Joueur.
 
 ## Jeu
 

@@ -34,6 +34,8 @@ public class PublicationWebhooksBotJobTests
         public Task<CandidatsVocauxDuBot> GetCandidatsVocauxAsync(CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<SanteDuBot> GetSanteAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         public Task<ResultatLivraison> EnvoyerWebhookAsync(WebhookDuBot webhook, CancellationToken cancellationToken = default)
         {
             Livres.Add(webhook.EventId);
@@ -55,6 +57,25 @@ public class PublicationWebhooksBotJobTests
             Options.Create(new PublicationWebhooksBotOptions()),
             Options.Create(new BotOptions()),
             TimeProvider.System);
+
+    [Fact]
+    public async Task Le_job_demarre_meme_sans_bot_lie_et_livre_des_que_la_liaison_arrive()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var bot = new Bot();
+        var job = new PublicationWebhooksBotJob(
+            new ServiceCollection().AddSingleton<IEvenementBotRepository>(new Outbox([TeamsFormed(1)])).AddSingleton<IBotDiscord>(bot).BuildServiceProvider(),
+            NullLogger<PublicationWebhooksBotJob>.Instance,
+            Options.Create(new PublicationWebhooksBotOptions { Interval = TimeSpan.FromMilliseconds(5) }),
+            Options.Create(new BotOptions()),
+            TimeProvider.System);
+
+        await job.StartAsync(ct);
+        for (var i = 0; i < 200 && bot.Livres.Count == 0; i++) await Task.Delay(10, ct);
+        await job.StopAsync(ct);
+
+        Assert.Equal(["teams_formed:series:1"], bot.Livres);
+    }
 
     [Fact]
     public async Task Si_l_issue_d_une_livraison_n_est_pas_enregistree_les_evenements_suivants_attendent_le_prochain_passage()

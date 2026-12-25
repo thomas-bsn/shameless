@@ -607,6 +607,48 @@ namespace Shameless.Infrastructure.Migrations
                     b.ToTable("images_de_profil", (string)null);
                 });
 
+            modelBuilder.Entity("Shameless.Application.Entities.LiaisonBot", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BotUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("bot_url");
+
+                    b.Property<string>("CodeEmpreinte")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_empreinte");
+
+                    b.Property<DateTime?>("CodeExpireLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("code_expire_le");
+
+                    b.Property<DateTime?>("LieeLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("liee_le");
+
+                    b.Property<string>("Secrets")
+                        .HasColumnType("text")
+                        .HasColumnName("secrets");
+
+                    b.HasKey("Id")
+                        .HasName("pk_liaison_bot");
+
+                    b.ToTable("liaison_bot", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_liaison_bot_ligne_unique", "id = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
+                });
+
             modelBuilder.Entity("Shameless.Application.Entities.LienAcces", b =>
                 {
                     b.Property<int>("Id")

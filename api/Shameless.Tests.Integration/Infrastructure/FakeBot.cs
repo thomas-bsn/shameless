@@ -26,6 +26,9 @@ public sealed class FakeBot : HttpMessageHandler
     /// <summary>La réponse de <c>GET /internal/shameless/voice-candidates</c>.</summary>
     public Func<HttpResponseMessage> CandidatsVocaux { get; set; } = () => Json("""{"channel_id":null,"member_ids":[]}""");
 
+    /// <summary>La réponse de <c>GET /internal/shameless/health</c>.</summary>
+    public Func<HttpResponseMessage> Sante { get; set; } = () => Json("{}");
+
     public IReadOnlyList<Requete> Requetes => _requetes.ToList();
 
     public IReadOnlyList<Requete> Webhooks => Requetes.Where(r => r.Path == "/internal/shameless/webhook").ToList();
@@ -41,6 +44,7 @@ public sealed class FakeBot : HttpMessageHandler
         _requetes.Clear();
         _reponsesWebhook.Clear();
         CandidatsVocaux = () => Json("""{"channel_id":null,"member_ids":[]}""");
+        Sante = () => Json("{}");
     }
 
     public static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK) =>
@@ -64,6 +68,7 @@ public sealed class FakeBot : HttpMessageHandler
         return request.RequestUri.AbsolutePath switch
         {
             "/internal/shameless/voice-candidates" => CandidatsVocaux(),
+            "/internal/shameless/health" => Sante(),
             "/internal/shameless/webhook" => _reponsesWebhook.TryDequeue(out var reponse)
                 ? reponse()
                 : Json("""{"status":"processed"}"""),
