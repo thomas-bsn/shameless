@@ -71,6 +71,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<PresenceCompanionService>();
         services.AddSingleton<ReglagesDuBot>();
+        services.AddSingleton<CacheDesMeilleursChampions>();
         services.AddSingleton<IRandomSource, SharedRandomSource>();
         services.AddSingleton<IStockageDesClips, StockageDesClipsSurDisque>();
 

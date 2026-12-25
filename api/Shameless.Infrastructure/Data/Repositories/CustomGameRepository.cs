@@ -169,6 +169,18 @@ public class CustomGameRepository : ICustomGameRepository
             .AsSplitQuery()
             .ToListAsync();
 
+    // xmin est le numéro de la transaction qui a écrit la ligne : tout ajout ou changement l'augmente, le nombre de
+    // lignes voit les suppressions. Des Joueurs, seul le rôle compte : leurs rangs sont relus souvent.
+    public Task<string> GetEmpreinteDesNotesAsync() =>
+        _db.Database.SqlQuery<string>($"""
+            SELECT concat_ws(' ',
+                (SELECT concat(count(*), '/', sum(xmin::text::bigint)) FROM custom_games),
+                (SELECT concat(count(*), '/', sum(xmin::text::bigint)) FROM custom_game_participants),
+                (SELECT concat(count(*), '/', sum(xmin::text::bigint)) FROM corrections_de_stats),
+                (SELECT concat(count(*), '/', sum(xmin::text::bigint)) FROM series_players),
+                (SELECT md5(string_agg(concat(id, main_role), ',' ORDER BY id)) FROM players)) AS "Value"
+            """).SingleAsync();
+
     public async Task<List<CustomGame>> GetByYearMonthAsync(int year, int month)
     {
         return await _db.CustomGames
