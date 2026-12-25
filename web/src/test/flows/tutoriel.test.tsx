@@ -41,6 +41,17 @@ describe("Tutoriel", () => {
     }
   });
 
+  it("explique le calcul du cost : départ, ajustements, seuil et exemple", async () => {
+    mockApi({ "GET /auth/me": problem(401) });
+    renderApp("/tutoriel");
+
+    const sujet = await screen.findByRole("region", { name: "Comment est calculé le cost ?" });
+    expect(within(sujet).getByText("Emerald, Diamond").nextElementSibling).toHaveTextContent("4");
+    for (const mot of [/jusqu'à 0,7 point/, /jusqu'à 0,3 point/, /5 games terminées/, /arrondi à 3,5/]) {
+      expect(sujet).toHaveTextContent(mot);
+    }
+  });
+
   it.each(["LoL Proximity Chat"])("présente %s avec l'étiquette Bientôt et les trois blocs", async (titre) => {
     mockApi({ "GET /auth/me": problem(401) });
     renderApp("/tutoriel");

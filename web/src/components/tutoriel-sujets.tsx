@@ -61,6 +61,16 @@ const roles: [string, string][] = [
   ["Spectateur", "Un membre du serveur Discord qui regarde sans jouer : il fait des pronostics et vote pour LA GROSSE MERDE."],
 ];
 
+/** Le barème de l'API (MMRCalculationService) : le cost de départ selon le rang SoloQ. */
+const COST_DE_DEPART: [string, number][] = [
+  ["Non classé, Iron, Bronze", 1],
+  ["Silver, Gold", 2],
+  ["Platinum", 3],
+  ["Emerald, Diamond", 4],
+  ["Master", 5],
+  ["Grandmaster, Challenger", 6],
+];
+
 /** Les sujets, dans l'ordre d'affichage. */
 export const sujets: Sujet[] = [
   {
@@ -75,6 +85,44 @@ export const sujets: Sujet[] = [
           </div>
         ))}
       </dl>
+    ),
+  },
+  {
+    id: "cost",
+    titre: "Comment est calculé le cost ?",
+    corps: (
+      <div className="flex max-w-prose flex-col gap-4 text-zinc-300">
+        <p>Le cost va de 1 (D) à 6 (SS). Il part de ton rang SoloQ, puis ce sont tes customs qui le font bouger, d'un point au plus par mois.</p>
+        <div>
+          <h3 className="font-semibold text-foreground">Ton cost de départ</h3>
+          <p className="mt-1">La première fois, il vient de ton rang SoloQ actuel, pas de ton peak :</p>
+          <dl className="mt-2 flex max-w-xs flex-col gap-1">
+            {COST_DE_DEPART.map(([rangs, cost]) => (
+              <div key={cost} className="flex justify-between gap-4">
+                <dt>{rangs}</dt>
+                <dd className="font-semibold text-foreground">{cost}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2">Ensuite, chaque mois repart du cost du mois d'avant : il n'est jamais remis à zéro. Un administrateur peut aussi le fixer à la main.</p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">Ce qui le fait bouger</h3>
+          <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+            <li>Ta note moyenne du mois, sur 100 : jusqu'à 0,7 point en plus ou en moins. À 50, elle ne change rien.</li>
+            <li>Tes victoires du mois : jusqu'à 0,3 point en plus ou en moins. À 50 % de victoires, elles ne changent rien.</li>
+          </ul>
+          <p className="mt-2">Bien jouer compte donc plus que gagner. La note regarde entre autres le KDA, les CS, les dégâts, l'or, la vision et la victoire, selon ton rôle.</p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">Quand il bouge</h3>
+          <p className="mt-1">À partir de 5 games terminées dans le mois, puis après chaque game. Il faut au moins une game avec les stats du Companion : sans note, il ne bouge pas.</p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-foreground">Un exemple</h3>
+          <p className="mt-1">Tu commences le mois à 3, avec 70 de note moyenne et 4 victoires sur 5 : 3 + 0,28 + 0,18 = 3,46, arrondi à 3,5.</p>
+        </div>
+      </div>
     ),
   },
   {
