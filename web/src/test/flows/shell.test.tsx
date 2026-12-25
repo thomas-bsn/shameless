@@ -13,13 +13,13 @@ afterEach(() => {
 });
 
 describe("Sidebar", () => {
-  it("lists the five entries in order and highlights the active page", async () => {
+  it("lists the six entries in order and highlights the active page", async () => {
     mockApi({ "GET /auth/me": user(), ...page });
     renderApp("/joueurs");
 
     const nav = await screen.findByRole("navigation", { name: "Navigation principale" });
     const liens = within(nav).getAllByRole("link");
-    expect(liens.map((l) => l.textContent)).toEqual(["Ce soir", "Soirées", "Clips", "Joueurs", "Comment ça marche"]);
+    expect(liens.map((l) => l.textContent)).toEqual(["Ce soir", "Soirées", "Clips", "Joueurs", "Companion", "Comment ça marche"]);
     expect(liens.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent)).toEqual(["Joueurs"]);
   });
 

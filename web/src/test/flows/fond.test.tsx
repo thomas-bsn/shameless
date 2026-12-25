@@ -37,6 +37,7 @@ describe("Fond", () => {
     expect(video()?.muted).toBe(true);
     expect(document.querySelectorAll("video")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Game 14" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Regarder" })).toHaveAttribute("href", "/clips?clip=11");
   });
 
   it("moves to the next clip with « Suivant »", async () => {

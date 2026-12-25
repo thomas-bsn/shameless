@@ -4,13 +4,14 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   MaximizeIcon,
+  MinimizeIcon,
   PauseIcon,
   PlayIcon,
   Settings2Icon,
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ClipMiniature, clipVideoUrl } from "@/components/clip-video";
 import { FenetreDeRattachement } from "@/components/fil-de-clips";
@@ -33,8 +34,8 @@ const dateDe = (jour: string) =>
   new Date(`${jour}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const pluriel = (n: number) => `${n} clip${n > 1 ? "s" : ""}`;
 
-/** Les clips plein écran, soirée par soirée : ils s'enchaînent, et le calendrier mène à une date. */
-export function CinemaDeClips({ jour: jourVoulu, onJour }: { jour?: string; onJour: (jour: string) => void }) {
+/** Les clips plein écran, soirée par soirée : ils s'enchaînent, et le calendrier mène à une date. `clip` : celui à montrer d'abord. */
+export function CinemaDeClips({ jour: jourVoulu, clip: clipVoulu, onJour }: { jour?: string; clip?: number; onJour: (jour: string) => void }) {
   // shortcut: tous les clips sont lus, 200 à la fois, pour savoir quels jours en ont ; à remplacer par un résumé par mois côté API au-delà de quelques milliers.
   const { data, error, isPending, isError, hasNextPage, isFetching, fetchNextPage } = $api.useInfiniteQuery(
     "get",
@@ -54,6 +55,9 @@ export function CinemaDeClips({ jour: jourVoulu, onJour }: { jour?: string; onJo
   if (!data) return <Page><ErrorAlert error={error} /></Page>;
 
   const parJour = grouperParJour(data.pages.flatMap((p) => p.items));
+  const jourDuClip = [...parJour].find(([, clips]) => clips.some((c) => c.id === clipVoulu))?.[0];
+  // Un vieux clip peut être dans une page pas encore lue.
+  if (clipVoulu !== undefined && !jourDuClip && hasNextPage && !isError) return <Page><LoadingRows /></Page>;
   if (parJour.size === 0) {
     return (
       <Page className="text-center">
@@ -63,12 +67,27 @@ export function CinemaDeClips({ jour: jourVoulu, onJour }: { jour?: string; onJo
     );
   }
   const jours = [...parJour.keys()].sort();
-  const jour = jourVoulu && parJour.has(jourVoulu) ? jourVoulu : jours.at(-1)!;
-  return <Salle parJour={parJour} jours={jours} jour={jour} onJour={onJour} />;
+  const jour = jourDuClip ?? (jourVoulu && parJour.has(jourVoulu) ? jourVoulu : jours.at(-1)!);
+  return <Salle parJour={parJour} jours={jours} jour={jour} premier={clipVoulu} onJour={onJour} />;
 }
 
-function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, Clip[]>; jours: string[]; jour: string; onJour: (jour: string) => void }) {
-  const [clipId, setClipId] = useState<number | null>(null);
+/** iPhone : seul le lecteur de l'appareil passe en plein écran, par cette fonction de Safari. */
+type VideoSafari = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+
+function Salle({
+  parJour,
+  jours,
+  jour,
+  premier,
+  onJour,
+}: {
+  parJour: ReadonlyMap<string, Clip[]>;
+  jours: string[];
+  jour: string;
+  premier?: number;
+  onJour: (jour: string) => void;
+}) {
+  const [clipId, setClipId] = useState<number | null>(premier ?? null);
   const [muet, setMuet] = useState(true);
   const [enPause, setEnPause] = useState(false);
   const [avance, setAvance] = useState(0);
@@ -77,6 +96,9 @@ function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, 
   const [enEchec, setEnEchec] = useState<number | null>(null);
   const [actif, bouger] = useActivite();
   const video = useRef<HTMLVideoElement>(null);
+  const salle = useRef<HTMLDivElement>(null);
+  const [pleinEcran, basculerPleinEcran] = usePleinEcran(salle, video);
+  const reveil = useRef(false);
 
   const clips = parJour.get(jour)!;
   const rang = Math.max(0, clips.findIndex((c) => c.id === clipId));
@@ -104,6 +126,18 @@ function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, 
     else v.pause();
   };
 
+  // Au doigt, le premier appui ramène les commandes ; il ne doit pas en plus mettre en pause ou presser un bouton invisible.
+  const appuyer = (e: PointerEvent) => {
+    reveil.current = e.pointerType === "touch" && !montre;
+    bouger();
+  };
+  const retenir = (e: MouseEvent) => {
+    if (!reveil.current) return;
+    reveil.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
       if (rattacher || e.target instanceof HTMLInputElement) return;
@@ -117,14 +151,16 @@ function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, 
 
   return (
     <div
+      ref={salle}
       onPointerMove={bouger}
-      onPointerDown={bouger}
+      onPointerDownCapture={appuyer}
+      onClickCapture={retenir}
       onKeyDown={bouger}
       onFocus={bouger}
-      className={cn("scene relative h-[calc(100dvh-64px)] min-h-[480px] overflow-hidden bg-[#000]", !montre && "cursor-none")}
+      className={cn("scene relative h-[calc(100dvh-64px)] min-h-[260px] overflow-hidden bg-[#000]", !montre && "cursor-none")}
     >
       <video
-        key={clip.id}
+        // Pas de `key` : garder le même élément garde le plein écran de l'iPhone d'un clip à l'autre.
         ref={video}
         src={clipVideoUrl(clip.id)}
         aria-label={`Clip de ${clip.auteurNom}`}
@@ -137,16 +173,16 @@ function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, 
         onEnded={() => aller(ordre[ici + 1])}
         onError={() => setEnEchec(clip.id)}
         onTimeUpdate={(e) => setAvance(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)}
-        className="croise absolute inset-0 size-full object-contain"
+        className="absolute inset-0 size-full object-contain"
       />
       {enEchec === clip.id && <p className="titre absolute inset-x-0 top-[38%] text-center text-4xl">Ce clip ne se lit pas</p>}
 
-      <div className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500 focus-within:opacity-100", !montre && "opacity-0")}>
+      <div className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500 has-focus-visible:opacity-100", !montre && "opacity-0")}>
         <div className="absolute inset-0 bg-linear-to-t from-fond via-transparent via-45% to-transparent" />
         <div className="pointer-events-auto absolute inset-x-3 top-3 flex items-start justify-between gap-3 sm:inset-x-6">
           <h1 className="titre text-4xl text-shadow-lg">{monthLabel(enMois(mois))}</h1>
           <div className="relative flex gap-2">
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className={cn(pleinEcran && "hidden")}>
               <Link to="/clips" search={{ vue: "soiree" }}>
                 <Settings2Icon />
                 Gérer
@@ -173,7 +209,7 @@ function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, 
                 {clips.length > 1 && `, clip ${rang + 1} sur ${clips.length}`}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className={cn("flex flex-wrap gap-2", pleinEcran && "hidden")}>
               {clip.gameId != null && (
                 <Button asChild variant="outline">
                   <Link to="/games/$gameId" params={{ gameId: String(clip.gameId) }}>
@@ -208,17 +244,45 @@ function Salle({ parJour, jours, jour, onJour }: { parJour: ReadonlyMap<string, 
               }}
               className="h-11 min-w-0 flex-1 accent-white"
             />
-            <Button size="icon" variant="ghost" aria-label="Plein écran" onClick={() => void video.current?.requestFullscreen?.()}>
-              <MaximizeIcon />
+            <Button size="icon" variant="ghost" aria-label={pleinEcran ? "Quitter le plein écran" : "Plein écran"} onClick={basculerPleinEcran}>
+              {pleinEcran ? <MinimizeIcon /> : <MaximizeIcon />}
             </Button>
           </div>
 
-          <Frise mois={mois} parJour={parJour} jour={jour} onChoisir={ouvrirJour} />
+          {!pleinEcran && <Frise mois={mois} parJour={parJour} jour={jour} onChoisir={ouvrirJour} />}
         </div>
       </div>
       {rattacher && <FenetreDeRattachement clip={clip} onFermer={() => setRattacher(false)} />}
     </div>
   );
+}
+
+/**
+ * Toute la salle passe en plein écran, pas la vidéo seule : les commandes restent, et les clips s'enchaînent sans en sortir.
+ * Sur un téléphone, l'écran se met dans le sens de la vidéo.
+ */
+function usePleinEcran(salle: RefObject<HTMLDivElement | null>, video: RefObject<HTMLVideoElement | null>) {
+  const [plein, setPlein] = useState(false);
+  useEffect(() => {
+    const change = () => setPlein(document.fullscreenElement != null);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+
+  const basculer = async () => {
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    const v = video.current as VideoSafari | null;
+    if (!salle.current?.requestFullscreen) return v?.webkitEnterFullscreen?.();
+    try {
+      await salle.current.requestFullscreen();
+      const sens = v && v.videoHeight > v.videoWidth ? "portrait" : "landscape";
+      // `lock` n'est pas dans les types du DOM, et un ordinateur le refuse.
+      await (screen.orientation as ScreenOrientation & { lock?: (sens: string) => Promise<void> }).lock?.(sens);
+    } catch {
+      // Refusé par le navigateur : le clip reste lisible comme il est.
+    }
+  };
+  return [plein, () => void basculer()] as const;
 }
 
 /** Vrai juste après un geste, faux une fois la souris posée. */
@@ -254,7 +318,7 @@ function Fleche({
       variant="outline"
       aria-label={nom}
       onClick={() => onAller(cible)}
-      className={cn("pointer-events-auto absolute top-[42%] size-14 rounded-full", cote === "gauche" ? "left-3 sm:left-6" : "right-3 sm:right-6")}
+      className={cn("pointer-events-auto absolute top-[42%] size-14 rounded-full [@media(max-height:500px)]:top-[26%]", cote === "gauche" ? "left-3 sm:left-6" : "right-3 sm:right-6")}
     >
       {cote === "gauche" ? <ChevronLeftIcon /> : <ChevronRightIcon />}
     </Button>
@@ -263,10 +327,10 @@ function Fleche({
 
 const cle = (mois: string, d: number) => `${mois}-${String(d).padStart(2, "0")}`;
 
-/** Le mois en une ligne : un trait par jour, une image pour les jours qui ont des clips. */
+/** Le mois en une ligne : un trait par jour, une image pour les jours qui ont des clips. Pas sur un téléphone couché : trop bas. */
 function Frise({ mois, parJour, jour, onChoisir }: { mois: string; parJour: ReadonlyMap<string, Clip[]>; jour: string; onChoisir: (jour: string) => void }) {
   return (
-    <div role="group" aria-label="Jours du mois" className="pointer-events-auto flex h-24 items-end gap-1 overflow-x-auto p-1">
+    <div role="group" aria-label="Jours du mois" className="pointer-events-auto flex h-24 items-end gap-1 overflow-x-auto p-1 [@media(max-height:500px)]:hidden">
       {calendarCells(enMois(mois)).map((d) => {
         if (d === null) return null;
         const clips = parJour.get(cle(mois, d));

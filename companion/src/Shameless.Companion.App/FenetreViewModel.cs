@@ -106,16 +106,16 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
 
     private Ecran Etat => this switch
     {
-        { _occupe: true, FormulaireVisible: true } => new("Vérification…", "Le site cherche ta série.", "Azir", 10, "or", true),
-        { _changement: true } => new("Nouveau code", _erreur ?? "Il remplace celui de la série en cours.", "Azir", 0),
-        { EchecVisible: true } => new("Pas envoyé", $"Rien n'est perdu, la game est dans un fichier. Donne-le à un admin{Admins}.", "Amumu", 85, "rouge"),
-        { _serie: null, _vientDEnvoyer: true, _erreur: null } => new("Série finie", "Tu en refais une ? Entre son code.", "Azir", 100),
-        { _serie: null } => new("Entre ton code", _erreur ?? "Il est sur la page de la série, bouton Copier.", "Azir", 0),
-        { _envoiEnCours: true } => new("Envoi…", "La game est finie, les stats partent vers le site.", "Jinx", 85, "or", true),
-        { _enGame: true } => new("En game", "Laisse le Companion ouvert jusqu'à l'écran des stats.", "LeeSin", 65, "vert", true),
-        { _clientDetecte: false } => new("Lance LoL", "La série est reconnue. Ouvre le client, je m'occupe du reste.", "Yasuo", 25, "or"),
-        { _vientDEnvoyer: true } => new("Envoyé", "Les stats sont sur le site. Prêt pour la suivante.", "Jinx", 100, "vert"),
-        _ => new("Prêt", "Lance la game normalement.", "Yasuo", 45, "vert"),
+        { _occupe: true, FormulaireVisible: true } => new("Vérification…", "Le site cherche ta série.", "Veigar_8", 10, "or", true),
+        { _changement: true } => new("Nouveau code", _erreur ?? "Il remplace celui de la série en cours.", "Veigar_8", 0),
+        { EchecVisible: true } => new("Pas envoyé", $"Rien n'est perdu, la game est dans un fichier. Donne-le à un admin{Admins}.", "Amumu_5", 85, "rouge"),
+        { _serie: null, _vientDEnvoyer: true, _erreur: null } => new("Série finie", "Tu en refais une ? Entre son code.", "Veigar_8", 100),
+        { _serie: null } => new("Entre ton code", _erreur ?? "Il est sur la page de la série, bouton Copier.", "Veigar_8", 0),
+        { _envoiEnCours: true } => new("Envoi…", "La game est finie, les stats partent vers le site.", "Sona_6", 85, "or", true),
+        { _enGame: true } => new("En game", "Laisse le Companion ouvert jusqu'à l'écran des stats.", "Ezreal_9", 65, "vert", true),
+        { _clientDetecte: false } => new("Lance LoL", "La série est reconnue. Ouvre le client, je m'occupe du reste.", "Blitzcrank_11", 25, "or"),
+        { _vientDEnvoyer: true } => new("Envoyé", "Les stats sont sur le site. Prêt pour la suivante.", "Ahri_7", 100, "vert"),
+        _ => new("Prêt", "Lance la game normalement.", "Blitzcrank_11", 45, "vert"),
     };
 
     private string Admins =>
@@ -168,9 +168,9 @@ public sealed class FenetreViewModel : INotifyPropertyChanged
     {
         try
         {
-            foreach (var champion in new[] { Etat.Champion, "Azir", "Yasuo", "LeeSin", "Jinx", "Amumu" }.Distinct())
+            foreach (var champion in new[] { Etat.Champion, "Veigar_8", "Blitzcrank_11", "Ezreal_9", "Sona_6", "Ahri_7", "Amumu_5" }.Distinct())
             {
-                var octets = await http.GetByteArrayAsync($"https://ddragon.leagueoflegends.com/cdn/img/champion/centered/{champion}_0.jpg");
+                var octets = await http.GetByteArrayAsync($"https://ddragon.leagueoflegends.com/cdn/img/champion/centered/{champion}.jpg");
                 _illustrations[champion] = Bitmap.DecodeToWidth(new MemoryStream(octets), 760);
                 Notifier();
             }

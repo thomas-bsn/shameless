@@ -88,6 +88,9 @@ describe("Joueurs en escalier", () => {
     const parRang = await rangs();
     expect(parRang.get("Rang Platinum")).toEqual(["Chloé"]);
     expect(parRang.get("Rang Gold")).toEqual(["Bob", "Éva", "Alice"]);
+    // Alice Gold IV, Éva Gold III, Bob Gold II et le peak Platinum de Chloé : entre Gold III et Gold II.
+    expect(screen.getByText("Médiane du groupe").parentElement).toHaveTextContent("Gold III · 50 LP");
+    expect(within(screen.getByRole("region", { name: "Rang Gold" })).getByText("Médiane")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Cost" }));
     await waitFor(() => expect(router.state.location.search).toEqual({}));
@@ -132,6 +135,23 @@ describe("Joueurs en escalier", () => {
       ["Cinq", "Quatre", "Trois"],
       ["Deux", "Un"],
     ]);
+  });
+
+  it("montre en fond la bannière du joueur visé, sinon son champion", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": [
+        player({ id: 1, prenom: "Alice", currentCost: 5, championFavori: "Zed", banniereUrl: "https://img.test/banniere.jpg", avatarUrl: "https://img.test/icone.png" }),
+        player({ id: 2, prenom: "Bob", currentCost: 2, championFavori: "Jinx" }),
+      ],
+    });
+    renderApp("/joueurs");
+
+    await screen.findByRole("region", { name: "Joueur visé" });
+    const fond = () => document.querySelector("img.croise")!.getAttribute("src");
+    expect(fond()).toBe("https://img.test/banniere.jpg");
+    await userEvent.hover(screen.getByRole("link", { name: "Bob" }));
+    expect(fond()).toMatch(/centered\/Jinx_0\.jpg$/);
   });
 
   it("stays readable with 80 players: the crowded steps open the full list of their tier", async () => {

@@ -243,7 +243,7 @@ export function DraftParLien({
 function Attente({ titre, badge, actions, children }: { titre: string; badge?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <div className="scene relative flex min-h-screen flex-col overflow-hidden">
-      <img src={splashUrl("Azir")} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_20%] opacity-45" />
+      <img src={splashUrl("Azir", 14)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_20%] opacity-45" />
       <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/70 to-fond/40" />
       <header className="relative flex items-center justify-between px-4 py-2">
         <Marque />

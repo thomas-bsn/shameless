@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { COST_TIERS } from "@/lib/cost";
 import { marquerGuideVu } from "@/lib/guide-vu";
 import { splashUrl } from "@/lib/images-de-champion";
-import { LIEN_DU_COMPANION } from "@/lib/liens";
 import { costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
 
@@ -25,36 +24,38 @@ interface Etape {
   titre: string;
   texte: string;
   court: string;
-  champion: string;
+  image: string;
   /** Une capture du site de 1440 × 900, dans public/aide. */
   ecran: string;
   /** Ce qu'il faut regarder ou cliquer sur la capture : x, y, largeur, hauteur. */
   cible: [number, number, number, number];
+  /** L'étape demande le Companion : un bouton mène à sa page. */
+  companion?: true;
 }
 
-const JOUER = { court: "Jouer", champion: "Jinx", ecran: "game", cible: [778, 150, 104, 300] } satisfies Partial<Etape>;
+const JOUER = { court: "Jouer", image: splashUrl("Hecarim", 4), ecran: "game", cible: [778, 150, 104, 300] } satisfies Partial<Etape>;
 
-const GUIDES: Record<Role, { titre: string; phrase: string; champion: string; etapes: Etape[] }> = {
+const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etapes: Etape[] }> = {
   organisateur: {
     titre: "J'organise",
     phrase: "Tu ouvres la soirée, tu fais les équipes, tu lances.",
-    champion: "TwistedFate",
+    image: splashUrl("Graves", 25),
     etapes: [
-      { titre: "Ouvre la soirée", texte: "Un seul bouton, sur la page Ce soir.", court: "Ouvrir", champion: "Azir", ecran: "ouvrir", cible: [104, 716, 239, 56] },
-      { titre: "Prends dix joueurs", texte: "Ceux du vocal s'ajoutent d'un clic.", court: "Joueurs", champion: "MissFortune", ecran: "joueurs", cible: [889, 148, 214, 44] },
-      { titre: "Fais les équipes", texte: "Au sort, ou par deux capitaines.", court: "Équipes", champion: "TwistedFate", ecran: "equipes", cible: [1113, 717, 206, 56] },
-      { titre: "Donne le code", texte: "À une seule personne, sur un PC Windows avec le Companion.", court: "Code", champion: "Ezreal", ecran: "code", cible: [1062, 744, 108, 44] },
+      { titre: "Ouvre la soirée", texte: "Un seul bouton, sur la page Ce soir.", court: "Ouvrir", image: splashUrl("Sona", 6), ecran: "ouvrir", cible: [104, 716, 239, 56] },
+      { titre: "Prends dix joueurs", texte: "Ceux du vocal s'ajoutent d'un clic.", court: "Joueurs", image: splashUrl("Samira", 35), ecran: "joueurs", cible: [889, 148, 214, 44] },
+      { titre: "Fais les équipes", texte: "Au sort, ou par deux capitaines.", court: "Équipes", image: splashUrl("TwistedFate", 11), ecran: "equipes", cible: [1113, 717, 206, 56] },
+      { titre: "Donne le code", texte: "Une seule personne le met dans le Companion, une petite app à installer sur son PC Windows.", court: "Code", image: splashUrl("Veigar", 8), ecran: "code", cible: [1062, 744, 108, 44], companion: true },
       { titre: "Jouez", texte: "Le score et les stats arrivent tout seuls.", ...JOUER },
     ],
   },
   capitaine: {
     titre: "Je suis capitaine",
     phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft.",
-    champion: "Azir",
+    image: splashUrl("MissFortune", 8),
     etapes: [
-      { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé. Garde-le pour toi.", court: "Lien", champion: "Ashe", ecran: "lien", cible: [130, 734, 225, 46] },
-      { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", champion: "Garen", ecran: "pret", cible: [637, 507, 164, 56] },
-      { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", champion: "Yasuo", ecran: "capitaine", cible: [298, 828, 558, 56] },
+      { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6), ecran: "lien", cible: [130, 734, 225, 46] },
+      { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
+      { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [298, 828, 558, 56] },
       { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },
     ],
   },
@@ -112,10 +113,10 @@ function Tutoriel() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="titre text-4xl">En détail</h2>
             <Button variant="outline" asChild>
-              <a href={LIEN_DU_COMPANION}>
+              <Link to="/companion">
                 <DownloadIcon />
                 Companion pour Windows
-              </a>
+              </Link>
             </Button>
           </div>
           {sujets.map((sujet) => (
@@ -141,7 +142,7 @@ function ChoixDuRole() {
       <h1 className="sr-only">Comment ça marche</h1>
       <p className="question titre">Tu fais quoi ce soir ?</p>
       {(["organisateur", "capitaine"] as const).map((role) => {
-        const { titre, phrase, champion } = GUIDES[role];
+        const { titre, phrase, image } = GUIDES[role];
         return (
           <Link
             key={role}
@@ -153,8 +154,8 @@ function ChoixDuRole() {
             onFocus={() => setAllume(role)}
             onBlur={() => setAllume(null)}
           >
-            <img src={splashUrl(champion)} alt="" className="eteint" />
-            <img src={splashUrl(champion)} alt="" className="eclaire" />
+            <img src={image} alt="" className="eteint" />
+            <img src={image} alt="" className="eclaire" />
             <span className="halo" />
             <span className="texte">
               <span className="titre block">{titre}</span>
@@ -187,7 +188,7 @@ function Etapes({ role }: { role: Role }) {
 
   return (
     <div className={cn("aide aide-etapes", role)}>
-      <img key={etape.champion} src={splashUrl(etape.champion)} alt="" className="fond" />
+      <img key={etape.image} src={etape.image} alt="" className="fond" />
       <div className="voile" />
       <Braises role={role} />
       <Link to="/tutoriel" search={{}} className="absolute top-5 left-6 z-20 flex min-h-11 items-center gap-2 rounded-full bg-black/70 pr-4 pl-3 font-semibold hover:bg-white hover:text-black">
@@ -200,19 +201,29 @@ function Etapes({ role }: { role: Role }) {
           <h1 className="titre">{etape.titre}</h1>
           <p>{etape.texte}</p>
         </div>
-        {derniere ? (
-          <Button size="lg" asChild>
-            <Link to="/soiree">
-              Aller à Ce soir
+        <div className="flex flex-wrap gap-3">
+          {etape.companion && (
+            <Button size="lg" variant="outline" asChild>
+              <Link to="/companion">
+                <DownloadIcon />
+                Télécharger le Companion
+              </Link>
+            </Button>
+          )}
+          {derniere ? (
+            <Button size="lg" asChild>
+              <Link to="/soiree">
+                Aller à Ce soir
+                <ChevronRightIcon />
+              </Link>
+            </Button>
+          ) : (
+            <Button size="lg" onClick={() => setN(n + 1)}>
+              Suivant
               <ChevronRightIcon />
-            </Link>
-          </Button>
-        ) : (
-          <Button size="lg" onClick={() => setN(n + 1)}>
-            Suivant
-            <ChevronRightIcon />
-          </Button>
-        )}
+            </Button>
+          )}
+        </div>
       </div>
 
       <div aria-hidden className="pile">

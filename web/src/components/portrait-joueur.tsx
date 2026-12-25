@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * L'image d'un Joueur, qui remplit son cadre : l'illustration de son champion (celui de la game, sinon son plus
- * joué), à défaut sa photo Discord, à défaut ses initiales. Décorative : le nom est toujours écrit à côté.
+ * joué), à défaut sa photo, à défaut ses initiales. En grand, sa bannière choisie passe devant son plus joué. Décorative : le nom est toujours écrit à côté.
  */
 export function PortraitJoueur({
   playerId,
@@ -25,7 +25,9 @@ export function PortraitJoueur({
   const joueur = useJoueurs().get(playerId ?? -1);
   const [enEchec, setEnEchec] = useState<string[]>([]);
   const id = champion ?? joueur?.championFavori;
-  const url = [id && (large ? splashUrl(id) : portraitUrl(id)), joueur?.avatarUrl].find((u) => u && !enEchec.includes(u));
+  const url = [large && !champion && joueur?.banniereUrl, id && (large ? splashUrl(id) : portraitUrl(id)), joueur?.avatarUrl].find(
+    (u) => u && !enEchec.includes(u),
+  );
 
   if (!url) {
     return (
@@ -40,7 +42,8 @@ export function PortraitJoueur({
       alt=""
       loading="lazy"
       onError={() => setEnEchec((l) => [...l, url])}
-      className={cn("portrait", className)}
+      // Une photo de profil est trop petite pour un grand cadre : floue, elle ne donne que sa couleur.
+      className={cn("portrait", large && url === joueur?.avatarUrl && "scale-125 blur-2xl", className)}
     />
   );
 }

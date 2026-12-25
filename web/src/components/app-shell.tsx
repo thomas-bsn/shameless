@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarDaysIcon, CircleHelpIcon, ClapperboardIcon, ShieldIcon, SwordsIcon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, CircleHelpIcon, ClapperboardIcon, MonitorDownIcon, ShieldIcon, SwordsIcon, UsersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { SessionMenu } from "@/components/session-menu";
@@ -13,6 +13,7 @@ const navigation = [
   { to: "/historique", label: "Soirées", icone: CalendarDaysIcon, aussi: ["/games"] },
   { to: "/clips", label: "Clips", icone: ClapperboardIcon, aussi: [] },
   { to: "/joueurs", label: "Joueurs", icone: UsersIcon, aussi: ["/classements"] },
+  { to: "/companion", label: "Companion", icone: MonitorDownIcon, aussi: [] },
   { to: "/tutoriel", label: "Comment ça marche", icone: CircleHelpIcon, aussi: [] },
 ] as const;
 
@@ -31,9 +32,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { total: aTraiter } = useATraiter({ enabled: session.data?.isAdmin === true });
   const chemin = useRouterState({ select: (state) => state.location.pathname });
   const ici = (to: string, aussi: readonly string[]) => [to, ...aussi].some((p) => chemin === p || chemin.startsWith(`${p}/`));
-  // Sans compte, l'accueil et la connexion prennent tout l'écran ; seul le Tutoriel garde l'en-tête.
+  // Sans compte, l'accueil et la connexion prennent tout l'écran ; seules l'aide et la page du Companion gardent l'en-tête.
   const visiteur = session.data === null;
-  if (visiteur && !ici("/tutoriel", [])) return <main>{children}</main>;
+  if (visiteur && !ici("/tutoriel", ["/companion"])) return <main>{children}</main>;
 
   return (
     <>

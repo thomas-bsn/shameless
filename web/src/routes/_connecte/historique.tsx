@@ -226,7 +226,7 @@ function Soiree({
   return (
     <section aria-label={date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}>
       <header className="scene relative mt-3 flex min-h-[320px] items-end overflow-hidden">
-        <img src={splashUrl(image ?? "Yasuo")} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_18%]" />
+        <img src={image ? splashUrl(image) : splashUrl("Thresh", 2)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_18%]" />
         <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/50 to-transparent" />
         <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-8 px-4 pb-6 sm:px-6">
           <div>

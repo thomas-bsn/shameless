@@ -10,20 +10,22 @@ type Vue = "soiree" | "tous";
 
 /** Les Clips en plein écran par date ; « Gérer » mène au fil par soirée, avec ceux à rattacher (ADR 0014), et à la liste filtrable. */
 export const Route = createFileRoute("/_connecte/clips")({
-  validateSearch: (search: Record<string, unknown>): { vue?: Vue; jour?: string } =>
+  validateSearch: (search: Record<string, unknown>): { vue?: Vue; jour?: string; clip?: number } =>
     search.vue === "tous" || search.vue === "soiree"
       ? { vue: search.vue }
       : typeof search.jour === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.jour)
         ? { jour: search.jour }
-        : {},
+        : Number.isInteger(search.clip)
+          ? { clip: search.clip as number }
+          : {},
   component: Clips,
 });
 
 function Clips() {
-  const { vue, jour } = Route.useSearch();
+  const { vue, jour, clip } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
 
-  if (!vue) return <CinemaDeClips jour={jour} onJour={(suivant) => void navigate({ search: { jour: suivant }, replace: true })} />;
+  if (!vue) return <CinemaDeClips jour={jour} clip={clip} onJour={(suivant) => void navigate({ search: { jour: suivant }, replace: true })} />;
   return (
     <Page>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

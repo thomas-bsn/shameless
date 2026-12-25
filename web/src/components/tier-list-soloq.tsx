@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { anime } from "@/lib/anime";
 import { matchesPlayerOrRole } from "@/lib/players";
 import { rankLabel, tierName } from "@/lib/ranks";
-import { displayRank, groupBySoloQTier } from "@/lib/soloq";
+import { displayRank, groupBySoloQTier, soloQLevel } from "@/lib/soloq";
 import { useLargeur } from "@/lib/use-largeur";
 
 type Joueur = Schemas["PlayerDto"];
@@ -23,17 +23,28 @@ export function TierListSoloQ({ joueurs, recherche }: { joueurs: Joueur[]; reche
   const place = Math.max(3, Math.floor((useLargeur() - TETE_PX) / LAME_PX));
   const rangs = groupBySoloQTier(joueurs.filter((j) => matchesPlayerOrRole(j, recherche)));
 
+  // Le niveau du groupe entier : la recherche ne le change pas.
+  const mediane = soloQLevel(joueurs)?.median;
+
   if (rangs.length === 0) return <p className="titre px-3 pt-16 text-center text-5xl">Personne ne correspond</p>;
   return (
     <div className="flex flex-col gap-1.5 overflow-hidden pt-4 pb-20">
+      {mediane && (
+        <p className="flex flex-wrap items-center gap-x-3 px-3 pb-2 sm:px-6">
+          <span className="text-doux">Médiane du groupe</span>
+          <RankIcon tier={mediane.tier} className="size-10" />
+          <strong className="titre text-4xl text-or">{rankLabel(mediane.tier, mediane.division, mediane.lp)}</strong>
+          <span className="text-doux max-sm:hidden">la moitié des joueurs classés est au-dessus</span>
+        </p>
+      )}
       {rangs.map(({ tier, players }) => (
-        <Rang key={tier} tier={tier} joueurs={players} place={place} />
+        <Rang key={tier} tier={tier} joueurs={players} place={place} mediane={tier === mediane?.tier} />
       ))}
     </div>
   );
 }
 
-function Rang({ tier, joueurs, place }: { tier: string; joueurs: Joueur[]; place: number }) {
+function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur[]; place: number; mediane: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const [recherche, setRecherche] = useState("");
   const nom = tierName(tier);
@@ -55,6 +66,7 @@ function Rang({ tier, joueurs, place }: { tier: string; joueurs: Joueur[]; place
       <div className="relative -ml-5 flex w-36 shrink-0 -skew-x-[7deg] flex-col items-center justify-center bg-plan2 pl-4 sm:w-42">
         <RankIcon tier={tier} className="size-18 skew-x-[7deg]" />
         <h2 className="titre skew-x-[7deg] text-2xl">{nom}</h2>
+        {mediane && <span className="mt-1 skew-x-[7deg] rounded-sm bg-or px-2 text-sm font-semibold text-black">Médiane</span>}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-3 py-1.5 pr-4 pl-4">
         {agrandi && (

@@ -338,10 +338,10 @@ function CandidatsVocauxAjoutes({ candidats }: { candidats: Schemas["CandidatsVo
 
 // --- Roulette ou draft ---------------------------------------------------------------------------
 
-function Scene({ champion, titre, texte, children }: { champion: string; titre: string; texte: string; children: ReactNode }) {
+function Scene({ image, titre, texte, children }: { image: string; titre: string; texte: string; children: ReactNode }) {
   return (
     <section aria-label={titre} className="relative flex min-h-[400px] flex-col justify-end overflow-hidden rounded-xl p-6">
-      <img src={splashUrl(champion)} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_15%]" />
+      <img src={image} alt="" className="zoom-lent absolute inset-0 size-full object-cover object-[50%_15%]" />
       <span className="absolute inset-0 bg-linear-to-t from-black via-black/75 to-black/10" />
       <div className="relative flex flex-col gap-4">
         <h2 className="titre text-6xl">{titre}</h2>
@@ -401,7 +401,7 @@ function Methode({
       </ul>
       {roulette.isError && <ErrorAlert error={roulette.error} />}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Scene champion="TwistedFate" titre="La roulette" texte="Équilibrée : au plus 1 point de cost d'écart. Au hasard : aucune pitié.">
+        <Scene image={splashUrl("TwistedFate", 11)} titre="La roulette" texte="Équilibrée : au plus 1 point de cost d'écart. Au hasard : aucune pitié.">
           <div className="flex flex-wrap gap-2">
             <Button disabled={roulette.isPending} onClick={() => roulette.mutate({ body: { variante: "Equilibree" } })}>
               <ScaleIcon />
@@ -413,7 +413,7 @@ function Methode({
             </Button>
           </div>
         </Scene>
-        <Scene champion="Azir" titre="La draft" texte="Deux capitaines choisissent leurs joueurs, un par un, chacun son tour.">
+        <Scene image={splashUrl("Azir", 14)} titre="La draft" texte="Deux capitaines choisissent leurs joueurs, un par un, chacun son tour.">
           <LancerDraft picker={picker} onDone={onDraft} />
         </Scene>
       </div>

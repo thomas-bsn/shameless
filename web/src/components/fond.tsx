@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { SkipForwardIcon } from "lucide-react";
+import { ClapperboardIcon, SkipForwardIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { $api } from "@/api/client";
 import { clipVideoUrl } from "@/components/clip-video";
@@ -89,7 +89,7 @@ export function useFond(): { fond: ReactNode; carte: ReactNode } {
   return {
     fond: (
       <div aria-hidden className="absolute inset-0 overflow-hidden">
-        <img data-testid="fond-fixe" src={splashUrl("Jinx")} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-[4px]" />
+        <img data-testid="fond-fixe" src={splashUrl("Caitlyn", 19)} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-[4px]" />
         {courant && (
           <canvas ref={toile} width={640} height={360} className="absolute inset-0 size-full scale-110 object-cover blur-[4px] brightness-125 saturate-125" />
         )}
@@ -124,12 +124,20 @@ export function useFond(): { fond: ReactNode; carte: ReactNode } {
               </>
             )}
           </p>
-          {lisibles.length > 1 && (
-            <Button variant="outline" onClick={suivant}>
-              <SkipForwardIcon />
-              Suivant
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link to="/clips" search={{ clip: courant.id }}>
+                <ClapperboardIcon />
+                Regarder
+              </Link>
             </Button>
-          )}
+            {lisibles.length > 1 && (
+              <Button variant="outline" onClick={suivant}>
+                <SkipForwardIcon />
+                Suivant
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     ),

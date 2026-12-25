@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnecteRouteImport } from './routes/_connecte'
+import { Route as CompanionRouteImport } from './routes/companion'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as TutorielRouteImport } from './routes/tutoriel'
 import { Route as ConnecteAdministrationRouteImport } from './routes/_connecte/administration'
@@ -37,6 +38,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const ConnecteRoute = ConnecteRouteImport.update({
   id: '/_connecte',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanionRoute = CompanionRouteImport.update({
+  id: '/companion',
+  path: '/companion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnexionRoute = ConnexionRouteImport.update({
@@ -134,6 +140,7 @@ const ConnecteSeriesSeriesIdPreparationRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/companion': typeof CompanionRoute
   '/connexion': typeof ConnexionRoute
   '/tutoriel': typeof TutorielRoute
   '/administration': typeof ConnecteAdministrationRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/companion': typeof CompanionRoute
   '/connexion': typeof ConnexionRoute
   '/tutoriel': typeof TutorielRoute
   '/administration': typeof ConnecteAdministrationRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_connecte': typeof ConnecteRouteWithChildren
+  '/companion': typeof CompanionRoute
   '/connexion': typeof ConnexionRoute
   '/tutoriel': typeof TutorielRoute
   '/_connecte/administration': typeof ConnecteAdministrationRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/companion'
     | '/connexion'
     | '/tutoriel'
     | '/administration'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/companion'
     | '/connexion'
     | '/tutoriel'
     | '/administration'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_connecte'
+    | '/companion'
     | '/connexion'
     | '/tutoriel'
     | '/_connecte/administration'
@@ -267,6 +279,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConnecteRoute: typeof ConnecteRouteWithChildren
+  CompanionRoute: typeof CompanionRoute
   ConnexionRoute: typeof ConnexionRoute
   TutorielRoute: typeof TutorielRoute
   DraftCapitaineLienRoute: typeof DraftCapitaineLienRoute
@@ -287,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ConnecteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companion': {
+      id: '/companion'
+      path: '/companion'
+      fullPath: '/companion'
+      preLoaderRoute: typeof CompanionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connexion': {
@@ -461,6 +481,7 @@ const ConnecteRouteWithChildren = ConnecteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConnecteRoute: ConnecteRouteWithChildren,
+  CompanionRoute: CompanionRoute,
   ConnexionRoute: ConnexionRoute,
   TutorielRoute: TutorielRoute,
   DraftCapitaineLienRoute: DraftCapitaineLienRoute,

@@ -78,6 +78,52 @@ describe("Clips, en plein écran", () => {
     await waitFor(async () => expect(await enCours()).toHaveTextContent("Alice"));
   });
 
+  it("s'ouvre sur un clip précis, même dans une page pas encore lue", async () => {
+    mockApi({ "GET /auth/me": user(), "GET /clips": parPages(clips, 1) });
+    const { router } = renderApp("/clips?clip=4");
+
+    expect(await enCours()).toHaveTextContent("Dana");
+    fireEvent.ended(document.querySelector("video[aria-label]")!);
+    await waitFor(async () => expect(await enCours()).toHaveTextContent("Elio"));
+    expect(router.state.location.search).toEqual({ jour: "2026-12-20" });
+  });
+
+  it("met toute la salle en plein écran et y reste d'un clip à l'autre", async () => {
+    let plein: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => plein });
+    HTMLElement.prototype.requestFullscreen = function () {
+      plein = document.querySelector(".scene");
+      document.dispatchEvent(new Event("fullscreenchange"));
+      return Promise.resolve();
+    };
+    mockApi({ "GET /auth/me": user(), "GET /clips": parPages(clips) });
+    renderApp("/clips?jour=2026-12-12");
+    await enCours();
+
+    await userEvent.click(screen.getByRole("button", { name: "Plein écran" }));
+    expect(await screen.findByRole("button", { name: "Quitter le plein écran" })).toBeInTheDocument();
+    const video = document.querySelector("video[aria-label]")!;
+    expect(plein).toContainElement(video as HTMLElement);
+    fireEvent.ended(video);
+    expect(await enCours()).toHaveTextContent("Dana");
+    expect(document.querySelector("video[aria-label]")).toBe(video);
+
+    Reflect.deleteProperty(document, "fullscreenElement");
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+  });
+
+  it("sur iPhone, ouvre le lecteur plein écran de l'appareil", async () => {
+    const entrer = vi.fn();
+    Object.assign(HTMLVideoElement.prototype, { webkitEnterFullscreen: entrer });
+    mockApi({ "GET /auth/me": user(), "GET /clips": parPages(clips) });
+    renderApp("/clips");
+    await enCours();
+
+    await userEvent.click(screen.getByRole("button", { name: "Plein écran" }));
+    expect(entrer).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
+  });
+
   it("range un clip au jour de sa game, même publié après minuit", async () => {
     const game = { gameId: 42, seriesId: 5, gameNumber: 2, bestOf: 3, lanceeLe: "2026-12-12T12:00:00Z", scoreA: 1, scoreB: 0 };
     mockApi({ "GET /auth/me": user(), "GET /clips": parPages([clip(9, "2026-12-13", "Zoé", { gameId: 42, game })]) });
