@@ -17,10 +17,10 @@ public enum LivraisonWebhook
     /// <summary>Le bot l'a traité, ignoré, ou l'avait déjà traité (200).</summary>
     Livree,
 
-    /// <summary>À retenter plus tard : déjà en cours (409), panne du bot (5xx), délai ou réseau.</summary>
+    /// <summary>À retenter plus tard : déjà en cours (409), clé ou signature refusée (401), panne du bot (5xx), délai ou réseau.</summary>
     ARetenter,
 
-    /// <summary>Refus définitif (signature refusée, enveloppe invalide…) : retenter ne changerait rien.</summary>
+    /// <summary>Refus définitif (enveloppe invalide…) : retenter ne changerait rien.</summary>
     Refusee
 }
 

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using Shameless.Application.Bot;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 
@@ -12,46 +14,57 @@ namespace Shameless.Application.Services;
 public sealed class LiensAccesService
 {
     private readonly IBestOfSeriesRepository _series;
+    private readonly IEvenementBotRepository _evenements;
+    private readonly BotOptions _bot;
     private readonly TimeProvider _clock;
 
-    public LiensAccesService(IBestOfSeriesRepository series, TimeProvider clock)
+    public LiensAccesService(IBestOfSeriesRepository series, IEvenementBotRepository evenements, IOptions<BotOptions> bot, TimeProvider clock)
     {
         _series = series;
+        _evenements = evenements;
+        _bot = bot.Value;
         _clock = clock;
     }
 
-    /// <summary>La Série et ses liens, pour l'organisateur.</summary>
-    public async Task<CommandResult<BestOfSeries>> GetAsync(int seriesId)
+    /// <summary>La Série, ses liens et l'état de leurs DM, pour l'organisateur.</summary>
+    public async Task<CommandResult<LiensDeSerie>> GetAsync(int seriesId)
     {
         var series = await _series.GetWithLiensAsync(seriesId);
         return series == null
-            ? CommandResult<BestOfSeries>.NotFound("Cette Série n'existe pas.")
-            : CommandResult<BestOfSeries>.Ok(series);
+            ? CommandResult<LiensDeSerie>.NotFound("Cette Série n'existe pas.")
+            : CommandResult<LiensDeSerie>.Ok(await AvecDmAsync(series));
     }
 
     /// <summary>Remplace le Lien capitaine de l'Équipe : l'ancien ne donne plus accès à rien.</summary>
-    public async Task<CommandResult<BestOfSeries>> RenouvelerLienCapitaineAsync(int seriesId, string equipe)
+    public async Task<CommandResult<LiensDeSerie>> RenouvelerLienCapitaineAsync(int seriesId, string equipe)
     {
         if (!Equipes.IsValid(equipe))
-            return CommandResult<BestOfSeries>.Invalid("Un Lien capitaine est celui de l'Équipe A ou de l'Équipe B.");
+            return CommandResult<LiensDeSerie>.Invalid(EquipeInconnue);
 
         var series = await _series.GetWithLiensAsync(seriesId);
         if (series == null)
-            return CommandResult<BestOfSeries>.NotFound("Cette Série n'existe pas.");
+            return CommandResult<LiensDeSerie>.NotFound("Cette Série n'existe pas.");
 
         series.LienCapitaine(equipe).Renouveler();
-        return await SaveAsync(series);
+        series.Touch();
+        return await _series.TrySaveChangesAsync()
+            ? CommandResult<LiensDeSerie>.Ok(await AvecDmAsync(series))
+            : CommandResult<LiensDeSerie>.Conflict(ModifieeEntreTemps);
     }
 
     /// <summary>
-    /// Le bot rapporte que le DM du Lien capitaine de l'Équipe n'est pas parti (compte Discord non lié,
-    /// DM fermé…) : l'organisateur le voit sur l'Écran de préparation.
+    /// Le bot rend compte du DM du Lien capitaine de l'Équipe : parti (<paramref name="raisonDeLEchec"/> null), ou
+    /// non (compte Discord non lié, DM fermé…). L'organisateur le voit sur l'Écran de préparation.
     /// </summary>
-    public async Task<CommandResult<BestOfSeries>> SignalerEchecDmAsync(int seriesId, string equipe, string raison)
+    /// <remarks>
+    /// La Série n'est pas marquée modifiée : le bot ne répète pas un compte rendu refusé en 409, une commande
+    /// simultanée ne doit donc pas le faire perdre.
+    /// </remarks>
+    public async Task<CommandResult<BestOfSeries>> RendreCompteDuDmAsync(int seriesId, string equipe, string? raisonDeLEchec)
     {
         if (!Equipes.IsValid(equipe))
-            return CommandResult<BestOfSeries>.Invalid("Un Lien capitaine est celui de l'Équipe A ou de l'Équipe B.");
-        if (!LienAcces.RaisonsEchecDm.Contains(raison))
+            return CommandResult<BestOfSeries>.Invalid(EquipeInconnue);
+        if (raisonDeLEchec != null && !LienAcces.RaisonsEchecDm.Contains(raisonDeLEchec))
             return CommandResult<BestOfSeries>.Invalid(
                 $"La raison d'un échec de DM est {string.Join(", ", LienAcces.RaisonsEchecDm)}.");
 
@@ -59,10 +72,14 @@ public sealed class LiensAccesService
         if (series == null)
             return CommandResult<BestOfSeries>.NotFound("Cette Série n'existe pas.");
         if (series.CapitaineOf(equipe) is not { } capitaine)
-            return CommandResult<BestOfSeries>.Conflict("Cette Équipe n'a pas de Capitaine : aucun DM n'a pu partir.");
+            return CommandResult<BestOfSeries>.Conflict("Cette Équipe n'a pas de Capitaine : aucun DM ne le concerne.");
 
-        series.LienCapitaine(equipe).SignalerEchecDm(raison, capitaine, _clock.GetUtcNow().UtcDateTime);
-        return await SaveAsync(series);
+        var lien = series.LienCapitaine(equipe);
+        if (raisonDeLEchec == null) lien.DmEnvoyeLe = _clock.GetUtcNow().UtcDateTime;
+        else lien.SignalerEchecDm(raisonDeLEchec, capitaine, _clock.GetUtcNow().UtcDateTime);
+        return await _series.TrySaveChangesAsync()
+            ? CommandResult<BestOfSeries>.Ok(series)
+            : CommandResult<BestOfSeries>.Conflict(ModifieeEntreTemps);
     }
 
     /// <summary>L'état du « prêt » du lien : celui du Capitaine et de son adversaire, rien pour un Lien spectateur.</summary>
@@ -98,12 +115,19 @@ public sealed class LiensAccesService
         await _series.TrySaveChangesAsync();
     }
 
-    private async Task<CommandResult<BestOfSeries>> SaveAsync(BestOfSeries series)
+    private async Task<LiensDeSerie> AvecDmAsync(BestOfSeries series)
     {
-        series.Touch();
-        return await _series.TrySaveChangesAsync()
-            ? CommandResult<BestOfSeries>.Ok(series)
-            : CommandResult<BestOfSeries>.Conflict(
-                "Cette Série vient d'être modifiée par une autre commande : rechargez-la et réessayez.");
+        var evenements = await _evenements.GetLiensCapitaineAsync(series.Id);
+        return new LiensDeSerie(series, Dm(Equipes.A), Dm(Equipes.B));
+
+        EtatDuDm Dm(string equipe) =>
+            EtatDuDm.De(series, equipe, evenements.SingleOrDefault(e => e.Equipe == equipe), _bot.WebhooksActifs);
     }
+
+    private const string EquipeInconnue = "Un Lien capitaine est celui de l'Équipe A ou de l'Équipe B.";
+    private const string ModifieeEntreTemps =
+        "Cette Série vient d'être modifiée par une autre commande : rechargez-la et réessayez.";
 }
+
+/// <summary>Une Série avec ses liens, et où en est le DM de chaque Lien capitaine.</summary>
+public sealed record LiensDeSerie(BestOfSeries Series, EtatDuDm DmA, EtatDuDm DmB);

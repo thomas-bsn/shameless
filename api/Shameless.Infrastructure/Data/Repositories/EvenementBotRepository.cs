@@ -24,5 +24,8 @@ public sealed class EvenementBotRepository : IEvenementBotRepository
             .AsSplitQuery()
             .ToListAsync();
 
+    public Task<List<EvenementBot>> GetLiensCapitaineAsync(int seriesId) =>
+        _db.EvenementsBot.Where(e => e.SeriesId == seriesId && e.Type == TypeEvenementBot.CaptainLink).ToListAsync();
+
     public Task<bool> TrySaveChangesAsync() => _db.TrySaveChangesAsync();
 }

@@ -33,6 +33,22 @@ public sealed class BotController : ControllerBase
     public SantePourLeBot Sante() => new("ok");
 
     /// <summary>
+    /// Le DM du Lien capitaine de l'Équipe ("A" | "B") est parti (<c>captain_link</c>). L'organisateur le voit sur
+    /// l'Écran de préparation, sauf si le lien ou le Capitaine a changé depuis.
+    /// </summary>
+    [HttpPost("series/{id:int}/liens-capitaine/{equipe}/dm-envoye")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> DmEnvoye(int id, string equipe)
+    {
+        var result = await _liens.RendreCompteDuDmAsync(id, equipe, raisonDeLEchec: null);
+        return result.IsOk ? NoContent() : this.Refusal(result);
+    }
+
+    /// <summary>
     /// Le DM du Lien capitaine de l'Équipe ("A" | "B") n'est pas parti (<c>captain_link</c>) : compte Discord
     /// non lié, DM fermé… L'organisateur le voit sur l'Écran de préparation et copie le lien à la main.
     /// </summary>
@@ -44,7 +60,7 @@ public sealed class BotController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> EchecDm(int id, string equipe, EchecDmRequest request)
     {
-        var result = await _liens.SignalerEchecDmAsync(id, equipe, request.Raison);
+        var result = await _liens.RendreCompteDuDmAsync(id, equipe, request.Raison);
         return result.IsOk ? NoContent() : this.Refusal(result);
     }
 

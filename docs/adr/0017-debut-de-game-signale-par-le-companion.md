@@ -89,6 +89,20 @@ sa clé bot → API (`Authorization: Bearer`, ADR 0013) :
 `raison` valant `compte_non_lie`, `dm_ferme` ou `autre`. Réponses : 204 ; 400 (équipe ou
 raison inconnue) ; 401 ; 404 (Série inconnue) ; 409 (Équipe sans Capitaine).
 
-L'Écran de préparation affiche l'échec à côté du lien concerné. Il s'efface quand l'organisateur
-renouvelle le lien ou change de Capitaine. Un DM réussi ne se rapporte pas. Un échec du poste
+**DM parti** (ajouté le 2026-12-25, spec #206). Le bot le confirme par
+`POST /bot/series/{series_id}/liens-capitaine/{team}/dm-envoye`, sans corps, mêmes réponses. Les deux
+comptes rendus partent avant sa réponse au webhook.
+
+L'Écran de préparation dit, à côté de chaque lien, si le bot s'en charge ou si l'organisateur doit l'envoyer
+(`dmA` et `dmB` de `GET /series/{id}/liens`) :
+- `en_cours`, `envoye`, `sans_capitaine` : rien à faire.
+- `compte_non_lie` : connu dès la création, sans attendre le bot. `dm_ferme` : dit par le bot.
+- `bot_injoignable` : l'événement a échoué trois fois (il est encore retenté) ou a été abandonné.
+- `aucun_bot` : aucun bot lié à la création de la Série, ou bot délié depuis.
+- `autre` : envoi des liens coupé dans le bot, ou événement accepté sans compte rendu (bot trop ancien).
+- `lien_renouvele` : le lien ou le Capitaine a changé après la première tentative.
+
+Le compte rendu ne dit pas quel lien est parti, et le bot n'écrit qu'une fois au même Capitaine. Shameless note
+donc le lien et le Capitaine avant la première tentative : « envoyé » ne vaut que s'ils sont encore les bons.
+Dans le doute, l'organisateur envoie le lien, quitte à ce que le Capitaine le reçoive deux fois. Un échec du poste
 du `spectator_link` n'a pas de route : le lien reste copiable.

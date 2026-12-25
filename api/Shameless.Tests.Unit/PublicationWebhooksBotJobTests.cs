@@ -23,6 +23,8 @@ public class PublicationWebhooksBotJobTests
         public Task<List<EvenementBot>> GetALivrerAsync(DateTime maintenant) =>
             Task.FromResult(evenements.Where(e => e.Statut == StatutEvenementBot.ALivrer).ToList());
 
+        public Task<List<EvenementBot>> GetLiensCapitaineAsync(int seriesId) => throw new NotSupportedException();
+
         public Task<bool> TrySaveChangesAsync() =>
             Task.FromResult(_enregistrements.Count == 0 || _enregistrements.Dequeue());
     }

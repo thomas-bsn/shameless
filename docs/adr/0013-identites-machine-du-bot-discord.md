@@ -27,14 +27,15 @@ tentative, enveloppe v1 du contrat du bot.
 dans la transaction de la commande qui le produit, puis livrée par un job
 (`PublicationWebhooksBotJob`), jamais dans la requête. `event_id` stable, dérivé du sujet :
 `teams_formed:series:{id}`, `game_started:game:{id}`, `game_completed:game:{id}` (un seul
-événement par type et par sujet, index unique). Livré (200) : il ne part plus ; 409, 408,
-429, 5xx ou panne réseau : retenté (5 s, doublé, plafonné à 5 min) ; autre 4xx : abandonné ;
+événement par type et par sujet, index unique). Livré (200) : il ne part plus ; 401, 409, 408,
+429, 5xx ou panne réseau : retenté (5 s, doublé, plafonné à 5 min) ; autre 4xx : abandonné. Le 401
+est une clé en cours d'échange (ADR 0024) ou à corriger : l'événement part dès qu'elle est bonne ;
 non livré au bout de 24 h : abandonné. Le snapshot est relu à chaque tentative ; l'événement
 disparaît avec sa Série ou sa Game (Série annulée, game en attente supprimée, ADR 0009).
 - `teams_formed` : à toute création de Série (validation du Picker, création directe,
   Revanche), avant la Draft de champions.
 - `captain_link` et `spectator_link` : à toute création de Série, un Lien capitaine par Équipe
-  (DM) et le Lien spectateur (salon général) ; contrat et échec de DM dans l'ADR 0017.
+  (DM) et le Lien spectateur (salon général) ; contrat et compte rendu du DM dans l'ADR 0017.
 - `game_started` : au Début de la Game, la fin de la Draft de champions ; révisé par l'ADR 0017.
 - `game_completed` : à sa fin, quelle que soit la source du résultat (saisie, Companion,
   revue acceptée), avec le score de la Série à l'issue de cette Game.
