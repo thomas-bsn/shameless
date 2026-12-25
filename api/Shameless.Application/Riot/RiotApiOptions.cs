@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Shameless.Infrastructure.Options;
+namespace Shameless.Application.Riot;
 
 public sealed class RiotApiOptions
 {
-    /// <summary>Optionnelle : sans clé, l'instance démarre et le rafraîchissement des rangs est désactivé.</summary>
-    public string? ApiKey { get; init; }
+    /// <summary>Optionnelle : sans clé, l'instance démarre et le rafraîchissement des rangs est désactivé. Change à chaud (ADR 0025).</summary>
+    public string? ApiKey { get; set; }
     
     [Required]
     [Url]

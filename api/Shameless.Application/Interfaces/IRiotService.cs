@@ -1,4 +1,5 @@
 ﻿using Shameless.Application.DTOs.Riot;
+using Shameless.Application.Riot;
 
 namespace Shameless.Application.Interfaces;
 
@@ -16,4 +17,7 @@ public interface IRiotService
     /// <summary>Le numéro de l'icône du compte. Lève une exception quand Riot échoue.</summary>
     Task<int?> GetIconeAsync(string puuid);
     Task<string?> GetRiotIdFromPuuidAsync(string puuid);
+
+    /// <summary>Demande à Riot s'il accepte cette clé, sans la retenir : null si oui, sinon la cause.</summary>
+    Task<CauseEchecRiot?> VerifierCleAsync(string cle);
 }

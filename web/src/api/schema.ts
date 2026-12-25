@@ -6134,6 +6134,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/administration/reglages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReglagesDeLInstance"];
+                        "application/json": components["schemas"]["ReglagesDeLInstance"];
+                        "text/json": components["schemas"]["ReglagesDeLInstance"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReglagesVoulus"];
+                    "text/json": components["schemas"]["ReglagesVoulus"];
+                    "application/*+json": components["schemas"]["ReglagesVoulus"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReglagesDeLInstance"];
+                        "application/json": components["schemas"]["ReglagesDeLInstance"];
+                        "text/json": components["schemas"]["ReglagesDeLInstance"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/administration/reglages/cle-riot/sante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SanteDeLaCleRiot"];
+                        "application/json": components["schemas"]["SanteDeLaCleRiot"];
+                        "text/json": components["schemas"]["SanteDeLaCleRiot"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/administration/reglages/cle-riot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CleRiotRequest"];
+                    "text/json": components["schemas"]["CleRiotRequest"];
+                    "application/*+json": components["schemas"]["CleRiotRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReglagesDeLInstance"];
+                        "application/json": components["schemas"]["ReglagesDeLInstance"];
+                        "text/json": components["schemas"]["ReglagesDeLInstance"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReglagesDeLInstance"];
+                        "application/json": components["schemas"]["ReglagesDeLInstance"];
+                        "text/json": components["schemas"]["ReglagesDeLInstance"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/administration/reglages/cle-riot/variable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReglagesDeLInstance"];
+                        "application/json": components["schemas"]["ReglagesDeLInstance"];
+                        "text/json": components["schemas"]["ReglagesDeLInstance"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/series": {
         parameters: {
             query?: never;
@@ -7463,6 +7746,14 @@ export interface components {
             solo: components["schemas"]["LigneClassementSoloQ"][];
             flex: components["schemas"]["LigneClassementSoloQ"][];
         };
+        CleRiotDeLInstance: {
+            enPlace: boolean;
+            source: components["schemas"]["SourceDeLaCleRiot"];
+            variableDisponible: boolean;
+        };
+        CleRiotRequest: {
+            cle: string;
+        };
         ClipDeLaListe: {
             /** Format: int32 */
             id: number;
@@ -7839,6 +8130,8 @@ export interface components {
             /** Format: date-time */
             termineeLe: null | string;
         };
+        /** @enum {unknown} */
+        EtatDeLaCleRiot: "Absente" | "Valide" | "Refusee" | "NonVerifiee";
         EtatDeLaLiaison: {
             source: components["schemas"]["SourceDeLaLiaison"];
             url: null | string;
@@ -7973,6 +8266,8 @@ export interface components {
             startedAt: null | string;
             /** Format: date-time */
             completedAt: null | string;
+            /** Format: date-time */
+            votesFermentLe: null | string;
             winner: null | string;
             teamA: components["schemas"]["JoueurDuBot"][];
             teamB: components["schemas"]["JoueurDuBot"][];
@@ -8608,6 +8903,48 @@ export interface components {
             /** Format: int32 */
             gameId: number;
         };
+        ReglageBorne: {
+            /** Format: int32 */
+            valeur: number;
+            /** Format: int32 */
+            repli: number;
+            personnalise: boolean;
+            /** Format: int32 */
+            min: number;
+            /** Format: int32 */
+            max: number;
+        };
+        ReglageOfboolean: {
+            valeur: boolean;
+            repli: boolean;
+            personnalise: boolean;
+        };
+        ReglageOfstring: {
+            valeur: null | string;
+            repli: null | string;
+            personnalise: boolean;
+        };
+        ReglagesDeLInstance: {
+            cleRiot: components["schemas"]["CleRiotDeLInstance"];
+            actualisationActive: components["schemas"]["ReglageOfboolean"];
+            actualisationHeures: components["schemas"]["ReglageBorne"];
+            fermetureSoireeMinutes: components["schemas"]["ReglageBorne"];
+            dureeDuVoteMinutes: components["schemas"]["ReglageBorne"];
+            tailleMaxClipMo: components["schemas"]["ReglageBorne"];
+            fuseauHoraire: components["schemas"]["ReglageOfstring"];
+        };
+        ReglagesVoulus: {
+            actualisationActive: null | boolean;
+            /** Format: int32 */
+            actualisationHeures: null | number;
+            /** Format: int32 */
+            fermetureSoireeMinutes: null | number;
+            /** Format: int32 */
+            dureeDuVoteMinutes: null | number;
+            /** Format: int32 */
+            tailleMaxClipMo: null | number;
+            fuseauHoraire: null | string;
+        };
         /** @enum {unknown} */
         Regroupement: "Plat" | "Soiree" | "Jour";
         RematchRequest: {
@@ -8709,6 +9046,9 @@ export interface components {
             id: number;
             name: string;
             iconUrl: string;
+        };
+        SanteDeLaCleRiot: {
+            etat: components["schemas"]["EtatDeLaCleRiot"];
         };
         SanteDuBot: {
             joignable: boolean;
@@ -8842,6 +9182,8 @@ export interface components {
             /** Format: int32 */
             f: null | number;
         };
+        /** @enum {unknown} */
+        SourceDeLaCleRiot: "Aucune" | "Variable" | "Reglages";
         /** @enum {unknown} */
         SourceDeLaLiaison: "Aucune" | "Variables" | "Onglet";
         /** @enum {unknown} */

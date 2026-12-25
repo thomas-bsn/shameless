@@ -4,8 +4,8 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Riot;
 using Shameless.Infrastructure.Integrations.Riot;
-using Shameless.Infrastructure.Options;
 
 namespace Shameless.Tests.Integration.Infrastructure;
 
@@ -77,8 +77,16 @@ public sealed class FakeRiotService : HttpMessageHandler
     /// <summary>Les chemins des requêtes reçues, pour compter les appels faits à Riot.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> Requetes { get; } = new();
 
+    /// <summary>Le statut de l'API des comptes (200 ou 404 par défaut, selon le compte).</summary>
+    public HttpStatusCode? StatutCompte { get; set; }
+
+    /// <summary>Les clés que portaient les requêtes elles-mêmes : celles qu'on fait vérifier.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> ClesPresentees { get; } = new();
+
     public void Reset()
     {
+        StatutCompte = null;
+        ClesPresentees.Clear();
         Requetes.Clear();
         RetryAfterRangs = null;
         _accounts.Clear();
@@ -95,6 +103,8 @@ public sealed class FakeRiotService : HttpMessageHandler
     {
         var chemin = request.RequestUri!.AbsolutePath;
         Requetes.Enqueue(chemin);
+        if (request.Headers.TryGetValues("X-Riot-Token", out var cles)) ClesPresentees.Enqueue(cles.Single());
+        if (StatutCompte is { } statut && chemin.StartsWith("/riot/account/")) return new(statut);
 
         var puuidDemande = chemin.Contains("/by-puuid/")
             ? Uri.UnescapeDataString(chemin.Split('/')[chemin.Contains("/matches/") ? ^2 : ^1])

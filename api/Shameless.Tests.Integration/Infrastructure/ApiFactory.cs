@@ -7,9 +7,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Shameless.Api.Interfaces;
-using Shameless.Application.BackgroundJobs;
 using Shameless.Application.Bot;
+using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Riot;
 using Shameless.Application.Services;
 using Shameless.Infrastructure.Data;
 using Shameless.Infrastructure.Integrations.Bot;
@@ -66,11 +67,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Taille maximale d'un clip en test, petite pour exercer le refus.</summary>
     public const long TailleMaxDesClips = 64 * 1024;
 
-    /// <summary>Simule la présence d'une clé Riot (le job de 24 h, lui, reste arrêté : il a démarré sans clé).</summary>
+    /// <summary>Simule la présence d'une clé Riot. Le job automatique, lui, ne passe pas : <see cref="FakeClock.Reset"/> abandonne sa minuterie.</summary>
     public bool CleRiotConfiguree
     {
-        get => Services.GetRequiredService<IOptions<RefreshRanksJobOptions>>().Value.Enabled;
-        set => Services.GetRequiredService<IOptions<RefreshRanksJobOptions>>().Value.Enabled = value;
+        set => Services.GetRequiredService<IOptions<RiotApiOptions>>().Value.ApiKey = value ? "cle-de-test" : "";
     }
 
     public async Task ResetAsync()
@@ -94,10 +94,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             .SetProperty(l => l.BotUrl, (string?)null).SetProperty(l => l.Secrets, (string?)null).SetProperty(l => l.LieeLe, (DateTime?)null));
         Services.GetRequiredService<ReglagesDuBot>().RevenirAuxVariables();
 
+        await db.ReglagesInstance.ExecuteDeleteAsync();
+        db.ReglagesInstance.Add(new ReglagesInstance());
+        await db.SaveChangesAsync();
+
         // La base vide est celle d'un premier démarrage : la configuration redonne son Superadministrateur de test.
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<RolesService>()
             .ImportConfiguredSuperadminsAsync([long.Parse(TestSession.AdminDiscordId)]);
+        await scope.ServiceProvider.GetRequiredService<ReglagesInstanceService>().ChargerAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

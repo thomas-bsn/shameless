@@ -3,20 +3,19 @@ using Shameless.Application.Entities;
 namespace Shameless.Application.Votes;
 
 /// <summary>
-/// La fenêtre des votes d'une Game : ouverte à sa fin (<c>CompletedAt</c>), close 10 minutes plus tard.
+/// La fenêtre des votes d'une Game : ouverte à sa fin (<c>CompletedAt</c>), close à l'heure
+/// fixée à ce moment-là (<c>VotesFermentLe</c>, d'après <see cref="VotesOptions.Duree"/>).
 /// </summary>
 public static class FenetreDeVote
 {
-    public static readonly TimeSpan Duree = TimeSpan.FromMinutes(10);
-
     public const string AVenir = "a_venir";
     public const string Ouverts = "ouverts";
     public const string Clos = "clos";
 
-    /// <summary>« a_venir » tant que la Game n'est pas terminée, « ouverts » pendant 10 minutes, puis « clos ».</summary>
+    /// <summary>« a_venir » tant que la Game n'est pas terminée, « ouverts » jusqu'à la fermeture, puis « clos ».</summary>
     public static string Statut(CustomGame game, DateTime maintenant) =>
-        game.Status != GameStatuses.Completed || game.CompletedAt is null ? AVenir
-        : maintenant < game.CompletedAt.Value + Duree ? Ouverts
+        game.Status != GameStatuses.Completed || game.VotesFermentLe is null ? AVenir
+        : maintenant < game.VotesFermentLe ? Ouverts
         : Clos;
 }
 
@@ -25,7 +24,7 @@ public static class FenetreDeVote
 /// </summary>
 /// <param name="Statut">« a_venir » (Game en cours), « ouverts » ou « clos » (voir <see cref="FenetreDeVote"/>).</param>
 /// <param name="OuvertureLe">La fin de la Game, null tant qu'elle n'est pas terminée.</param>
-/// <param name="FermetureLe">10 minutes après la fin de la Game, null tant qu'elle n'est pas terminée.</param>
+/// <param name="FermetureLe">La fermeture des votes, null tant qu'elle n'est pas terminée.</param>
 /// <param name="Votants">Le nombre de votants ayant choisi au moins un Joueur.</param>
 public sealed record ResultatsDesVotes(
     int GameId,
@@ -47,7 +46,7 @@ public sealed record ResultatsDesVotes(
             game.Id,
             statut,
             game.CompletedAt,
-            game.CompletedAt + FenetreDeVote.Duree,
+            game.VotesFermentLe,
             liste.Count(b => b.DofdPlayerId is not null),
             ResultatDuTitre.Calculer(game, liste.Select(b => b.DofdPlayerId), clos));
     }

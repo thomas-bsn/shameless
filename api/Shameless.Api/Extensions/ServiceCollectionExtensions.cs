@@ -17,9 +17,10 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
         // Background jobs
+        // En premier : les jobs partent avec les réglages de la base.
+        services.AddHostedService<Shameless.Api.Startup.ChargementDesReglages>();
         services.AddHostedService<RefreshRanksJob>();
         services.AddHostedService<FermetureAutomatiqueSoireeJob>();
-        services.AddHostedService<Shameless.Api.Startup.ChargementDeLaLiaisonDuBot>();
         services.AddHostedService<PublicationWebhooksBotJob>();
         services.AddHostedService<Shameless.Api.Auth.ImportDesSuperadministrateursDeLaConfiguration>();
 
@@ -35,6 +36,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDraftChampionsRepository, DraftChampionsRepository>();
         services.AddScoped<IEvenementBotRepository, EvenementBotRepository>();
         services.AddScoped<ILiaisonBotRepository, LiaisonBotRepository>();
+        services.AddScoped<IReglagesInstanceRepository, ReglagesInstanceRepository>();
         services.AddScoped<IVotesRepository, VotesRepository>();
         services.AddScoped<IPronosticsRepository, PronosticsRepository>();
         services.AddScoped<IClipRepository, ClipRepository>();
@@ -65,12 +67,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RolesService>();
         services.AddScoped<ImagesDeProfilService>();
         services.AddScoped<LiaisonBotService>();
+        services.AddScoped<ReglagesInstanceService>();
 
         // Singletons
         services.AddSingleton<IOAuthStateStore, OAuthStateStore>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<PresenceCompanionService>();
         services.AddSingleton<ReglagesDuBot>();
+        services.AddSingleton<ReglagesEnService>();
         services.AddSingleton<IRandomSource, SharedRandomSource>();
         services.AddSingleton<IStockageDesClips, StockageDesClipsSurDisque>();
 

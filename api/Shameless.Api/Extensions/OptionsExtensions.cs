@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Shameless.Application.BackgroundJobs;
 using Shameless.Application.Bot;
 using Shameless.Application.Clips;
+using Shameless.Application.Riot;
 using Shameless.Infrastructure.Options;
 
 namespace Shameless.Api.Extensions;
@@ -22,9 +23,6 @@ public static class OptionsExtensions
 
         services.AddOptions<AuthOptions>()
             .Bind(configuration.GetSection("Auth"));
-
-        services.AddOptions<RefreshRanksJobOptions>()
-            .Configure(job => job.Enabled = !string.IsNullOrWhiteSpace(configuration["Auth:Riot:ApiKey"]));
 
         services.AddOptions<FermetureAutomatiqueSoireeOptions>()
             .Bind(configuration.GetSection(FermetureAutomatiqueSoireeOptions.Section));

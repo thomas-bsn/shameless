@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Riot;
 using Shameless.Infrastructure.Options;
 using Shameless.Infrastructure.Integrations.Riot;
 using Shameless.Infrastructure.Integrations.Discord;

@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BotIcon, ClapperboardIcon, KeyRoundIcon, ListVideoIcon, SirenIcon, UsersIcon } from "lucide-react";
+import { BotIcon, ClapperboardIcon, KeyRoundIcon, ListVideoIcon, SettingsIcon, SirenIcon, UsersIcon } from "lucide-react";
 import { AdministrateursAdmin } from "@/components/administration/administrateurs-admin";
 import { BotAdmin } from "@/components/administration/bot-admin";
 import { ClipsAdmin } from "@/components/administration/clips-admin";
 import { GamesAdmin } from "@/components/administration/games-admin";
 import { JoueursAdmin } from "@/components/administration/joueurs-admin";
 import { Maintenant } from "@/components/administration/maintenant";
+import { ReglagesAdmin } from "@/components/administration/reglages-admin";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { Page } from "@/components/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,6 +19,7 @@ const ONGLETS = [
   { id: "games", label: "Games", icone: ListVideoIcon },
   { id: "clips", label: "Clips", icone: ClapperboardIcon },
   { id: "bot", label: "Bot", icone: BotIcon },
+  { id: "reglages", label: "Réglages", icone: SettingsIcon },
   { id: "administrateurs", label: "Admins", icone: KeyRoundIcon },
 ] as const;
 
@@ -81,6 +83,9 @@ function PageAdministration() {
       </TabsContent>
       <TabsContent value="bot">
         <BotAdmin superadmin={user.role === "Superadministrateur"} />
+      </TabsContent>
+      <TabsContent value="reglages">
+        <ReglagesAdmin superadmin={user.role === "Superadministrateur"} />
       </TabsContent>
       <TabsContent value="administrateurs">
         <AdministrateursAdmin moiDiscordId={user.discordUserId} />

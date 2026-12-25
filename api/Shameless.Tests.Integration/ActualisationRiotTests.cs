@@ -442,12 +442,12 @@ public class ActualisationRiotTests(ApiFactory factory) : IntegrationTest(factor
         var coordinateur = Factory.Services.GetRequiredService<ActualisationRiot>();
 
         await admin.PostAsync("/admin/riot/tous", null, Ct);
-        var tacheDe24h = await coordinateur.ExecuterSiLibreAsync("Tâche de 24 h", () => Task.CompletedTask);
+        var automatique = await coordinateur.ExecuterSiLibreAsync("Actualisation automatique", () => Task.CompletedTask);
         Factory.Riot.Barriere.SetResult();
         await AttendreLaFinAsync(admin);
-        var apres = await coordinateur.ExecuterSiLibreAsync("Tâche de 24 h", () => Task.CompletedTask);
+        var apres = await coordinateur.ExecuterSiLibreAsync("Actualisation automatique", () => Task.CompletedTask);
 
-        Assert.False(tacheDe24h);
+        Assert.False(automatique);
         Assert.True(apres);
     }
 

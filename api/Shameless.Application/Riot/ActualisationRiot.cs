@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Shameless.Application.BackgroundJobs;
 using Shameless.Application.Interfaces;
 
 namespace Shameless.Application.Riot;
@@ -35,12 +34,12 @@ public sealed record EtatActualisationRiot(
     DateTimeOffset? TermineeLe);
 
 /// <summary>
-/// Le verrou unique des lectures Riot (rangs, rôle principal) : un administrateur, « Tout actualiser » et la
-/// tâche de 24 h passent tous par lui, donc un seul tourne à la fois. Il porte aussi la progression.
+/// Le verrou unique des lectures Riot (rangs, rôle principal) : un administrateur, « Tout actualiser » et
+/// l'actualisation automatique passent tous par lui, donc un seul tourne à la fois. Il porte aussi la progression.
 /// </summary>
 public sealed class ActualisationRiot(
     IServiceScopeFactory scopes,
-    IOptions<RefreshRanksJobOptions> options,
+    IOptions<RiotApiOptions> options,
     TimeProvider clock,
     ILogger<ActualisationRiot> logger)
 {
@@ -54,7 +53,7 @@ public sealed class ActualisationRiot(
     private DateTimeOffset? _termineeLe;
 
     /// <summary>Faux sans clé Riot : rien ne peut être lancé.</summary>
-    public bool Disponible => options.Value.Enabled;
+    public bool Disponible => !string.IsNullOrWhiteSpace(options.Value.ApiKey);
 
     public EtatActualisationRiot Etat()
     {

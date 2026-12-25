@@ -56,7 +56,7 @@ clips pour la Phase 2). Les routes du bot figurent dans le contrat OpenAPI, tag 
 
 **Votes (#60).** La fenêtre des votes s'ouvre à la fin de la Game, c'est-à-dire à la
 saisie de son résultat (`CompletedAt`, quelle qu'en soit la source), et se ferme 10 minutes
-plus tard ; elle est calculée à la lecture, sans job. Un résultat saisi en retard ouvre
+plus tard (durée réglable depuis l'ADR 0025, heure de fermeture gardée par game), sans job. Un résultat saisi en retard ouvre
 donc les votes en retard. Votent les dix Joueurs (par leur compte Discord lié) et les
 Spectateurs que le bot a signalés présents en vocal (`PUT /bot/games/{id}/spectateurs`,
 qui remplace l'ensemble) : le bot doit pousser ces présences avant la clôture des votes,

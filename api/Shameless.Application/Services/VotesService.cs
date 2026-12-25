@@ -8,7 +8,7 @@ namespace Shameless.Application.Services;
 /// <summary>
 /// Les votes DOFD d'une Game (ADR 0013 pour l'identité du bot qui les dépose). Les dix Joueurs
 /// (par leur compte Discord lié) et les Spectateurs signalés présents en vocal peuvent voter, pendant
-/// les 10 minutes qui suivent la fin de la Game, au plus un Joueur, jamais pour eux-mêmes.
+/// la durée réglée après la fin de la Game (10 minutes par défaut), au plus un Joueur, jamais pour eux-mêmes.
 /// </summary>
 public sealed class VotesService
 {

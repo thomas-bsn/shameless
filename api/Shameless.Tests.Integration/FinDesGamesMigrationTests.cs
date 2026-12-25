@@ -49,13 +49,14 @@ public class FinDesGamesMigrationTests(ApiFactory factory) : IAsyncLifetime
         var connection = _db.Database.GetDbConnection();
         await connection.OpenAsync(Ct);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, coalesce(completed_at::text, '-') FROM custom_games ORDER BY id";
+        command.CommandText = "SELECT id, coalesce(completed_at::text, '-'), coalesce(votes_ferment_le::text, '-') FROM custom_games ORDER BY id";
         await using var reader = await command.ExecuteReaderAsync(Ct);
-        var games = new List<(int, string)>();
+        var games = new List<(int, string, string)>();
         while (await reader.ReadAsync(Ct))
-            games.Add((reader.GetInt32(0), reader.GetString(1)));
+            games.Add((reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
         await connection.CloseAsync();
 
-        Assert.Equal([(10, "2026-09-01 21:00:00"), (11, "-")], games);
+        // Leurs votes restent fermés 10 minutes après leur fin (ADR 0025).
+        Assert.Equal([(10, "2026-09-01 21:00:00", "2026-09-01 21:10:00"), (11, "-", "-")], games);
     }
 }

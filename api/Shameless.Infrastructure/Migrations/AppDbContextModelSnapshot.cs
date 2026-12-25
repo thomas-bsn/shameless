@@ -345,6 +345,10 @@ namespace Shameless.Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("vainqueur_ou_composition_corriges");
 
+                    b.Property<DateTime?>("VotesFermentLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("votes_ferment_le");
+
                     b.Property<string>("WinningTeam")
                         .HasMaxLength(1)
                         .HasColumnType("character varying(1)")
@@ -1137,6 +1141,55 @@ namespace Shameless.Infrastructure.Migrations
                         .HasDatabaseName("ix_rapports_companion_riot_match_id");
 
                     b.ToTable("rapports_companion", (string)null);
+                });
+
+            modelBuilder.Entity("Shameless.Application.Entities.ReglagesInstance", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<bool?>("ActualisationActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("actualisation_active");
+
+                    b.Property<int?>("ActualisationHeures")
+                        .HasColumnType("integer")
+                        .HasColumnName("actualisation_heures");
+
+                    b.Property<string>("CleRiot")
+                        .HasColumnType("text")
+                        .HasColumnName("cle_riot");
+
+                    b.Property<int?>("DureeDuVoteMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duree_du_vote_minutes");
+
+                    b.Property<int?>("FermetureSoireeMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("fermeture_soiree_minutes");
+
+                    b.Property<string>("FuseauHoraire")
+                        .HasColumnType("text")
+                        .HasColumnName("fuseau_horaire");
+
+                    b.Property<int?>("TailleMaxClipMo")
+                        .HasColumnType("integer")
+                        .HasColumnName("taille_max_clip_mo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reglages_instance");
+
+                    b.ToTable("reglages_instance", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reglages_instance_ligne_unique", "id = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
                 });
 
             modelBuilder.Entity("Shameless.Application.Entities.SeriesPlayer", b =>

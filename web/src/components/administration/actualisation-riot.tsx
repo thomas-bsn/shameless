@@ -6,7 +6,7 @@ import { ErrorAlert } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
 
 const SANS_CLE =
-  "Aucune clé Riot n'est configurée sur cette Instance : l'actualisation est indisponible.";
+  "Aucune clé Riot n'est configurée sur cette Instance : ajoute-la dans l'onglet Réglages.";
 const POLLING_MS = 1000;
 
 /** L'état de l'actualisation Riot, relu toutes les secondes tant qu'un lancement tourne. */

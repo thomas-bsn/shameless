@@ -9,6 +9,7 @@ namespace Shameless.Application.Bot;
 /// </summary>
 /// <param name="Status">« pending » tant que le résultat n'est pas saisi, puis « completed ».</param>
 /// <param name="StartedAt">Le début de la Game : la fin de la Draft de champions (ADR 0017). Null avant.</param>
+/// <param name="VotesFermentLe">La fermeture des votes (UTC) : Shameless fait foi. Null tant que la game n'est pas terminée.</param>
 /// <param name="Winner">L'Équipe gagnante, « A » ou « B », null tant que la game n'est pas terminée.</param>
 public sealed record GameDuBot(
     int GameId,
@@ -18,6 +19,7 @@ public sealed record GameDuBot(
     string Status,
     DateTime? StartedAt,
     DateTime? CompletedAt,
+    DateTime? VotesFermentLe,
     string? Winner,
     List<JoueurDuBot> TeamA,
     List<JoueurDuBot> TeamB)
@@ -34,6 +36,7 @@ public sealed record GameDuBot(
             Status: game.Status,
             StartedAt: game.StartedAt,
             CompletedAt: game.CompletedAt,
+            VotesFermentLe: game.VotesFermentLe,
             Winner: game.WinningTeam,
             TeamA: Equipe(Equipes.A),
             TeamB: Equipe(Equipes.B));

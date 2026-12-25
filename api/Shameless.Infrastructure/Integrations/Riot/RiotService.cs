@@ -4,7 +4,6 @@ using System.Text.Json;
 using Shameless.Application.DTOs.Riot;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Riot;
-using Shameless.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly.CircuitBreaker;
@@ -101,15 +100,31 @@ public sealed class RiotService : IRiotService
     public async Task<int?> GetIconeAsync(string puuid) =>
         (await GetAsync<SummonerResponse>($"{_options.RegionalBaseUrl}/lol/summoner/v4/summoners/by-puuid/{Uri.EscapeDataString(puuid)}"))?.ProfileIconId;
 
-    /// <summary>
-    /// Un GET sur Riot ; toute réponse non réussie ou tout échec de transport devient une
-    /// <see cref="RiotException"/> avec sa cause.
-    /// </summary>
-    private async Task<T?> GetAsync<T>(string url)
+    public async Task<CauseEchecRiot?> VerifierCleAsync(string cle)
     {
         try
         {
-            using var res = await _http.GetAsync(url);
+            // Un compte quelconque, sur l'API dont l'app se sert : « introuvable » veut dire que la clé est passée.
+            await GetAsync<AccountResponse>("riot/account/v1/accounts/by-riot-id/Shameless/TEST", cle);
+            return null;
+        }
+        catch (RiotException ex)
+        {
+            return ex.Cause == CauseEchecRiot.Introuvable ? null : ex.Cause;
+        }
+    }
+
+    /// <summary>
+    /// Un GET sur Riot ; toute réponse non réussie ou tout échec de transport devient une
+    /// <see cref="RiotException"/> avec sa cause. <paramref name="cle"/> remplace la clé de l'Instance pour cet appel.
+    /// </summary>
+    private async Task<T?> GetAsync<T>(string url, string? cle = null)
+    {
+        try
+        {
+            using var requete = new HttpRequestMessage(HttpMethod.Get, url);
+            if (cle is not null) requete.Headers.Add("X-Riot-Token", cle);
+            using var res = await _http.SendAsync(requete);
             if (!res.IsSuccessStatusCode)
             {
                 var statut = (int)res.StatusCode;

@@ -29,6 +29,9 @@ public class CustomGame
     /// <summary>Quand le résultat a été saisi, null tant que la game n'est pas terminée.</summary>
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>La fin des votes, fixée à la fin de la game : changer la durée réglée ne la déplace pas (ADR 0025). Null avant.</summary>
+    public DateTime? VotesFermentLe { get; set; }
+
     /// <summary>
     /// Quand un Administrateur a corrigé (vainqueur, composition) cette game terminée ; null si elle est
     /// telle que saisie. La game garde ainsi la trace que ses données ne sont plus celles d'origine.

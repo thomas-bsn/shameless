@@ -1,8 +1,10 @@
+using Microsoft.Extensions.Options;
 using Shameless.Application.Bot;
 using Shameless.Application.ChampionDraft;
 using Shameless.Application.DTOs.Match;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Votes;
 using Shameless.Application.Picker;
 
 namespace Shameless.Application.Services;
@@ -24,6 +26,7 @@ public sealed class SeriesService
     private readonly TimeProvider _clock;
     private readonly IRandomSource _random;
     private readonly EvenementsBot _evenements;
+    private readonly IOptions<VotesOptions> _votes;
 
     public SeriesService(
         IBestOfSeriesRepository series,
@@ -33,8 +36,10 @@ public sealed class SeriesService
         CostCalculationService costs,
         TimeProvider clock,
         IRandomSource random,
-        EvenementsBot evenements)
+        EvenementsBot evenements,
+        IOptions<VotesOptions> votes)
     {
+        _votes = votes;
         _random = random;
         _evenements = evenements;
         _series = series;
@@ -236,6 +241,7 @@ public sealed class SeriesService
         game.WinningTeam = winningTeam;
         game.Status = GameStatuses.Completed;
         game.CompletedAt = _clock.MaintenantUtc();
+        game.VotesFermentLe = game.CompletedAt + _votes.Value.Duree;
         if (game.StartedAt == null)
         {
             // Résultat avant la fin de la draft : la partie a forcément commencé. Le bot reçoit toujours les deux

@@ -7,15 +7,15 @@ namespace Shameless.Api.Controllers;
 
 /// <summary>
 /// L'actualisation des rangs et du rôle principal à la demande d'un Administrateur. Un seul lancement
-/// à la fois, la tâche de 24 h comprise (verrou partagé dans <see cref="ActualisationRiot"/>).
+/// à la fois, l'actualisation automatique comprise (verrou partagé dans <see cref="ActualisationRiot"/>).
 /// </summary>
 [ApiController]
 [Route("admin/riot")]
 [Authorize(Policy = Policies.Admin)]
 public sealed class ActualisationRiotController(ActualisationRiot actualisation) : ControllerBase
 {
-    private const string DejaEnCours = "Une actualisation Riot est déjà en cours (celle d'un administrateur ou la tâche de 24 h). Réessaie quand elle est terminée.";
-    private const string SansCle = "Aucune clé Riot n'est configurée sur cette Instance : l'actualisation est indisponible.";
+    private const string DejaEnCours = "Une actualisation Riot est déjà en cours (celle d'un administrateur ou l'actualisation automatique). Réessaie quand elle est terminée.";
+    private const string SansCle = "Aucune clé Riot n'est configurée sur cette Instance : ajoute-la dans Admin > Réglages.";
 
     /// <summary>La disponibilité (clé Riot) et la progression de la dernière actualisation.</summary>
     [HttpGet]

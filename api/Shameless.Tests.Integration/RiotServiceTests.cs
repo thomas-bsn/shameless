@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using Shameless.Application.DTOs.Riot;
 using Shameless.Application.Riot;
 using Shameless.Infrastructure.Integrations.Riot;
-using Shameless.Infrastructure.Options;
 
 namespace Shameless.Tests.Integration;
 

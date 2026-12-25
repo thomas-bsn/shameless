@@ -33,7 +33,8 @@ Superadministrateur (ADR 0017). Il corrige les games, fixe les costs et les peak
 modifie le prénom, le Compte Riot et les Comptes Discord liés des Joueurs, gère les  
 clips du Fond, relance l'actualisation des rangs et nomme d'autres Administrateurs.
 - **Superadministrateur** : l'Administrateur défini en ligne de commande ou par le Wizard,  
-d'ordinaire l'Opérateur. Aucun Administrateur ne peut lui retirer ses droits ; il en  
+d'ordinaire l'Opérateur. Il est le seul à lier Uchuu et à changer les réglages de  
+l'Instance, dont la clé Riot (Admin > Réglages, ADR 0025). Aucun Administrateur ne peut lui retirer ses droits ; il en  
 existe toujours au moins un.
 - **Joueur** : une personne qui joue les customs, identifiée par son compte Riot  
 (RiotId, PUUID). Entité `Player`. Un utilisateur peut lier son compte Discord à un  
@@ -213,7 +214,7 @@ classé dans une file y figure, en fin de liste.
 ## Votes et titres
 
 - **Vote** : à la fin d'une game, ses dix joueurs et les spectateurs présents en vocal  
-votent dans Discord, pendant 10 minutes, pour au plus un joueur de la game,  
+votent dans Discord, pendant 10 minutes (durée réglable, figée à la fin de la game), pour au plus un joueur de la game,  
 le DOFD, jamais pour eux-mêmes. Voter est facultatif. Les joueurs ayant le plus de  
 voix remportent le titre, tous en cas d'égalité. Les voix restent secrètes jusqu'à la  
 clôture ; résultats ensuite dans le récap et l'historique, titres comptés sur la fiche du joueur.

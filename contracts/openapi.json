@@ -6740,6 +6740,306 @@
         }
       }
     },
+    "/administration/reglages": {
+      "get": {
+        "tags": [
+          "ReglagesInstance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ReglagesInstance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReglagesVoulus"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReglagesVoulus"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReglagesVoulus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/administration/reglages/cle-riot/sante": {
+      "get": {
+        "tags": [
+          "ReglagesInstance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanteDeLaCleRiot"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanteDeLaCleRiot"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanteDeLaCleRiot"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/administration/reglages/cle-riot": {
+      "put": {
+        "tags": [
+          "ReglagesInstance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleRiotRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleRiotRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleRiotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ReglagesInstance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/administration/reglages/cle-riot/variable": {
+      "post": {
+        "tags": [
+          "ReglagesInstance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesDeLInstance"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/series": {
       "post": {
         "tags": [
@@ -8700,6 +9000,36 @@
           }
         }
       },
+      "CleRiotDeLInstance": {
+        "required": [
+          "enPlace",
+          "source",
+          "variableDisponible"
+        ],
+        "type": "object",
+        "properties": {
+          "enPlace": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceDeLaCleRiot"
+          },
+          "variableDisponible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CleRiotRequest": {
+        "required": [
+          "cle"
+        ],
+        "type": "object",
+        "properties": {
+          "cle": {
+            "type": "string"
+          }
+        }
+      },
       "ClipDeLaListe": {
         "required": [
           "id",
@@ -10270,6 +10600,14 @@
           }
         }
       },
+      "EtatDeLaCleRiot": {
+        "enum": [
+          "Absente",
+          "Valide",
+          "Refusee",
+          "NonVerifiee"
+        ]
+      },
       "EtatDeLaLiaison": {
         "required": [
           "source",
@@ -10808,6 +11146,7 @@
           "status",
           "startedAt",
           "completedAt",
+          "votesFermentLe",
           "winner",
           "teamA",
           "teamB"
@@ -10844,6 +11183,13 @@
             "format": "date-time"
           },
           "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "votesFermentLe": {
             "type": [
               "null",
               "string"
@@ -13478,6 +13824,169 @@
           }
         }
       },
+      "ReglageBorne": {
+        "required": [
+          "valeur",
+          "repli",
+          "personnalise",
+          "min",
+          "max"
+        ],
+        "type": "object",
+        "properties": {
+          "valeur": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repli": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "personnalise": {
+            "type": "boolean"
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReglageOfboolean": {
+        "required": [
+          "valeur",
+          "repli",
+          "personnalise"
+        ],
+        "type": "object",
+        "properties": {
+          "valeur": {
+            "type": "boolean"
+          },
+          "repli": {
+            "type": "boolean"
+          },
+          "personnalise": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReglageOfstring": {
+        "required": [
+          "valeur",
+          "repli",
+          "personnalise"
+        ],
+        "type": "object",
+        "properties": {
+          "valeur": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repli": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "personnalise": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReglagesDeLInstance": {
+        "required": [
+          "cleRiot",
+          "actualisationActive",
+          "actualisationHeures",
+          "fermetureSoireeMinutes",
+          "dureeDuVoteMinutes",
+          "tailleMaxClipMo",
+          "fuseauHoraire"
+        ],
+        "type": "object",
+        "properties": {
+          "cleRiot": {
+            "$ref": "#/components/schemas/CleRiotDeLInstance"
+          },
+          "actualisationActive": {
+            "$ref": "#/components/schemas/ReglageOfboolean"
+          },
+          "actualisationHeures": {
+            "$ref": "#/components/schemas/ReglageBorne"
+          },
+          "fermetureSoireeMinutes": {
+            "$ref": "#/components/schemas/ReglageBorne"
+          },
+          "dureeDuVoteMinutes": {
+            "$ref": "#/components/schemas/ReglageBorne"
+          },
+          "tailleMaxClipMo": {
+            "$ref": "#/components/schemas/ReglageBorne"
+          },
+          "fuseauHoraire": {
+            "$ref": "#/components/schemas/ReglageOfstring"
+          }
+        }
+      },
+      "ReglagesVoulus": {
+        "required": [
+          "actualisationActive",
+          "actualisationHeures",
+          "fermetureSoireeMinutes",
+          "dureeDuVoteMinutes",
+          "tailleMaxClipMo",
+          "fuseauHoraire"
+        ],
+        "type": "object",
+        "properties": {
+          "actualisationActive": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "actualisationHeures": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fermetureSoireeMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "dureeDuVoteMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tailleMaxClipMo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "fuseauHoraire": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "Regroupement": {
         "enum": [
           "Plat",
@@ -13856,6 +14365,17 @@
           },
           "iconUrl": {
             "type": "string"
+          }
+        }
+      },
+      "SanteDeLaCleRiot": {
+        "required": [
+          "etat"
+        ],
+        "type": "object",
+        "properties": {
+          "etat": {
+            "$ref": "#/components/schemas/EtatDeLaCleRiot"
           }
         }
       },
@@ -14405,6 +14925,13 @@
             "format": "int32"
           }
         }
+      },
+      "SourceDeLaCleRiot": {
+        "enum": [
+          "Aucune",
+          "Variable",
+          "Reglages"
+        ]
       },
       "SourceDeLaLiaison": {
         "enum": [
@@ -15355,6 +15882,9 @@
     },
     {
       "name": "RapportsEnRevue"
+    },
+    {
+      "name": "ReglagesInstance"
     },
     {
       "name": "Series"
