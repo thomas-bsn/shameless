@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { json, mockApi, problem } from "@/test/api";
 import { player, user } from "@/test/fixtures";
@@ -113,91 +113,42 @@ const routes = (extra: Routes = {}): Routes => ({
   ...extra,
 });
 
-describe("Profil (variante A3)", () => {
-  it("ne montre que la vue privée : compte Discord, Joueur lié et résumé, sans ce que le profil public porte déjà", async () => {
+describe("Paramètres (les lames)", () => {
+  it("ne montre que les réglages : Compte Discord, Joueur lié, rôle, peak et préférences, avec un lien vers le profil public", async () => {
     mockApi(routes());
     renderApp("/compte");
 
-    expect(await screen.findByRole("heading", { name: /^Sam\s*Admin$/ })).toBeInTheDocument();
-    expect(await screen.findByRole("region", { name: "Joueur lié" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Ce que les autres voient" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Mon cost" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Mes customs" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Dernières games" })).not.toBeInTheDocument();
-  });
-
-  it("résume en trois chiffres (rang, cost, note moyenne) et mène au profil public", async () => {
-    mockApi(routes());
-    renderApp("/compte");
-
-    const resume = await screen.findByRole("region", { name: "Ce que les autres voient" });
-    expect(within(resume).getByText("Emerald II · 47 LP")).toBeInTheDocument();
-    expect(within(resume).getByText(/4,4/)).toBeInTheDocument();
-    expect(await within(resume).findByText("71")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sam" })).toBeInTheDocument();
+    expect(screen.getByText("Admin", { selector: "[data-slot=badge]" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Rôle principal" })).toBeInTheDocument();
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual([
+      "Joueur lié",
+      "Rôle principal",
+      "Peak",
+      "Préférences",
+    ]);
     expect(screen.getByRole("link", { name: "Voir mon profil public" })).toHaveAttribute("href", "/joueurs/1");
   });
 
-  it("illustre chaque tuile : emblème de palier, logo de file, pièce du cost, anneau de note et rôle principal", async () => {
-    mockApi(routes({ "GET /players/me": { ...lie, flexRankTier: "GOLD", flexRankDivision: 1, flexLp: 12 } }));
-    renderApp("/compte");
-
-    const resume = await screen.findByRole("region", { name: "Ce que les autres voient" });
-    const rang = within(resume).getByRole("group", { name: "Classé Solo" });
-    expect(within(rang).getByRole("img", { name: "Emblème Emerald" })).toHaveAttribute(
-      "src",
-      "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/emerald.png",
-    );
-    expect(within(rang).getByText("Emerald II · 47 LP")).toBeInTheDocument();
-    const flex = within(resume).getByRole("group", { name: "Flex" });
-    const emblemeFlex = within(flex).getByRole("img", { name: "Emblème Gold" });
-    expect(emblemeFlex).toHaveClass("size-12", "object-contain");
-    fireEvent.error(emblemeFlex);
-    expect(within(flex).queryByRole("img", { name: "Emblème Gold" })).not.toBeInTheDocument();
-    expect(within(resume).getByRole("group", { name: "Cost" })).toBeInTheDocument();
-    expect(await within(resume).findByRole("img", { name: "Note 71 sur 100" })).toBeInTheDocument();
-    const role = within(resume).getByRole("group", { name: "Rôle principal" });
-    expect(within(role).getByRole("img", { name: "Jungle" })).toBeInTheDocument();
-  });
-
-  it("masque les tuiles sans donnée : ni Flex, ni rang, ni rôle, ni note", async () => {
-    mockApi(
-      routes({
-        "GET /players/me": { ...lie, rankTier: null, rankDivision: null, lp: null, mainRole: null },
-        "GET /players/1/fiche": fiche({ stats: { ...fiche().stats, noteMoyenne: null } }),
-      }),
-    );
-    renderApp("/compte");
-
-    const resume = await screen.findByRole("region", { name: "Ce que les autres voient" });
-    expect(within(resume).getByRole("group", { name: "Cost" })).toBeInTheDocument();
-    expect(within(resume).queryByRole("group", { name: "Classé Solo" })).not.toBeInTheDocument();
-    expect(within(resume).queryByRole("group", { name: "Flex" })).not.toBeInTheDocument();
-    expect(within(resume).queryByRole("group", { name: "Rôle principal" })).not.toBeInTheDocument();
-    expect(within(resume).queryByRole("group", { name: "Note moyenne" })).not.toBeInTheDocument();
-  });
-
-  it("donne les accès rapides Administration et Administrateurs à un Administrateur", async () => {
-    mockApi(routes());
-    renderApp("/compte");
-
-    const acces = await screen.findByRole("region", { name: "Accès rapides" });
-    expect(within(acces).getByRole("link", { name: /Administration/ })).toHaveAttribute("href", "/administration");
-    expect(within(acces).getByRole("link", { name: /Administrateurs/ })).toHaveAttribute(
-      "href",
-      "/administration?onglet=administrateurs",
-    );
-  });
-
-  it("donne aussi les accès rapides à un Superadministrateur, mais pas à un Utilisateur", async () => {
-    mockApi(routes({ "GET /auth/me": user({ role: "Superadministrateur", isAdmin: true }) }));
-    const { unmount } = renderApp("/compte");
-    expect(await screen.findByRole("region", { name: "Accès rapides" })).toBeInTheDocument();
+  it("montre l'illustration de son champion sans bannière, sinon la couleur Discord", async () => {
+    mockApi(routes({ "GET /players/me": { ...lie, championFavori: "Jinx" }, "GET /players": [{ ...lie, championFavori: "Jinx" }] }));
+    const { container, unmount } = renderApp("/compte");
+    await waitFor(() => expect(container.querySelector('img[src$="centered/Jinx_0.jpg"]')).toBeInTheDocument());
     unmount();
 
-    mockApi(routes({ "GET /auth/me": user() }));
+    mockApi(routes({ "GET /players/me": problem(404) }));
+    const seul = renderApp("/compte");
+    await screen.findByText("Aucun joueur n'est lié à ton compte Discord.");
+    expect(seul.container.querySelector('rect[width="100%"]')).toHaveAttribute("fill", "#336699");
+    expect(screen.queryByRole("link", { name: "Voir mon profil public" })).not.toBeInTheDocument();
+  });
+
+  it("garde les préférences quand le Joueur lié ne se charge pas", async () => {
+    mockApi(routes({ "GET /players/me": problem(500, "Panne.") }));
     renderApp("/compte");
-    await screen.findByRole("region", { name: "Joueur lié" });
-    expect(screen.queryByRole("region", { name: "Accès rapides" })).not.toBeInTheDocument();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Panne.");
+    expect(screen.getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument();
   });
 
   it("affiche « Superadmin » pour un Superadministrateur et aucun badge pour un utilisateur", async () => {
@@ -300,9 +251,13 @@ describe("Profil (variante A3)", () => {
 
     const joueur = await screen.findByRole("region", { name: "Joueur lié" });
     expect(within(joueur).getByText("Alice#EUW")).toBeInTheDocument();
-    expect(within(joueur).getByText("Jungle")).toBeInTheDocument();
-    expect(within(joueur).getByText("Diamond IV · 10 LP")).toBeInTheDocument();
-    expect(within(joueur).getByText("S25")).toBeInTheDocument();
+    const role = screen.getByRole("region", { name: "Rôle principal" });
+    expect(within(role).getByText("Jungle")).toBeInTheDocument();
+    expect(role.querySelector('img[src$="position-jungle.svg"]')).toBeInTheDocument();
+    const peak = screen.getByRole("region", { name: "Peak" });
+    expect(within(peak).getByRole("img", { name: "Emblème Diamond" })).toBeInTheDocument();
+    expect(within(peak).getByText("Diamond IV · 10 LP")).toBeInTheDocument();
+    expect(within(peak).getByText("S25")).toBeInTheDocument();
   });
 
   it("liste les autres Comptes Discord liés au même Joueur, marque le principal et prévient que le lien n'est pas vérifié", async () => {
@@ -411,7 +366,7 @@ describe("Profil (variante A3)", () => {
 
     expect(await screen.findByText("Aucun joueur n'est lié à ton compte Discord.")).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Chercher un joueur" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Ce que les autres voient" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Rôle principal" })).not.toBeInTheDocument();
   });
 
   it("change de joueur depuis le formulaire de liaison", async () => {
@@ -433,23 +388,13 @@ describe("Profil (variante A3)", () => {
     await waitFor(() => expect(body).toEqual({ playerId: 2 }));
   });
 
-  it("masque les tuiles sans donnée dans le résumé et affiche « – » dans le Joueur lié, jamais 0", async () => {
-    mockApi(
-      routes({
-        "GET /players/me": player({ id: 1, currentCost: 3, costEvolution: null, mainRole: null, rankTier: null, lp: null }),
-        "GET /players/1/fiche": fiche({
-          stats: { ...stats, gamesJouees: 0, winrate: null, kda: null, noteMoyenne: null, participationAuxKills: null },
-          games: [],
-        }),
-      }),
-    );
+  it("dit quand le rôle et le peak manquent, sans rien à effacer", async () => {
+    mockApi(routes({ "GET /players/me": player({ id: 1, mainRole: null, peakTier: null }) }));
     renderApp("/compte");
 
-    const resume = await screen.findByRole("region", { name: "Ce que les autres voient" });
-    expect(within(resume).queryByText("0")).not.toBeInTheDocument();
-    expect(within(resume).queryByText("–")).not.toBeInTheDocument();
-    const joueur = screen.getByRole("region", { name: "Joueur lié" });
-    expect(within(joueur).getAllByText("–").length).toBeGreaterThanOrEqual(2);
+    expect(within(await screen.findByRole("region", { name: "Rôle principal" })).getByText("Pas encore connu")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Peak" })).getByText(/pas encore réglé/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Effacer mon peak" })).not.toBeInTheDocument();
   });
 
   it("propose le thème et la déconnexion dans les préférences", async () => {

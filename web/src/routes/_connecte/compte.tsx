@@ -1,14 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRightIcon, CameraIcon, ImageIcon, LinkIcon, MoonIcon, RefreshCwIcon, SunIcon, UnlinkIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowRightIcon, CameraIcon, CrownIcon, ImageIcon, LinkIcon, MoonIcon, RefreshCwIcon, ShieldIcon, SunIcon, UnlinkIcon } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 import { $api, type Schemas } from "@/api/client";
-import { BanniereDiscord } from "@/components/banniere-discord";
 import { EmblemeDeRang } from "@/components/emblemes-de-rang";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
-import { AnneauDeNote } from "@/components/icones-de-jeu/anneau-de-note";
-import { IconePiece, TuileDeProfil } from "@/components/tuile-de-profil";
-import { Page } from "@/components/page";
+import { PortraitJoueur } from "@/components/portrait-joueur";
 import { Seg } from "@/components/seg";
 import { SelecteurDePeak, type Peak } from "@/components/selecteur-de-peak";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,12 +17,13 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApparenceDialog } from "@/components/apparence-dialog";
 import type { Partie } from "@/lib/apparence";
-import { costText, costTier } from "@/lib/cost";
+import { splashUrl } from "@/lib/images-de-champion";
 import { matchesPlayer, myPlayerQuery } from "@/lib/players";
 import { problemMessage } from "@/lib/problem";
 import { normalizeTier, rankLabel, roleDeJeu, roleLabel } from "@/lib/ranks";
 import { useTheme } from "@/lib/theme";
 import { useDeconnexion } from "@/lib/use-deconnexion";
+import { useJoueurs } from "@/lib/use-joueurs";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_connecte/compte")({
@@ -34,41 +32,74 @@ export const Route = createFileRoute("/_connecte/compte")({
 
 type Player = Schemas["PlayerDto"];
 
-const ABSENT = "–";
+const ROLES = ["Top", "Jungle", "Mid", "Adc", "Support"] as const;
 
 function Compte() {
   const myPlayer = useQuery(myPlayerQuery);
 
   return (
-    <Page className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2 overflow-x-clip pb-20">
       <CompteDiscord />
-      {myPlayer.isPending ? (
-        <Skeleton className="h-64 w-full" />
-      ) : myPlayer.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{problemMessage(myPlayer.error)}</AlertDescription>
-        </Alert>
-      ) : myPlayer.data ? (
-        <ProfilDuJoueur player={myPlayer.data} />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <JoueurNonLie />
-          <Preferences />
-        </div>
-      )}
-    </Page>
+      {/* Le mur déborde de chaque côté : la pente ne découvre jamais le bord de l'écran. */}
+      <div className="cascade grid gap-2 lg:-mx-16 lg:grid-cols-[minmax(0,50fr)_minmax(0,13fr)_minmax(0,37fr)]">
+        {myPlayer.data ? (
+          <>
+            <JoueurLie player={myPlayer.data} />
+            <RolePrincipal mainRole={myPlayer.data.mainRole} />
+            <PeakDuJoueur player={myPlayer.data} />
+          </>
+        ) : myPlayer.isPending ? (
+          <Skeleton className="h-96 rounded-none lg:col-span-2 lg:-skew-x-7" />
+        ) : (
+          <Lame titre="Joueur lié" cote="gauche" large>
+            {myPlayer.isError ? (
+              <Alert variant="destructive">
+                <AlertDescription>{problemMessage(myPlayer.error)}</AlertDescription>
+              </Alert>
+            ) : (
+              <>
+                <p className="text-doux">Aucun joueur n'est lié à ton compte Discord.</p>
+                <FormulaireDeLiaison />
+              </>
+            )}
+          </Lame>
+        )}
+        <Preferences large={!!myPlayer.data} />
+      </div>
+    </div>
   );
 }
 
-/** Une carte nommée : repérée comme région par son titre. */
-function Bloc({ titre, children, className, action }: { titre: string; children: ReactNode; className?: string; action?: ReactNode }) {
+/** Un morceau du mur penché, repéré comme région par son titre. Deux par rangée ; droits et empilés sur un écran étroit. */
+function Lame({
+  titre,
+  cote,
+  large = false,
+  fond,
+  className,
+  children,
+}: {
+  titre: string;
+  cote: "gauche" | "droite";
+  large?: boolean;
+  /** Une image derrière le contenu : la lame garde alors les couleurs sombres dans les deux thèmes. */
+  fond?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section aria-label={titre} className={cn("flex flex-col gap-4 rounded-xl bg-plan p-5", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="titre text-3xl">{titre}</h2>
-        {action}
+    <section aria-label={titre} className={cn("relative min-w-0 overflow-hidden bg-plan lg:-skew-x-7", large && "lg:col-span-2", fond && "scene")}>
+      {fond && <div aria-hidden className="absolute inset-0 lg:-inset-x-16 lg:skew-x-7">{fond}</div>}
+      <div
+        className={cn(
+          "relative flex h-full flex-col items-start gap-4 px-4 py-7 lg:skew-x-7 lg:px-16",
+          cote === "gauche" ? "lg:pl-[calc(4vw+64px)]" : "lg:pr-[calc(4vw+64px)]",
+          className,
+        )}
+      >
+        <h2 className="titre text-[34px]">{titre}</h2>
+        {children}
       </div>
-      {children}
     </section>
   );
 }
@@ -76,275 +107,147 @@ function Bloc({ titre, children, className, action }: { titre: string; children:
 /** Photo, pseudo, bannière et rôle du Compte Discord, avec le rafraîchissement à la demande. */
 function CompteDiscord() {
   const { user } = Route.useRouteContext();
-  const role = user.role === "Superadministrateur" ? "Superadmin" : user.role === "Administrateur" ? "Admin" : null;
-
+  const { data: player, isPending } = useQuery(myPlayerQuery);
   const [aModifier, setAModifier] = useState<Partie | null>(null);
+  const nom = user.username ?? "";
 
   // Le rafraîchissement passe par l'API puis Discord : il demande une vraie navigation, pas un fetch.
   const rafraichir = () =>
     window.location.assign(`/api/auth/discord/refresh?returnUrl=${encodeURIComponent("/compte")}`);
 
   return (
-    <div className="overflow-hidden rounded-xl bg-plan">
-      <div className="relative">
-        {user.banniereChoisieUrl ? (
-          <div className="scene h-44 sm:h-56">
-            <img src={user.banniereChoisieUrl} alt="Ma bannière" className="size-full object-cover object-[50%_22%]" />
-          </div>
-        ) : (
-          <BanniereDiscord url={user.bannerUrl} couleur={user.bannerColor} />
-        )}
-        <Button variant="secondary" className="absolute top-3 right-3" onClick={() => setAModifier("Banniere")}>
-          <ImageIcon />
-          Changer la bannière
-        </Button>
-      </div>
-      <div className="relative -mt-9 flex flex-wrap items-end gap-4 px-5 pb-5">
+    <div className="scene relative flex min-h-105 items-end overflow-hidden bg-fond px-4 pt-48 pb-6 lg:h-[50vh] lg:px-[4vw] lg:pt-0 lg:pb-8">
+      {user.banniereChoisieUrl ? (
+        <img src={user.banniereChoisieUrl} alt="Ma bannière" className="portrait object-[50%_22%]" />
+      ) : user.bannerUrl ? (
+        <img src={user.bannerUrl} alt="Bannière Discord" className="portrait" />
+      ) : player ? (
+        <PortraitJoueur large playerId={player.id} prenom={player.prenom} className="object-[50%_22%]" />
+      ) : (
+        !isPending && <FondSansJoueur couleur={user.bannerColor} />
+      )}
+      <div className="absolute inset-0 bg-linear-to-t from-fond from-3% via-fond/40 via-40% to-transparent to-75%" />
+      <div className="relative flex w-full flex-wrap items-end gap-4 lg:gap-7">
         <button type="button" aria-label="Changer la photo" onClick={() => setAModifier("Photo")} className="group relative rounded-full">
-          <Avatar className="size-24 ring-6 ring-plan">
+          <Avatar className="size-28 ring-5 ring-white lg:size-41">
             {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-            <AvatarFallback className="titre text-4xl">{user.username?.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback className="titre text-6xl">{nom.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <span className="absolute -right-1 bottom-0 flex size-9 items-center justify-center rounded-full bg-white text-black ring-4 ring-plan transition group-hover:scale-110">
+          <span className="absolute right-0 bottom-0 flex size-11 items-center justify-center rounded-full bg-white text-black ring-5 ring-fond transition group-hover:scale-110">
             <CameraIcon aria-hidden className="size-4.5" />
           </span>
         </button>
-        <div className="min-w-40 flex-1">
-          <h1 className="titre flex flex-wrap items-center gap-3 text-5xl">
-            {user.username}
-            {role && <Badge variant={role === "Superadmin" ? "default" : "secondary"}>{role}</Badge>}
-          </h1>
-          <p className="text-doux">Compte Discord</p>
+        <div className="min-w-60 flex-1">
+          {/* Un pseudo Discord va jusqu'à 32 caractères : un long rétrécit au lieu de prendre tout l'écran. */}
+          <h1 className={cn("titre wrap-anywhere", nom.length > 10 ? "text-[clamp(44px,5vw,80px)]" : "text-[clamp(76px,10vw,164px)]")}>{nom}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3">
+            <span className="text-zinc-300">Compte Discord</span>
+            {user.role === "Superadministrateur" && (
+              <Badge className="text-sm [&>svg]:size-4">
+                <CrownIcon aria-hidden />
+                Superadmin
+              </Badge>
+            )}
+            {user.role === "Administrateur" && (
+              <Badge variant="secondary" className="text-sm [&>svg]:size-4">
+                <ShieldIcon aria-hidden />
+                Admin
+              </Badge>
+            )}
+            {player && (
+              <Link
+                to="/joueurs/$playerId"
+                params={{ playerId: String(player.id) }}
+                className="inline-flex min-h-11 items-center gap-1.5 text-zinc-300 underline-offset-4 hover:text-white hover:underline"
+              >
+                Voir mon profil public
+                <ArrowRightIcon aria-hidden className="size-4" />
+              </Link>
+            )}
+          </div>
         </div>
-        <Button variant="outline" onClick={rafraichir}>
-          <RefreshCwIcon />
-          Rafraîchir depuis Discord
-        </Button>
+        <div className="flex w-full flex-wrap gap-2 lg:w-auto">
+          <Button variant="outline" onClick={() => setAModifier("Banniere")}>
+            <ImageIcon />
+            Changer la bannière
+          </Button>
+          <Button variant="outline" onClick={rafraichir}>
+            <RefreshCwIcon />
+            Rafraîchir depuis Discord
+          </Button>
+        </div>
       </div>
       {aModifier && <ApparenceDialog partieInitiale={aModifier} user={user} onFermer={() => setAModifier(null)} />}
     </div>
   );
 }
 
-/** La vue privée d'un Utilisateur lié : seulement ce que le profil public n'a pas (Joueur lié, résumé, accès). */
-function ProfilDuJoueur({ player }: { player: Player }) {
+/** Ni bannière ni Joueur : la couleur d'accent du Compte Discord, à défaut l'illustration fixe de « Ce soir ». */
+function FondSansJoueur({ couleur }: { couleur: string | null }) {
+  if (!couleur || !/^#[0-9a-f]{6}$/i.test(couleur)) {
+    return <img src={splashUrl("Caitlyn", 19)} alt="" className="portrait object-[50%_22%]" />;
+  }
+  return (
+    <svg aria-hidden className="absolute inset-0 size-full">
+      <rect width="100%" height="100%" fill={couleur} />
+    </svg>
+  );
+}
+
+/** Le Joueur lié : RiotId, Comptes Discord, changement et déliage. */
+function JoueurLie({ player }: { player: Player }) {
+  const { user } = Route.useRouteContext();
   const fiche = $api.useQuery("get", "/players/{playerId}/fiche", { params: { path: { playerId: player.id } } });
-
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-4">
-        <JoueurLie player={player} comptes={fiche.data?.comptesDiscord ?? []} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <ResumePublic player={player} noteMoyenne={fiche.data?.stats.noteMoyenne} />
-        <AccesRapides />
-        <Preferences />
-      </div>
-    </div>
-  );
-}
-
-/** Les tuiles de ce que les autres voient (rang, Flex, cost, note, rôle) et le chemin vers le profil public ; sans donnée, pas de tuile. */
-function ResumePublic({ player, noteMoyenne }: { player: Player; noteMoyenne: number | null | undefined }) {
-  const role = roleDeJeu(player.mainRole);
-  const classe = normalizeTier(player.rankTier) !== "UNRANKED";
-  const flex = normalizeTier(player.flexRankTier) !== "UNRANKED";
-
-  return (
-    <Bloc titre="Ce que les autres voient">
-      <div className="grid grid-cols-2 gap-2.5">
-        {classe && (
-          <TuileDeProfil
-            libelle="Classé Solo"
-            valeur={rankLabel(player.rankTier, player.rankDivision, player.lp)}
-            icone={<EmblemeDeRang tier={player.rankTier} />}
-          />
-        )}
-        {flex && (
-          <TuileDeProfil
-            libelle="Flex"
-            valeur={rankLabel(player.flexRankTier, player.flexRankDivision, player.flexLp)}
-            icone={<EmblemeDeRang tier={player.flexRankTier} />}
-          />
-        )}
-        <TuileDeProfil
-          libelle="Cost"
-          valeur={costText(player.currentCost)}
-          detail={`tier ${costTier(player.currentCost)}`}
-          icone={<IconePiece />}
-        />
-        {noteMoyenne != null && (
-          <TuileDeProfil
-            libelle="Note moyenne"
-            detail="sur 100"
-            icone={<AnneauDeNote note={noteMoyenne} />}
-          />
-        )}
-        {role && (
-          <TuileDeProfil
-            libelle="Rôle principal"
-            valeur={roleLabel(player.mainRole) ?? ABSENT}
-            icone={<IconeRole role={role} className="size-8" />}
-          />
-        )}
-      </div>
-      <Link
-        to="/joueurs/$playerId"
-        params={{ playerId: String(player.id) }}
-        className="inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"
-      >
-        Voir mon profil public
-        <ArrowRightIcon className="size-4" />
-      </Link>
-    </Bloc>
-  );
-}
-
-/** Raccourcis vers l'Administration, pour les Administrateurs et le Superadministrateur seulement. */
-function AccesRapides() {
-  const { user } = Route.useRouteContext();
-  if (user.role !== "Administrateur" && user.role !== "Superadministrateur") return null;
-
-  return (
-    <Bloc titre="Accès rapides">
-      <ul className="flex flex-col divide-y divide-trait">
-        <li>
-          <Link to="/administration" className="flex items-center justify-between gap-3 py-2 font-medium hover:underline">
-            Administration
-            <span className="font-normal text-doux">Games, niveaux, clips</span>
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/administration"
-            search={{ onglet: "administrateurs" }}
-            className="flex items-center justify-between gap-3 py-2 font-medium hover:underline"
-          >
-            Administrateurs
-            <span className="font-normal text-doux">Nommer ou retirer</span>
-          </Link>
-        </li>
-      </ul>
-    </Bloc>
-  );
-}
-
-/** Le Joueur lié : RiotId, changement et déliage ; rôle principal et peak restent discrets. */
-function JoueurLie({ player, comptes }: { player: Player; comptes: Schemas["CompteDiscordLie"][] }) {
-  const { user } = Route.useRouteContext();
+  const joueur = useJoueurs().get(player.id);
   const [changement, setChangement] = useState(false);
   const [delier, setDelier] = useState(false);
-  const [peakOuvert, setPeakOuvert] = useState(false);
-  const [effacerPeak, setEffacerPeak] = useState(false);
+  const changer = useRef<HTMLButtonElement>(null);
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: myPlayerQuery.queryKey });
   const unlink = $api.useMutation("delete", "/players/link", {
     onSuccess: async () => {
-      await refresh();
+      await queryClient.invalidateQueries({ queryKey: myPlayerQuery.queryKey });
       setDelier(false);
     },
   });
-  const peakEfface = $api.useMutation("delete", "/players/peak", {
-    onSuccess: async () => {
-      await refresh();
-      setEffacerPeak(false);
-    },
-  });
-  const peak = $api.useMutation("post", "/players/peak", {
-    onSuccess: async () => {
-      await refresh();
-      setPeakOuvert(false);
-    },
-  });
-
-  const role = roleLabel(player.mainRole) ?? ABSENT;
-  const aUnPeak = normalizeTier(player.peakTier) !== "UNRANKED";
+  // Le champion favori est déjà en haut de page quand il n'y a pas de bannière : ici, un autre des siens.
+  const champion = joueur?.meilleursChampions.find((c) => c !== joueur.championFavori) ?? player.championFavori;
 
   return (
     <>
-      <Bloc
+      <Lame
         titre="Joueur lié"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => setChangement((v) => !v)}>
-              <LinkIcon />
-              Changer de joueur
-            </Button>
-            <Button variant="outline" size="sm" className="text-rouge" onClick={() => setDelier(true)}>
-              <UnlinkIcon />
-              Me délier
-            </Button>
-          </div>
+        cote="gauche"
+        large
+        fond={
+          <>
+            <PortraitJoueur large playerId={player.id} prenom={player.prenom} champion={champion} className="object-[50%_24%]" />
+            <div className="absolute inset-0 bg-linear-to-r from-fond/95 from-30% to-fond/50" />
+          </>
         }
       >
-        <p className="titre text-4xl">{player.riotId}</p>
-        <ComptesDiscordLies comptes={comptes} moi={user.discordUserId} />
-        <AvertissementLiaison />
-        <dl className="flex flex-col gap-2 border-t border-trait pt-3 text-doux">
-          <div className="flex items-center justify-between gap-3">
-            <dt>Rôle principal</dt>
-            <dd className="flex items-center gap-1.5 text-foreground">
-              {roleDeJeu(player.mainRole) && <IconeRole role={roleDeJeu(player.mainRole)!} className="size-5" />}
-              {role}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt>Peak</dt>
-            <dd className="flex items-center gap-2 text-foreground">
-              {aUnPeak ? (
-                <>
-                  <EmblemeDeRang tier={player.peakTier} className="size-6" />
-                  <span>{rankLabel(player.peakTier, player.peakDivision, player.peakLp)}</span>
-                  {player.peakSeason && <Badge variant="outline">{player.peakSeason}</Badge>}
-                </>
-              ) : (
-                ABSENT
-              )}
-              {!peakOuvert && (
-                <Button variant="ghost" size="sm" onClick={() => setPeakOuvert(true)}>
-                  Régler mon peak
-                </Button>
-              )}
-              {!peakOuvert && aUnPeak && (
-                <Button variant="ghost" size="sm" className="text-rouge" onClick={() => setEffacerPeak(true)}>
-                  Effacer mon peak
-                </Button>
-              )}
-            </dd>
-          </div>
-        </dl>
-        {peakOuvert && (
-          <SelecteurDePeak
-            initial={aUnPeak ? (player as Peak) : null}
-            enCours={peak.isPending}
-            erreur={peak.error}
-            onAnnuler={() => setPeakOuvert(false)}
-            onValider={(valeur) => peak.mutate({ body: valeur })}
+        <p className="titre text-[clamp(46px,5vw,76px)] wrap-anywhere">{player.riotId}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button ref={changer} variant="outline" aria-expanded={changement} onClick={() => setChangement((v) => !v)}>
+            <LinkIcon />
+            Changer de joueur
+          </Button>
+          <Button variant="outline" className="text-rouge" onClick={() => setDelier(true)}>
+            <UnlinkIcon />
+            Me délier
+          </Button>
+        </div>
+        {changement && (
+          <FormulaireDeLiaison
+            joueurLieId={player.id}
+            onLie={() => {
+              setChangement(false);
+              changer.current?.focus();
+            }}
           />
         )}
-      </Bloc>
-      {changement && <FormulaireDeLiaison joueurLieId={player.id} onLie={() => setChangement(false)} />}
-      <Dialog open={effacerPeak} onOpenChange={setEffacerPeak}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Effacer mon peak ?</DialogTitle>
-            <DialogDescription>Ton peak manuel disparaît. Tu pourras en saisir un autre ensuite.</DialogDescription>
-          </DialogHeader>
-          {peakEfface.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>{problemMessage(peakEfface.error)}</AlertDescription>
-            </Alert>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEffacerPeak(false)}>
-              Annuler
-            </Button>
-            <Button variant="destructive" disabled={peakEfface.isPending} onClick={() => peakEfface.mutate({})}>
-              Effacer
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <ComptesDiscordLies comptes={fiche.data?.comptesDiscord ?? []} moi={user.discordUserId} />
+        <AvertissementLiaison />
+      </Lame>
       <Dialog open={delier} onOpenChange={setDelier}>
         <DialogContent>
           <DialogHeader>
@@ -373,12 +276,127 @@ function JoueurLie({ player, comptes }: { player: Player; comptes: Schemas["Comp
   );
 }
 
+/** Le rôle principal, en grand ; pas encore connu, les cinq rôles éteints. */
+function RolePrincipal({ mainRole }: { mainRole: string | null }) {
+  const role = roleDeJeu(mainRole);
+
+  return (
+    <Lame
+      titre="Rôle principal"
+      cote="droite"
+      fond={role && <IconeRole role={role} decoratif className="absolute -right-10 -bottom-16 size-72 opacity-10 lg:right-0 lg:-bottom-24 lg:size-112" />}
+    >
+      {role ? (
+        <div className="flex items-center gap-5 lg:flex-col lg:items-start">
+          {/* L'icône de Support touche les bords de son cadre, les autres non. */}
+          <IconeRole role={role} decoratif className={cn("size-24 drop-shadow-[0_0_28px_#c8aa6e66] lg:size-40", role !== "Support" && "-ml-2.5 lg:-ml-4")} />
+          <p className="titre text-7xl lg:text-8xl">{roleLabel(mainRole)}</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 lg:pt-6">
+          <div aria-hidden className="flex gap-3 opacity-35 grayscale">
+            {ROLES.map((r) => (
+              <IconeRole key={r} role={r} decoratif className="size-11" />
+            ))}
+          </div>
+          <p className="titre text-4xl">Pas encore connu</p>
+          <p className="text-sm text-doux">Ce sera la voie la plus jouée sur tes 15 dernières SoloQ.</p>
+        </div>
+      )}
+    </Lame>
+  );
+}
+
+/** Le peak déclaré par le Joueur : son emblème en grand, à régler ou effacer. */
+function PeakDuJoueur({ player }: { player: Player }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [effacer, setEffacer] = useState(false);
+  const regler = useRef<HTMLButtonElement>(null);
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: myPlayerQuery.queryKey });
+  const fermer = () => {
+    setOuvert(false);
+    regler.current?.focus();
+  };
+  const peakEfface = $api.useMutation("delete", "/players/peak", {
+    onSuccess: async () => {
+      await refresh();
+      setEffacer(false);
+    },
+  });
+  const peak = $api.useMutation("post", "/players/peak", {
+    onSuccess: async () => {
+      await refresh();
+      fermer();
+    },
+  });
+  const aUnPeak = normalizeTier(player.peakTier) !== "UNRANKED";
+
+  return (
+    <>
+      <Lame titre="Peak" cote="gauche">
+        {aUnPeak ? (
+          <div className="flex items-center gap-5">
+            <EmblemeDeRang tier={player.peakTier} className="size-23 shrink-0 lg:size-29" />
+            <div className="flex flex-col gap-2">
+              <p className="titre text-[clamp(32px,3.2vw,46px)]">{rankLabel(player.peakTier, player.peakDivision, player.peakLp)}</p>
+              {player.peakSeason && <Badge variant="secondary">{player.peakSeason}</Badge>}
+            </div>
+          </div>
+        ) : (
+          <p className="text-doux">Le plus haut rang que tu as atteint. Tu ne l'as pas encore réglé.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button ref={regler} variant="outline" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)}>
+            Régler mon peak
+          </Button>
+          {!ouvert && aUnPeak && (
+            <Button variant="outline" className="text-rouge" onClick={() => setEffacer(true)}>
+              Effacer mon peak
+            </Button>
+          )}
+        </div>
+        {ouvert && (
+          <SelecteurDePeak
+            initial={aUnPeak ? (player as Peak) : null}
+            enCours={peak.isPending}
+            erreur={peak.error}
+            onAnnuler={fermer}
+            onValider={(valeur) => peak.mutate({ body: valeur })}
+          />
+        )}
+      </Lame>
+      <Dialog open={effacer} onOpenChange={setEffacer}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Effacer mon peak ?</DialogTitle>
+            <DialogDescription>Ton peak manuel disparaît. Tu pourras en saisir un autre ensuite.</DialogDescription>
+          </DialogHeader>
+          {peakEfface.isError && (
+            <Alert variant="destructive">
+              <AlertDescription>{problemMessage(peakEfface.error)}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEffacer(false)}>
+              Annuler
+            </Button>
+            <Button variant="destructive" disabled={peakEfface.isPending} onClick={() => peakEfface.mutate({})}>
+              Effacer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 /** Tous les Comptes Discord liés au Joueur, le principal (celui de la photo et de l'identité affichées) marqué. */
 function ComptesDiscordLies({ comptes, moi }: { comptes: Schemas["CompteDiscordLie"][]; moi: string | null | undefined }) {
   if (comptes.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-1.5 border-t border-trait pt-3 text-sm">
+    <div className="flex flex-col gap-1.5 text-sm">
       <p className="text-doux">Comptes Discord liés à ce joueur</p>
       <ul aria-label="Comptes Discord liés" className="flex flex-col gap-1.5">
         {comptes.map((c) => (
@@ -400,23 +418,10 @@ function ComptesDiscordLies({ comptes, moi }: { comptes: Schemas["CompteDiscordL
 /** Le lien est libre : personne ne vérifie qui se lie à qui (ADR 0018). */
 function AvertissementLiaison() {
   return (
-    <p className="text-xs text-doux">
+    <p className="max-w-[62ch] text-sm text-doux">
       Le lien n'est pas vérifié : n'importe quel compte Discord peut se lier à n'importe quel joueur. Le premier Discord
       lié donne la photo et l'identité affichées.
     </p>
-  );
-}
-
-/** Un utilisateur sans Joueur lié : l'invitation à lier son compte. */
-function JoueurNonLie() {
-  return (
-    <section aria-label="Joueur lié" className="flex flex-col gap-4">
-      <div className="rounded-xl bg-plan p-5">
-        <h2 className="titre text-3xl">Joueur lié</h2>
-        <p className="mt-2 text-doux">Aucun joueur n'est lié à ton compte Discord.</p>
-      </div>
-      <FormulaireDeLiaison />
-    </section>
   );
 }
 
@@ -434,8 +439,8 @@ function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onL
   const candidates = (players.data ?? []).filter((p) => p.id !== joueurLieId && matchesPlayer(p, search));
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-plan p-5">
-        <h2 className="titre text-3xl">{joueurLieId ? "Changer de joueur" : "Lier mon compte à un joueur"}</h2>
+    <div className="flex w-full max-w-2xl flex-col gap-3">
+        <h3 className="titre text-2xl">{joueurLieId ? "Changer de joueur" : "Lier mon compte à un joueur"}</h3>
         {joueurLieId === undefined && <AvertissementLiaison />}
         <Input
           type="search"
@@ -477,42 +482,44 @@ function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onL
   );
 }
 
-function Preferences() {
+function Preferences({ large }: { large?: boolean }) {
   const [theme, setTheme] = useTheme();
   const logout = useDeconnexion();
 
   return (
-    <Bloc titre="Préférences">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-doux">Thème</span>
-        <Seg
-          label="Thème"
-          valeur={theme}
-          onChange={setTheme}
-          options={[
-            [
-              "dark",
-              <>
-                <MoonIcon className="size-4.5" />
-                Sombre
-              </>,
-            ],
-            [
-              "light",
-              <>
-                <SunIcon className="size-4.5" />
-                Clair
-              </>,
-            ],
-          ]}
-        />
+    <Lame titre="Préférences" cote="droite" large={large}>
+      <div className="flex w-full flex-col divide-y divide-trait">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+          <span className="text-doux">Thème</span>
+          <Seg
+            label="Thème"
+            valeur={theme}
+            onChange={setTheme}
+            options={[
+              [
+                "dark",
+                <>
+                  <MoonIcon className="size-4.5" />
+                  Sombre
+                </>,
+              ],
+              [
+                "light",
+                <>
+                  <SunIcon className="size-4.5" />
+                  Clair
+                </>,
+              ],
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+          <span className="text-doux">Session</span>
+          <Button variant="outline" disabled={logout.isPending} onClick={() => logout.mutate({})}>
+            Se déconnecter
+          </Button>
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-doux">Session</span>
-        <Button variant="outline" size="sm" disabled={logout.isPending} onClick={() => logout.mutate({})}>
-          Se déconnecter
-        </Button>
-      </div>
-    </Bloc>
+    </Lame>
   );
 }
