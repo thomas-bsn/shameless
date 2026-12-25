@@ -52,23 +52,24 @@ describe("Tutoriel", () => {
     }
   });
 
-  it.each(["LoL Proximity Chat"])("présente %s avec l'étiquette Bientôt et les trois blocs", async (titre) => {
+  it("présente Rift Voice, en test, avec son téléchargement et ses limites", async () => {
     mockApi({ "GET /auth/me": problem(401) });
     renderApp("/tutoriel");
 
-    const sujet = await screen.findByRole("region", { name: new RegExp(`^${titre}`) });
-    expect(within(sujet).getByText("Bientôt")).toBeInTheDocument();
-    for (const bloc of ["À quoi ça sert", "Pourquoi", "Comment ça marche"]) {
-      expect(within(sujet).getByRole("heading", { name: bloc })).toBeInTheDocument();
-    }
+    const sujet = await screen.findByRole("region", { name: /^Rift Voice/ });
+    expect(within(sujet).getByText("En test")).toBeInTheDocument();
+    expect(within(sujet).getByRole("link", { name: "Télécharger Rift Voice" })).toHaveAttribute(
+      "href",
+      "https://github.com/thomas-bsn/riftvoice/releases/latest/download/RiftVoice.exe",
+    );
+    expect(sujet).toHaveTextContent(/adresse IP/);
   });
 
-  it("explique comment lancer une game, sans étiquette Bientôt, avec le vrai parcours", async () => {
+  it("explique comment lancer une game, avec le vrai parcours", async () => {
     mockApi({ "GET /auth/me": problem(401) });
     renderApp("/tutoriel");
 
     const sujet = await screen.findByRole("region", { name: "Lancer une game" });
-    expect(within(sujet).queryByText("Bientôt")).not.toBeInTheDocument();
     for (const bloc of ["À quoi ça sert", "Pourquoi", "Comment ça marche"]) {
       expect(within(sujet).getByRole("heading", { name: bloc })).toBeInTheDocument();
     }
@@ -82,7 +83,6 @@ describe("Tutoriel", () => {
     renderApp("/tutoriel");
 
     const sujet = await screen.findByRole("region", { name: "Companion" });
-    expect(within(sujet).queryByText("Bientôt")).not.toBeInTheDocument();
     for (const bloc of ["À quoi ça sert", "Pourquoi", "Comment ça marche"]) {
       expect(within(sujet).getByRole("heading", { name: bloc })).toBeInTheDocument();
     }

@@ -17,3 +17,6 @@ export function lienSpectateurUrl(lien: string, origin: string = window.location
 
 /** Le Companion pour Windows : toujours la dernière version publiée. */
 export const LIEN_DU_COMPANION = "https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe";
+
+/** Rift Voice, le chat vocal de proximité (repo séparé) : toujours la dernière version publiée. */
+export const LIEN_DE_RIFT_VOICE = "https://github.com/thomas-bsn/riftvoice/releases/latest/download/RiftVoice.exe";

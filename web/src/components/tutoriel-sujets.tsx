@@ -1,17 +1,17 @@
 import { ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { LIEN_DU_COMPANION } from "@/lib/liens";
+import { LIEN_DE_RIFT_VOICE, LIEN_DU_COMPANION } from "@/lib/liens";
 
 /**
  * Un sujet du Tutoriel. Pour en ajouter un, ajouter une entrée à `sujets` (en bas de ce fichier) :
- * la page, l'étiquette « Bientôt » et la mise en page sont déjà prises en charge.
+ * la page, l'étiquette « En test » et la mise en page sont déjà prises en charge.
  */
 export interface Sujet {
   id: string;
   titre: string;
-  /** Affiche l'étiquette « Bientôt » : la fonctionnalité n'existe pas encore. */
-  bientot?: boolean;
+  /** Affiche l'étiquette « En test » : utilisable, mais pas encore éprouvé en vrai. */
+  enTest?: boolean;
   corps: ReactNode;
 }
 
@@ -44,7 +44,7 @@ export function SujetDuTutoriel({ sujet }: { sujet: Sujet }) {
           <h2 id={titreId} className="titre flex-1 text-3xl">
             {sujet.titre}
           </h2>
-          {sujet.bientot && <Badge variant="secondary">Bientôt</Badge>}
+          {sujet.enTest && <Badge variant="secondary">En test</Badge>}
           <ChevronDownIcon aria-hidden className="size-5 text-doux transition-transform group-open:rotate-180" />
         </summary>
         <div className="px-5">{sujet.corps}</div>
@@ -173,15 +173,35 @@ export const sujets: Sujet[] = [
     ),
   },
   {
-    id: "lol-proxchat",
-    titre: "LoL Proximity Chat",
-    bientot: true,
+    id: "rift-voice",
+    titre: "Rift Voice",
+    enTest: true,
     corps: (
-      <TroisBlocs
-        aQuoiCaSert="LoL Proximity Chat (« LoL Proxchat ») fait parler les joueurs en vocal comme en vrai : on entend ceux qui sont près de soi dans la partie."
-        pourquoi="Pour rendre les customs plus vivants : les rencontres en jeu deviennent des conversations."
-        comment="Chaque joueur lance l'outil sur son PC pendant la game : le volume des voix suit la distance entre les champions."
-      />
+      <>
+        <TroisBlocs
+          aQuoiCaSert="Rift Voice est un chat vocal de proximité pour les customs : plus un champion est près du tien sur la carte, plus tu entends son joueur, allié ou ennemi. C'est une app à part, seulement sous Windows 10 ou 11."
+          pourquoi="Pour rendre les customs plus vivants : les rencontres en jeu deviennent des conversations."
+          comment={
+            <ol className="flex list-decimal flex-col gap-2 pl-5">
+              <li>
+                Chaque joueur qui veut parler le télécharge :{" "}
+                <a className="font-medium text-foreground underline" href={LIEN_DE_RIFT_VOICE}>
+                  Télécharger Rift Voice
+                </a>
+                . Il n'y a rien à installer et pas de compte à créer : l'app te reconnaît à ton compte LoL.
+              </li>
+              <li>Choisis ton micro, puis comment tu parles : en gardant une touche appuyée (V par défaut) ou dès que tu parles.</li>
+              <li>Rejoins la custom : l'app montre qui a Rift Voice dans le lobby, se connecte au chargement de la game et se coupe à la fin.</li>
+              <li>
+                Dans la game, tu entends à plein volume de près, puis de moins en moins, et plus rien au-delà de la portée de vision d'un champion.
+                Coupez votre vocal Discord, sinon vous vous entendez partout.
+              </li>
+              <li>Si l'app ne trouve pas ta position, ouvre ses réglages, clique sur Recalibrate et place le cadre sur ta minimap.</li>
+            </ol>
+          }
+        />
+        <p className="mt-4 max-w-prose text-zinc-300">À savoir : un ennemi caché tout près, dans un buisson ou le brouillard, s'entend aussi. La position est lue sur la minimap, elle peut se tromper quand plusieurs champions se superposent. Les voix passent en direct entre les joueurs, qui peuvent donc voir ton adresse IP.</p>
+      </>
     ),
   },
 ];
