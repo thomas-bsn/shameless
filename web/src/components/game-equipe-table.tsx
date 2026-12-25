@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import type { Schemas } from "@/api/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { IconeDeMesure } from "@/components/icones-de-jeu/icones-de-mesure";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { posteLabel } from "@/lib/game";
-import { sideBorderClass, sideTextClass } from "@/lib/tier-styles";
+import { sideBorderClass } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
-import { AvatarJoueur } from "@/components/avatar-joueur";
 
 export type Participant = Schemas["GameHistoryParticipantDto"];
 export type Side = "blue" | "red";
@@ -43,110 +42,82 @@ export function ChampionCarre({
 
 export interface ColonneDuTableau {
   titre: string;
-  /** Les chiffres sont alignés à droite. */
-  droite?: boolean;
-}
-
-export interface LigneDuTableau {
-  /** Classes de la ligne (entourage du MVP ou de LA GROSSE MERDE). */
-  className?: string;
-  /** Les pastilles à côté du prénom. */
-  badges?: ReactNode;
-  /** La cellule à gauche du joueur (son rôle), quand le tableau a une colonne « avant ». */
-  avant?: ReactNode;
-  /** Une cellule par colonne, dans l'ordre. */
-  cellules: ReactNode[];
+  Icone: IconeDeMesure;
 }
 
 /**
  * Le tableau d'une équipe : la colonne Joueur (champion, prénom, poste) puis les colonnes de l'onglet.
- * <code>ligne</code> fournit pour chaque joueur ses cellules.
+ * <code>ligne</code> fournit pour chaque joueur ses cellules, dans l'ordre des colonnes.
  */
 export function TableauEquipe({
   team,
   side,
   resume,
-  colonneAvant,
   colonnes,
   players,
   ligne,
 }: {
   team: string;
   side: Side;
-  /** Ce qui s'affiche à droite du titre de l'équipe : l'issue ou un résumé. */
+  /** Le résumé de l'équipe, à droite de son titre. */
   resume: ReactNode;
-  /** Le titre d'une colonne placée à gauche du joueur ; absente, pas de colonne. */
-  colonneAvant?: string;
   colonnes: ColonneDuTableau[];
   players: Participant[];
-  ligne: (p: Participant) => LigneDuTableau;
+  ligne: (p: Participant) => ReactNode[];
 }) {
   const champions = useChampions();
   const catalogue = champions.data ?? [];
   const label = `Équipe ${team} · ${sideName(side)} side`;
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle className={sideTextClass(side)}>{label}</CardTitle>
-        <span className="text-sm font-medium text-doux">{resume}</span>
-      </CardHeader>
-      <CardContent className="px-2 sm:px-6">
-        <table aria-label={label} className="w-full border-separate border-spacing-y-1 text-xs sm:text-sm">
-          <thead className="text-xs text-doux">
-            <tr>
-              {colonneAvant && (
-                <th scope="col" className="px-1 text-left font-medium sm:px-2">
-                  {colonneAvant}
-                </th>
-              )}
-              <th scope="col" className="px-1 text-left font-medium sm:px-2">
-                Joueur
+    <section>
+      <header className="flex items-baseline justify-between gap-3 pb-1">
+        <h3 className="titre flex items-center gap-2.5 text-3xl">
+          <span aria-hidden className={cn("h-6 w-2 -skew-x-[7deg]", side === "red" ? "bg-rouge" : "bg-bleu")} />
+          {label}
+        </h3>
+        <span className="text-right text-sm text-doux">{resume}</span>
+      </header>
+      <table aria-label={label} className="w-full table-fixed text-sm">
+        <thead className="text-[11px] leading-tight text-doux sm:text-xs">
+          <tr className="align-bottom">
+            <th scope="col" className="w-[21%] pb-2 text-left font-medium sm:w-[30%]">
+              Joueur
+            </th>
+            {colonnes.map(({ titre, Icone }) => (
+              <th key={titre} scope="col" className="pb-2 pl-2 text-left font-medium [overflow-wrap:anywhere] sm:pl-4">
+                <Icone aria-hidden className="mb-1 size-4" />
+                {titre}
               </th>
-              {colonnes.map((c) => (
-                <th key={c.titre} scope="col" className={cn("px-1 font-medium sm:px-2", c.droite ? "text-right" : "text-left")}>
-                  {c.titre}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {players.map((p) => {
-              const champion = catalogue.find((c) => c.id === p.championId);
-              const { className, badges, avant, cellules } = ligne(p);
-              return (
-                <tr
-                  key={p.playerId}
-                  aria-label={p.prenom}
-                  className={cn("[&>td]:bg-fond [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg", className)}
-                >
-                  {colonneAvant && <td className="px-1 font-medium sm:px-2">{avant}</td>}
-                  <td className="px-1 py-2 sm:px-2">
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <ChampionCarre championId={p.championId} nom={champion?.name} image={champion?.imageUrl} niveau={p.stats?.champLevel} side={side} />
-                      <div className="flex min-w-0 flex-col">
-                        <span className="flex flex-wrap items-center gap-1 font-medium">
-                          <AvatarJoueur prenom={p.prenom} avatarUrl={p.avatarUrl} className="size-5 text-[9px]" />
-                          <span className="truncate">{p.prenom}</span>
-                          {badges}
-                        </span>
-                        <span className="text-xs text-doux">
-                          {[champion?.name ?? p.championId, posteLabel(p.stats?.position)].filter(Boolean).join(" · ") || "Champion inconnu"}
-                        </span>
-                      </div>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="cascade">
+          {players.map((p) => {
+            const champion = catalogue.find((c) => c.id === p.championId);
+            return (
+              <tr key={p.playerId} aria-label={p.prenom} className="border-t border-trait">
+                <td className="py-2.5">
+                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                    <ChampionCarre championId={p.championId} nom={champion?.name} image={champion?.imageUrl} niveau={p.stats?.champLevel} side={side} />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{p.prenom}</p>
+                      <p className="hidden truncate text-xs text-doux sm:block">
+                        {[champion?.name ?? p.championId, posteLabel(p.stats?.position)].filter(Boolean).join(" · ") || "Champion inconnu"}
+                      </p>
                     </div>
+                  </div>
+                </td>
+                {ligne(p).map((cellule, i) => (
+                  <td key={colonnes[i]!.titre} className="pl-2 sm:pl-4">
+                    {cellule}
                   </td>
-                  {cellules.map((cellule, i) => (
-                    <td key={colonnes[i]!.titre} className={cn("px-1 sm:px-2", colonnes[i]!.droite && "text-right")}>
-                      {cellule}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </CardContent>
-    </Card>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }

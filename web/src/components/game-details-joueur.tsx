@@ -1,56 +1,68 @@
 import { useState, type ReactNode } from "react";
-import { Coins, Eye, EyeOff, Flame, Shield, Sword } from "lucide-react";
+import { CrownIcon } from "lucide-react";
 import type { Schemas } from "@/api/client";
-import { ChampionCarre, type Participant } from "@/components/game-equipe-table";
+import { Barre } from "@/components/affrontement";
+import type { Participant, Side } from "@/components/game-equipe-table";
 import { sidesOf } from "@/components/game-scoreboard";
 import { IconePing, type Ping } from "@/components/icones-de-jeu/icone-ping";
+import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { IconeCapacite, IconeSort, type ToucheDeCapacite } from "@/components/icones-de-jeu/icones-catalogue";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { type IconeDeMesure, ICONES_DE_MESURE as ICONES } from "@/components/icones-de-jeu/icones-de-mesure";
+import { PortraitJoueur } from "@/components/portrait-joueur";
 import { useChampions } from "@/lib/draft-champions-queries";
-import { millierLabel, nombreLabel, posteLabel, statLabel } from "@/lib/game";
+import { millierLabel, nombreLabel, posteLabel, roleJoue, statLabel } from "@/lib/game";
 import { cn } from "@/lib/utils";
 
 type Recap = Schemas["GameRecapResponse"];
 type Details = NonNullable<Participant["details"]>;
+type Lecture = (p: Participant) => number | null | undefined;
 
-/** Une pastille ronde colorée portant une icône. */
-function Pastille({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <span aria-hidden className={cn("flex size-8 items-center justify-center rounded-full [&>svg]:size-4", className)}>
-      {children}
-    </span>
-  );
+interface MesureDuJoueur {
+  nom: string;
+  Icone: IconeDeMesure;
+  lire: Lecture;
+  decimales?: number;
 }
 
-/** Une mesure : son icône, sa valeur en grand et son nom en petit. */
-function Mesure({ nom, valeur, icone }: { nom: string; valeur: string; icone: ReactNode }) {
+const VISION: MesureDuJoueur[] = [
+  { nom: "Balises posées", Icone: ICONES.posees, lire: (p) => p.stats?.wardsPlaced },
+  { nom: "Balises détruites", Icone: ICONES.detruites, lire: (p) => p.stats?.wardsKilled },
+  { nom: "Balises de contrôle", Icone: ICONES.controle, lire: (p) => p.stats?.controlWardsBought },
+];
+
+const PAR_MINUTE: MesureDuJoueur[] = [
+  { nom: "Dégâts par minute", Icone: ICONES.degats, lire: (p) => p.details?.degatsParMinute },
+  { nom: "Or par minute", Icone: ICONES.or, lire: (p) => p.details?.orParMinute },
+  { nom: "CS par minute", Icone: ICONES.cs, lire: (p) => p.details?.csParMinute, decimales: 1 },
+  { nom: "Vision par minute", Icone: ICONES.vision, lire: (p) => p.details?.visionParMinute, decimales: 1 },
+];
+
+/** Une mesure du joueur et sa barre, pleine quand il a la meilleure valeur de la game. */
+function Mesure({ mesure: { nom, Icone, lire, decimales = 0 }, joueur, joueurs, side }: { mesure: MesureDuJoueur; joueur: Participant; joueurs: Participant[]; side: Side }) {
+  const valeur = lire(joueur) ?? null;
+  const max = Math.max(0, ...joueurs.map((p) => lire(p) ?? 0));
+  const meilleur = valeur != null && valeur > 0 && valeur === max;
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-      {icone}
-      <dl className="flex flex-col-reverse items-center">
-        <dt className="text-xs text-doux">{nom}</dt>
-        <dd className="titre text-3xl">{valeur}</dd>
+    <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
+      <Icone aria-hidden className="size-5 text-doux" />
+      <dl className="flex items-baseline justify-between gap-2">
+        <dt className="text-sm text-zinc-300">{nom}</dt>
+        <dd className="titre flex items-center gap-1.5 text-3xl">
+          {meilleur && <CrownIcon role="img" aria-label="Meilleur de la game" className="size-4.5 fill-or text-or" />}
+          {nombreLabel(valeur, decimales)}
+        </dd>
       </dl>
+      <Barre part={valeur == null || max === 0 ? 0 : valeur / max} className={cn("col-start-2", side === "red" ? "text-rouge" : "text-bleu")} />
     </div>
   );
 }
 
-function Section({ titre, children, className }: { titre: string; children: ReactNode; className?: string }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h3 className="titre text-2xl">{titre}</h3>
-      <div className={cn("grid gap-3", className)}>{children}</div>
-    </section>
-  );
-}
-
-/** Une section en groupe nommé, pour les compteurs qui n'existent que si le Rapport les porte. */
+/** Un groupe de mesures : son titre et ses lignes, qui arrivent l'une après l'autre. */
 function Groupe({ titre, children, className }: { titre: string; children: ReactNode; className?: string }) {
   return (
-    <section role="group" aria-label={titre} className={cn("flex flex-col gap-3", className)}>
-      <h3 className="titre text-2xl">{titre}</h3>
-      <div className="flex flex-wrap gap-x-4 gap-y-3">{children}</div>
+    <section role="group" aria-label={titre} className={cn("flex min-w-0 flex-col gap-4", className)}>
+      <h3 className="titre text-2xl text-doux">{titre}</h3>
+      {children}
     </section>
   );
 }
@@ -94,174 +106,111 @@ function SortLance({ touche, nombre, icone }: { touche: string; nombre: number |
   );
 }
 
-/** Les dégâts d'un type : son nom, sa valeur en milliers et une barre en part des dégâts totaux. */
-function BarreDeDegats({
-  nom,
-  valeur,
-  total,
-  className,
-}: {
-  nom: string;
-  valeur: number | null;
-  total: number;
-  className: string;
-}) {
+/** Les dégâts d'un joueur en une barre partagée entre physiques, magiques et bruts. */
+function DegatsParType({ joueur }: { joueur: Participant }) {
+  const s = joueur.stats;
+  const types = [
+    { nom: "Dégâts physiques", Icone: ICONES.physiques, valeur: s?.physicalDamageToChampions ?? null, fond: "fill-white", texte: "text-white" },
+    { nom: "Dégâts magiques", Icone: ICONES.magiques, valeur: s?.magicDamageToChampions ?? null, fond: "fill-doux", texte: "text-doux" },
+    { nom: "Dégâts bruts", Icone: ICONES.bruts, valeur: s?.trueDamageToChampions ?? null, fond: "fill-zinc-600", texte: "text-zinc-600" },
+  ];
+  const total = types.reduce((n, t) => n + (t.valeur ?? 0), 0);
+  const parts = types.map((t) => (total === 0 ? 0 : ((t.valeur ?? 0) / total) * 100));
   return (
-    <div className="flex flex-col gap-1">
-      <dl className="flex items-baseline justify-between text-sm">
-        <dt className="text-doux">{nom}</dt>
-        <dd className="font-mono font-semibold tabular-nums">{millierLabel(valeur)}</dd>
+    <>
+      <svg aria-hidden className="block h-4 w-full -skew-x-[20deg] bg-white/10">
+        <g className="remplit">
+          {types.map((t, i) => (
+            <rect key={t.nom} x={`${parts.slice(0, i).reduce((a, b) => a + b, 0)}%`} width={`${parts[i]}%`} height="100%" className={cn("stroke-fond stroke-1 transition-[x,width] duration-500 ease-sec", t.fond)} />
+          ))}
+        </g>
+      </svg>
+      <dl className="flex flex-col gap-3">
+        {types.map(({ nom, Icone, valeur, texte }) => (
+          <div key={nom} className="flex items-baseline gap-3">
+            <Icone aria-hidden className={cn("size-5 translate-y-1 fill-current", texte)} />
+            <dt className="flex-1 text-sm text-zinc-300">{nom}</dt>
+            <dd className="titre text-3xl">{millierLabel(valeur)}</dd>
+          </div>
+        ))}
       </dl>
-      <progress
-        aria-hidden
-        value={valeur ?? 0}
-        max={total || 1}
-        className={cn(
-          "h-2 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-current",
-          className,
-        )}
-      />
-    </div>
+    </>
   );
 }
 
 /**
- * Le détail d'un joueur de la game : vision, stats par minute, dégâts par type, sorts lancés et pings
+ * Le détail d'un joueur de la game : stats par minute, vision, dégâts par type, sorts lancés et pings
  * (ces deux derniers seulement si le Rapport les porte ; les pings à zéro ne sont pas affichés).
  */
-export function DetailsDuJoueur({ participant, side }: { participant: Participant; side: "blue" | "red" }) {
-  const champions = useChampions();
-  const champion = champions.data?.find((c) => c.id === participant.championId);
-  const s = participant.stats;
+function DetailsDuJoueur({ participant, side, joueurs }: { participant: Participant; side: Side; joueurs: Participant[] }) {
+  const champion = useChampions().data?.find((c) => c.id === participant.championId);
   const d = participant.details;
-  const role = posteLabel(d?.role ?? s?.position);
+  const role = roleJoue(participant);
   const sorts = d?.sortsLances;
   const pings = d?.pings ? PINGS.filter((cle) => (d.pings?.[cle] ?? 0) > 0) : [];
-  const physiques = s?.physicalDamageToChampions ?? null;
-  const magiques = s?.magicDamageToChampions ?? null;
-  const bruts = s?.trueDamageToChampions ?? null;
-  const total = (physiques ?? 0) + (magiques ?? 0) + (bruts ?? 0);
+  const ligne = (m: MesureDuJoueur) => <Mesure key={m.nom} mesure={m} joueur={participant} joueurs={joueurs} side={side} />;
 
   return (
-    <Card role="group" aria-label={`Détails de ${participant.prenom}`}>
-      <CardHeader className="flex-row items-center gap-3">
-        <ChampionCarre
-          championId={participant.championId}
-          nom={champion?.name}
-          image={champion?.imageUrl}
-          niveau={s?.champLevel}
-          side={side}
-        />
-        <CardTitle className="flex flex-col">
-          <span>{participant.prenom}</span>
-          <span className="text-xs font-normal text-doux">
-            {[champion?.name ?? participant.championId, role].filter(Boolean).join(" · ") || "Champion inconnu"}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-8 md:grid-cols-3">
-        <Section titre="Vision" className="grid-cols-[repeat(auto-fit,minmax(5rem,1fr))]">
-          <Mesure
-            nom="Balises posées"
-            valeur={statLabel(s?.wardsPlaced ?? null)}
-            icone={
-              <Pastille className="bg-plan2">
-                <Eye />
-              </Pastille>
-            }
-          />
-          <Mesure
-            nom="Balises détruites"
-            valeur={statLabel(s?.wardsKilled ?? null)}
-            icone={
-              <Pastille className="bg-plan2">
-                <EyeOff />
-              </Pastille>
-            }
-          />
-          <Mesure
-            nom="Balises de contrôle"
-            valeur={statLabel(s?.controlWardsBought ?? null)}
-            icone={
-              <Pastille className="bg-plan2">
-                <Shield />
-              </Pastille>
-            }
-          />
-        </Section>
-        <Section titre="Par minute" className="grid-cols-[repeat(auto-fit,minmax(5rem,1fr))]">
-          <Mesure
-            nom="CS par minute"
-            valeur={nombreLabel(d?.csParMinute ?? null, 1)}
-            icone={
-              <Pastille className="bg-plan2">
-                <Sword />
-              </Pastille>
-            }
-          />
-          <Mesure
-            nom="Vision par minute"
-            valeur={nombreLabel(d?.visionParMinute ?? null, 1)}
-            icone={
-              <Pastille className="bg-plan2">
-                <Eye />
-              </Pastille>
-            }
-          />
-          <Mesure
-            nom="Dégâts par minute"
-            valeur={nombreLabel(d?.degatsParMinute ?? null)}
-            icone={
-              <Pastille className="bg-plan2">
-                <Flame />
-              </Pastille>
-            }
-          />
-          <Mesure
-            nom="Or par minute"
-            valeur={nombreLabel(d?.orParMinute ?? null)}
-            icone={
-              <Pastille className="bg-plan2">
-                <Coins />
-              </Pastille>
-            }
-          />
-        </Section>
-        <Section titre="Dégâts par type">
-          <BarreDeDegats nom="Dégâts physiques" valeur={physiques} total={total} className="text-rouge" />
-          <BarreDeDegats nom="Dégâts magiques" valeur={magiques} total={total} className="text-bleu" />
-          <BarreDeDegats nom="Dégâts bruts" valeur={bruts} total={total} className="text-zinc-200" />
-        </Section>
+    <div role="group" aria-label={`Détails de ${participant.prenom}`} className="@container flex flex-col gap-7">
+      <div className="scene relative flex h-44 items-end overflow-hidden rounded-lg bg-black sm:h-56">
+        <div key={participant.playerId} aria-hidden className="croise absolute inset-0">
+          <PortraitJoueur large playerId={participant.playerId} prenom={participant.prenom} champion={participant.championId} className="zoom-lent object-[50%_22%]" />
+          <span className="absolute inset-0 bg-linear-to-r from-black via-black/50 to-transparent" />
+        </div>
+        <span aria-hidden className={cn("absolute inset-x-0 bottom-0 h-1.5", side === "red" ? "bg-rouge" : "bg-bleu")} />
+        <div key={`nom${participant.playerId}`} className="surgit relative p-5 pb-7">
+          <p className="titre text-6xl sm:text-7xl">{participant.prenom}</p>
+          <p className="mt-1 flex items-center gap-2 text-zinc-200">
+            {role && <IconeRole role={role} decoratif className="size-5" />}
+            {[champion?.name ?? participant.championId, posteLabel(d?.role ?? participant.stats?.position)].filter(Boolean).join(" · ") || "Champion inconnu"}
+            {participant.stats?.champLevel != null && <span className="text-doux">niveau {participant.stats.champLevel}</span>}
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-x-10 gap-y-8 @min-[36rem]:grid-cols-2 @min-[48rem]:grid-cols-3">
+        <Groupe titre="Par minute">
+          <div className="cascade flex flex-col gap-4">{PAR_MINUTE.map(ligne)}</div>
+        </Groupe>
+        <Groupe titre="Vision">
+          <div className="cascade flex flex-col gap-4">{VISION.map(ligne)}</div>
+        </Groupe>
+        <Groupe titre="Dégâts par type">
+          <DegatsParType joueur={participant} />
+        </Groupe>
         {sorts && (
-          <Groupe titre="Sorts lancés" className="md:col-span-2">
-            {CAPACITES.map(([touche, cle]) => (
-              <SortLance
-                key={cle}
-                touche={touche}
-                nombre={sorts[cle]}
-                icone={<IconeCapacite championId={participant.championId} touche={touche} className="size-12" />}
-              />
-            ))}
-            <SortLance touche="D" nombre={sorts.d} icone={<IconeSort sortId={d?.spell1Id} className="size-12" />} />
-            <SortLance touche="F" nombre={sorts.f} icone={<IconeSort sortId={d?.spell2Id} className="size-12" />} />
+          <Groupe titre="Sorts lancés" className="@min-[48rem]:col-span-2">
+            <div className="flex flex-wrap gap-x-4 gap-y-3">
+              {CAPACITES.map(([touche, cle]) => (
+                <SortLance
+                  key={cle}
+                  touche={touche}
+                  nombre={sorts[cle]}
+                  icone={<IconeCapacite championId={participant.championId} touche={touche} className="size-12" />}
+                />
+              ))}
+              <SortLance touche="D" nombre={sorts.d} icone={<IconeSort sortId={d?.spell1Id} className="size-12" />} />
+              <SortLance touche="F" nombre={sorts.f} icone={<IconeSort sortId={d?.spell2Id} className="size-12" />} />
+            </div>
           </Groupe>
         )}
         {pings.length > 0 && (
           <Groupe titre="Pings">
-            {pings.map((cle) => (
-              <span key={cle} className="flex flex-col items-center gap-1">
-                <IconePing ping={cle} className="size-6" />
-                <span className="font-mono text-base font-semibold tabular-nums">{statLabel(d?.pings?.[cle] ?? null)}</span>
-              </span>
-            ))}
+            <div className="flex flex-wrap gap-x-4 gap-y-3">
+              {pings.map((cle) => (
+                <span key={cle} className="flex flex-col items-center gap-1">
+                  <IconePing ping={cle} className="size-7" />
+                  <span className="titre text-xl">{statLabel(d?.pings?.[cle] ?? null)}</span>
+                </span>
+              ))}
+            </div>
           </Groupe>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
-/** Le sélecteur des joueurs de la game, puis le détail de celui qui est choisi. */
+/** Les joueurs de la game en lames, puis le détail de celui qui est choisi. */
 export function SelecteurDeJoueur({ game }: { game: Recap }) {
   const joueurs = sidesOf(game).flatMap((c) => c.players.map((p) => ({ p, side: c.side })));
   const [choisi, setChoisi] = useState<number | null>(null);
@@ -269,22 +218,29 @@ export function SelecteurDeJoueur({ game }: { game: Recap }) {
   if (!courant) return null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Joueur" className="flex flex-wrap gap-2">
-        {joueurs.map(({ p, side }) => (
-          <Button
-            key={p.playerId}
-            type="button"
-                        variant={p.playerId === courant.p.playerId ? "default" : "outline"}
-            aria-pressed={p.playerId === courant.p.playerId}
-            className={cn(p.playerId !== courant.p.playerId && (side === "red" ? "text-rouge" : "text-bleu"))}
-            onClick={() => setChoisi(p.playerId)}
-          >
-            {p.prenom}
-          </Button>
-        ))}
+    <div className="@container flex flex-col gap-3">
+      <div role="group" aria-label="Joueur" className="grid grid-cols-5 gap-1 px-1.5 @min-[40rem]:grid-cols-10">
+        {joueurs.map(({ p, side }) => {
+          const actuel = p.playerId === courant.p.playerId;
+          return (
+            <button
+              key={p.playerId}
+              type="button"
+              aria-pressed={actuel}
+              onClick={() => setChoisi(p.playerId)}
+              className="scene group relative h-20 -skew-x-[7deg] overflow-hidden bg-plan2 text-white"
+            >
+              <span aria-hidden className={cn("absolute inset-y-0 -inset-x-3 skew-x-[7deg] transition duration-300", !actuel && "brightness-60 grayscale-50 group-hover:brightness-90 group-hover:grayscale-0")}>
+                <PortraitJoueur playerId={p.playerId} prenom={p.prenom} champion={p.championId} className="object-[50%_12%]" />
+              </span>
+              <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/85 to-transparent to-65%" />
+              <span aria-hidden className={cn("absolute inset-x-0 bottom-0 transition-[height]", actuel ? "h-2" : "h-1", side === "red" ? "bg-rouge" : "bg-bleu")} />
+              <span className="titre absolute inset-x-1 bottom-3 skew-x-[7deg] truncate text-center text-lg leading-none">{p.prenom}</span>
+            </button>
+          );
+        })}
       </div>
-      <DetailsDuJoueur participant={courant.p} side={courant.side} />
+      <DetailsDuJoueur participant={courant.p} side={courant.side} joueurs={joueurs.map((j) => j.p)} />
     </div>
   );
 }

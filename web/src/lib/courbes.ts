@@ -88,23 +88,62 @@ export function horloge(secondes: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+type Point = [number, number];
+
 /**
- * Un tracé lissé (Catmull-Rom converti en courbes de Bézier) passant par chaque point.
- * Les points de contrôle restent dans l'intervalle vertical des voisins pour éviter les dépassements.
+ * Le morceau de courbe entre le point i et le suivant (Catmull-Rom converti en Bézier) : ses deux points de contrôle.
+ * Ils restent dans l'intervalle vertical des voisins pour éviter les dépassements.
  */
-export function traceLisse(points: Array<[number, number]>): string {
+function controles(points: Point[], i: number): [Point, Point] {
+  const p1 = points[i]!;
+  const p2 = points[i + 1]!;
+  const p0 = points[i - 1] ?? p1;
+  const p3 = points[i + 2] ?? p2;
+  const borne = (y: number) => Math.min(Math.max(y, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]));
+  return [
+    [p1[0] + (p2[0] - p0[0]) / 6, borne(p1[1] + (p2[1] - p0[1]) / 6)],
+    [p2[0] - (p3[0] - p1[0]) / 6, borne(p2[1] - (p3[1] - p1[1]) / 6)],
+  ];
+}
+
+/** Un tracé lissé passant par chaque point. */
+export function traceLisse(points: Point[]): string {
   if (points.length === 0) return "";
   const f = (n: number) => Math.round(n * 10) / 10;
-  let d = `M${f(points[0][0])} ${f(points[0][1])}`;
+  let d = `M${f(points[0]![0])} ${f(points[0]![1])}`;
   for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i - 1] ?? points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? p2;
-    const borne = (y: number) => Math.min(Math.max(y, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]));
-    const c1: [number, number] = [p1[0] + (p2[0] - p0[0]) / 6, borne(p1[1] + (p2[1] - p0[1]) / 6)];
-    const c2: [number, number] = [p2[0] - (p3[0] - p1[0]) / 6, borne(p2[1] - (p3[1] - p1[1]) / 6)];
+    const [c1, c2] = controles(points, i);
+    const p2 = points[i + 1]!;
     d += ` C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`;
   }
   return d;
+}
+
+/** La hauteur du tracé lissé en x (exacte quand les points sont régulièrement espacés, comme les minutes d'une chronologie). */
+export function hauteurSurLeTrace(points: Point[], x: number): number {
+  const i = Math.max(0, points.findLastIndex((p) => p[0] <= x));
+  const p1 = points[i]!;
+  const p2 = points[i + 1];
+  if (!p2 || x <= p1[0]) return p1[1];
+  const [c1, c2] = controles(points, i);
+  const s = (x - p1[0]) / (p2[0] - p1[0]);
+  const r = 1 - s;
+  return r ** 3 * p1[1] + 3 * r * r * s * c1[1] + 3 * r * s * s * c2[1] + s ** 3 * p2[1];
+}
+
+/** Le premier nombre rond au moins égal à la valeur : le haut d'une échelle qui se lit. */
+export function plafondRond(valeur: number): number {
+  const dizaine = 10 ** Math.floor(Math.log10(valeur));
+  return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map((k) => k * dizaine).find((v) => v >= valeur - 1e-9)!;
+}
+
+/** Range des repères triés par x sur le moins de rangées possible, sans que deux se touchent sur la même. */
+export function ranger(xs: number[], ecartMin: number): number[] {
+  const fins: number[] = [];
+  return xs.map((x) => {
+    const libre = fins.findIndex((fin) => x - fin >= ecartMin);
+    const rangee = libre === -1 ? fins.length : libre;
+    fins[rangee] = x;
+    return rangee;
+  });
 }

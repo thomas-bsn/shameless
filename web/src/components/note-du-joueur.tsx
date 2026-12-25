@@ -58,7 +58,7 @@ function valeurLabel(valeur: number, format: Format): string {
 const pointsLabel = (points: number): string => `+${nombreLabel(points, 1)}`;
 
 /** Chaque axe : son nom, son icône et ses mesures, telles que les décrit l'ADR 0011. */
-const AXES: Record<Axe, { nom: string; icone: LucideIcon; mesures: string }> = {
+export const AXES: Record<Axe, { nom: string; icone: LucideIcon; mesures: string }> = {
   Combat: { nom: "Combat", icone: SwordsIcon, mesures: "KDA, dégâts par minute, part des dégâts de l'équipe." },
   Economie: { nom: "Économie", icone: CoinsIcon, mesures: "or par minute, CS par minute (pas pour le Support)." },
   Objectifs: { nom: "Objectifs", icone: FlameIcon, mesures: "dégâts aux objectifs par minute, tourelles, dragons et barons pris." },
@@ -66,7 +66,7 @@ const AXES: Record<Axe, { nom: string; icone: LucideIcon; mesures: string }> = {
   Vision: { nom: "Vision", icone: EyeIcon, mesures: "score de vision par minute, balises posées et détruites par minute." },
   Survie: { nom: "Survie", icone: HeartPulseIcon, mesures: "morts par minute (moins vaut mieux)." },
 };
-const ORDRE_DES_AXES = Object.keys(AXES) as Axe[];
+export const ORDRE_DES_AXES = Object.keys(AXES) as Axe[];
 
 /**
  * La note d'un joueur, dépliée sous sa ligne : son profil sur les axes mesurés, comparé à celui de l'adversaire du

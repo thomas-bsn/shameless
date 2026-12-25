@@ -246,6 +246,36 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .
 .secoue { animation: secoue 0.35s linear; }
 @keyframes secoue { 20% { transform: translateY(7px); } 45% { transform: translateY(-4px); } 70% { transform: translateY(2px); } }
 
+/* Des lignes qui arrivent l'une après l'autre. */
+.cascade > * { animation: surgit 0.45s var(--ease-sec) backwards; }
+.cascade > :nth-child(2) { animation-delay: 50ms; } .cascade > :nth-child(3) { animation-delay: 100ms; } .cascade > :nth-child(4) { animation-delay: 150ms; } .cascade > :nth-child(5) { animation-delay: 200ms; } .cascade > :nth-child(n + 6) { animation-delay: 250ms; }
+
+/* Face à face : deux illustrations penchées se heurtent au centre, puis le battu s'éteint. */
+.duel { position: relative; display: flex; height: clamp(250px, 34vw, 360px); overflow: hidden; border-radius: 10px; background: #000; }
+.duel-cote { --cote: var(--color-bleu); position: relative; flex: 1 1 0; min-width: 0; animation: heurte-a 0.6s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+.duel-cote.cote-rouge { --cote: var(--color-rouge); }
+.duel-cote.droite { animation-name: heurte-b; }
+@keyframes heurte-a { from { translate: -100% 0; } } @keyframes heurte-b { from { translate: 100% 0; } }
+.duel-image { position: absolute; inset: 0 0 0 -40px; overflow: hidden; transform: skewX(-7deg); box-shadow: 0 6px var(--cote); }
+.droite .duel-image { inset: 0 -40px 0 0; }
+.duel-image .portrait { inset: 0 -12%; width: 124%; max-width: none; transform: skewX(7deg); }
+.duel-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #000 2%, #000a 34%, transparent 66%); box-shadow: inset 0 -6px var(--cote); }
+[data-perdu] .duel-image { filter: grayscale(1) brightness(0.5); animation: eteint 0.5s 0.65s backwards; }
+@keyframes eteint { from { filter: none; } }
+.duel-texte { position: absolute; z-index: 1; inset: auto 12px 22px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.droite .duel-texte { inset: auto 18px 22px 12px; align-items: flex-end; text-align: right; }
+.duel-centre { position: relative; z-index: 2; display: flex; flex: none; width: clamp(76px, 14vw, 132px); flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.duel-centre::before { content: ""; position: absolute; z-index: -1; inset: 0; transform: skewX(-7deg); background: #000; }
+
+/* Performance : la cible se remplit de la dernière place à la première. */
+.cible-place { animation: vers-cible 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) var(--attente, 0s) backwards; }
+@keyframes vers-cible { from { opacity: 0; scale: 0.2; } }
+.cible-place[data-place="9"] { --attente: 0.08s; } .cible-place[data-place="8"] { --attente: 0.16s; } .cible-place[data-place="7"] { --attente: 0.24s; } .cible-place[data-place="6"] { --attente: 0.32s; } .cible-place[data-place="5"] { --attente: 0.4s; }
+.cible-place[data-place="4"] { --attente: 0.5s; } .cible-place[data-place="3"] { --attente: 0.6s; } .cible-place[data-place="2"] { --attente: 0.7s; } .cible-place[data-place="1"] { --attente: 0.95s; }
+.arc { animation: arc 0.9s var(--ease-sec) var(--attente, 0s) backwards; }
+@keyframes arc { from { stroke-dasharray: 0 100; } }
+.onde-du-premier { opacity: 0; animation: onde 0.9s 1.15s ease-out; }
+
 /* Ruban du mois */
 .jour { transition: flex-grow 0.5s var(--ease-sec), filter 0.3s; }
 

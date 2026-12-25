@@ -69,8 +69,8 @@ async function ouvrirCibles(game = recap()) {
 const cible = () => screen.getByRole("group", { name: "Cibles" });
 
 const anneau = (prenom: string) => {
-  const lien = within(cible()).getByRole("link", { name: new RegExp(prenom) });
-  return Number(lien.closest("[data-anneau]")!.getAttribute("data-anneau"));
+  const pastille = within(cible()).getByRole("button", { name: new RegExp(prenom) });
+  return Number(pastille.closest("[data-anneau]")!.getAttribute("data-anneau"));
 };
 
 describe("Vue en cibles", () => {
@@ -87,14 +87,14 @@ describe("Vue en cibles", () => {
   it("montre prénom, note, badges et couleur d'équipe de chaque joueur", async () => {
     await ouvrirCibles();
 
-    const alice = within(cible()).getByRole("link", { name: /Alice/ });
+    const alice = within(cible()).getByRole("button", { name: /Alice/ });
     expect(alice).toHaveTextContent("93");
     expect(within(alice).getByText("ACE")).toBeInTheDocument();
     expect(alice).toHaveAttribute("data-equipe", "red");
-    const bob = within(cible()).getByRole("link", { name: /Bob/ });
+    const bob = within(cible()).getByRole("button", { name: /Bob/ });
     expect(within(bob).getByText("MVP")).toBeInTheDocument();
     expect(bob).toHaveAttribute("data-equipe", "blue");
-    const dan = within(cible()).getByRole("link", { name: /Dan/ });
+    const dan = within(cible()).getByRole("button", { name: /Dan/ });
     expect(within(dan).queryByText(/ACE|MVP/)).toBeNull();
   });
 
@@ -110,10 +110,27 @@ describe("Vue en cibles", () => {
     expect(legende).toHaveTextContent(/meilleure note des perdants/i);
   });
 
-  it("ouvre le profil du joueur au clic", async () => {
-    await ouvrirCibles();
+  it("montre le profil du meilleur, puis celui du joueur choisi, avec le lien vers sa fiche", async () => {
+    const axes = [
+      { axe: "Vision" as const, score: 40, scoreAdversaire: 50, ecart: -10 },
+      { axe: "Combat" as const, score: 88, scoreAdversaire: 50, ecart: 38 },
+    ];
+    const base = recap();
+    await ouvrirCibles(
+      recap({
+        teamA: base.teamA.map((p) =>
+          p.prenom === "Chloé" ? { ...p, impact: { sousScores: [], faceAFace: { adversaireId: 2, role: "Mid", axes, axesGagnes: 1, axesPerdus: 1 } } } : p,
+        ),
+      }),
+    );
+    expect(screen.getByRole("region", { name: "Performance de Alice" })).toHaveTextContent("Meilleure note de la game");
 
-    expect(within(cible()).getByRole("link", { name: /Chloé/ })).toHaveAttribute("href", "/joueurs/3");
+    await userEvent.click(within(cible()).getByRole("button", { name: /Chloé/ }));
+
+    const profil = screen.getByRole("region", { name: "Performance de Chloé" });
+    expect(profil).toHaveTextContent("3e note de la game");
+    expect(within(profil).getAllByRole("listitem").map((l) => l.getAttribute("aria-label"))).toEqual(["Combat : 88 sur 100", "Vision : 40 sur 100"]);
+    expect(within(profil).getByRole("link", { name: "Voir sa fiche" })).toHaveAttribute("href", "/joueurs/3");
   });
 
   it("affiche un message plutôt qu'une cible vide pour une game sans notes", async () => {

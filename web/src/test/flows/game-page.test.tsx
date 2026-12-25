@@ -401,7 +401,55 @@ describe("Page d'une game : cas limites", () => {
   });
 });
 
+describe("Onglet Face à face", () => {
+  it("montre un rôle à la fois, le vainqueur de chaque mesure, et passe d'un rôle à l'autre", async () => {
+    const note = (n: number) => ({ note: n, role: "Mid" as const, sourceDuRole: "Partie" as const, composantes: [], noteOrigine: null });
+    ouvrirApp(
+      recap({
+        teamA: [
+          participant(1, "Alice", { stats: stats({ position: "Mid", goldEarned: 9000 }), performance: note(90) }),
+          participant(3, "Chloé", { stats: stats({ position: "Adc" }) }),
+        ],
+        teamB: [
+          participant(2, "Bob", { stats: stats({ position: "Mid", goldEarned: 12000, damageToChampions: 8000 }), performance: note(40) }),
+          participant(4, "Dan", { stats: stats({ position: "Adc" }) }),
+        ],
+      }),
+    );
+    await userEvent.click(await screen.findByRole("tab", { name: "Face à face" }));
+
+    const mid = within(screen.getByRole("region", { name: "Alice contre Bob" }));
+    expect(mid.getByLabelText("Mesures gagnées : 1 contre 1")).toBeInTheDocument();
+    expect(mid.getByRole("group", { name: "Or" }).querySelector("[data-gagne]")).toHaveTextContent("12,0 k");
+    expect(mid.getByRole("group", { name: "Dégâts" }).querySelector("[data-gagne]")).toHaveTextContent("21,0 k");
+    // À égalité, personne ne gagne la mesure.
+    expect(mid.getByRole("group", { name: "CS" }).querySelector("[data-gagne]")).toBeNull();
+    expect(mid.getByRole("link", { name: "Bob" }).closest("[data-perdu]")).not.toBeNull();
+    expect(mid.getByRole("link", { name: "Alice" }).closest("[data-perdu]")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "ADC : Chloé contre Dan" }));
+    expect(screen.getByRole("region", { name: "Chloé contre Dan" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Alice contre Bob" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Onglet Détails", () => {
+  it("couronne la meilleure valeur de la game, pas les autres", async () => {
+    ouvrirApp(
+      recap({
+        teamA: [participant(1, "Alice", { stats: stats({ wardsPlaced: 30, wardsKilled: 1 }) })],
+        teamB: [participant(2, "Bob", { stats: stats({ wardsPlaced: 11, wardsKilled: 4 }) })],
+      }),
+    );
+    await userEvent.click(await screen.findByRole("tab", { name: "Détails" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Joueur" })).getByRole("button", { name: "Alice" }));
+
+    const vision = within(screen.getByRole("group", { name: "Détails de Alice" })).getByRole("group", { name: "Vision" });
+    const valeur = (nom: string) => within(vision).getByText(nom).nextElementSibling as HTMLElement;
+    expect(within(valeur("Balises posées")).getByRole("img", { name: "Meilleur de la game" })).toBeInTheDocument();
+    expect(within(valeur("Balises détruites")).queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("détaille le joueur choisi parmi les joueurs de la game", async () => {
     ouvrirApp();
     await userEvent.click(await screen.findByRole("tab", { name: "Détails" }));
