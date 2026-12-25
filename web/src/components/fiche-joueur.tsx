@@ -1,6 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+  ChevronDownIcon,
   CoinsIcon,
   CrosshairIcon,
   HandshakeIcon,
@@ -13,7 +14,7 @@ import {
   TrophyIcon,
   UsersIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AvatarJoueur } from "@/components/avatar-joueur";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
@@ -28,9 +29,10 @@ import { RankIcon } from "@/components/rank";
 import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { reduireLesAnimations } from "@/lib/anime";
 import { costTier, points } from "@/lib/cost";
 import { useChampions } from "@/lib/draft-champions-queries";
-import { COST_MAX, COST_MIN, COURBE, decimalLabel, entierLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "@/lib/fiche";
+import { avancee, COST_MAX, COST_MIN, COURBE, decimalLabel, entierLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "@/lib/fiche";
 import { posteLabel } from "@/lib/game";
 import { splashUrl } from "@/lib/images-de-champion";
 import { rankLabel, roleDeJeu, roleLabel } from "@/lib/ranks";
@@ -62,8 +64,9 @@ const FILTRES_PAR_DEFAUT: Filtres = {
 const winrateClass = (winrate: number | null) =>
   winrate == null ? "text-doux" : winrate >= 55 ? "text-vert" : winrate < 45 ? "text-rouge" : "";
 
-/** La fiche publique : en-tête, colonnes, résumé, filtres et liste de games, tirés d'une seule fiche filtrée. */
+/** La fiche publique : ouverture plein écran, puis colonnes, résumé, filtres et liste de games, tirés d'une seule fiche filtrée. */
 export function FichePublique({ player }: { player: Schemas["PlayerDto"] }) {
+  const contenu = useRef<HTMLDivElement>(null);
   const [filtres, setFiltres] = useState<Filtres>(FILTRES_PAR_DEFAUT);
   const fiche = $api.useQuery(
     "get",
@@ -84,8 +87,16 @@ export function FichePublique({ player }: { player: Schemas["PlayerDto"] }) {
   );
 
   return (
-    <>
-      <HeroDuJoueur player={player} fiche={fiche.data} />
+    <div className="fiche-joueur">
+      <OuvertureDuJoueur
+        player={player}
+        fiche={fiche.data}
+        onDescendre={(top) => {
+          window.scrollTo({ top, behavior: reduireLesAnimations() ? "auto" : "smooth" });
+          contenu.current?.focus({ preventScroll: true });
+        }}
+      />
+      <div ref={contenu} tabIndex={-1} role="group" aria-label="Ses stats et ses games" className="contenu outline-none">
       <Page className="pt-2">
       {fiche.isPending ? (
         <div className="flex flex-col gap-3">
@@ -122,65 +133,106 @@ export function FichePublique({ player }: { player: Schemas["PlayerDto"] }) {
         </div>
       )}
       </Page>
-    </>
+      </div>
+    </div>
   );
 }
 
-/** L'illustration du champion le plus joué, puis l'identité, les liens, le cost et le titre de LA GROSSE MERDE. */
-function HeroDuJoueur({ player, fiche }: { player: Schemas["PlayerDto"]; fiche?: Fiche }) {
+/**
+ * L'ouverture plein écran : bannière, identité, liens, cost et titre de LA GROSSE MERDE. Au défilement elle se replie en
+ * un bandeau qui reste en haut avec la photo, le nom et le cost ; la mise en scène est dans index.css, pilotée par --p.
+ */
+function OuvertureDuJoueur({
+  player,
+  fiche,
+  onDescendre,
+}: {
+  player: Schemas["PlayerDto"];
+  fiche?: Fiche;
+  onDescendre: (top: number) => void;
+}) {
   const role = roleDeJeu(player.mainRole);
   const tier = costTier(player.currentCost);
+  const ouverture = useRef<HTMLElement>(null);
+  const distance = useRef(0);
+
+  useLayoutEffect(() => {
+    const el = ouverture.current!;
+    // La taille du nom dépend de sa longueur : un prénom très long rétrécit au lieu de déborder.
+    el.style.setProperty("--n", String(Math.max(1, player.prenom.length)));
+    const suivre = () => {
+      const p = reduireLesAnimations() ? 0 : avancee(window.scrollY, distance.current);
+      el.style.setProperty("--p", p.toFixed(4));
+      // Effacés, les liens ne doivent plus se cliquer ni prendre le focus.
+      el.toggleAttribute("data-replie", p > 0.34);
+    };
+    const mesurer = () => {
+      distance.current = el.offsetHeight - (parseFloat(getComputedStyle(el).getPropertyValue("--b")) || 0);
+      suivre();
+    };
+    mesurer();
+    window.addEventListener("scroll", suivre, { passive: true });
+    window.addEventListener("resize", mesurer);
+    return () => {
+      window.removeEventListener("scroll", suivre);
+      window.removeEventListener("resize", mesurer);
+    };
+  }, [player.prenom]);
 
   return (
-    <header className="scene relative -mt-16 flex min-h-[320px] items-end overflow-hidden">
+    <header ref={ouverture} className="ouverture scene">
       {player.banniereUrl ? (
-        <img src={player.banniereUrl} alt="" className="absolute inset-0 size-full object-cover object-[50%_22%]" />
+        <img src={player.banniereUrl} alt="" className="fresque portrait object-[50%_22%]" />
       ) : (
-        <PortraitJoueur large playerId={player.id} prenom={player.prenom} champion={fiche?.champions[0]?.championId} className="object-[50%_18%]" />
+        <PortraitJoueur large playerId={player.id} prenom={player.prenom} champion={fiche?.champions[0]?.championId} className="fresque object-[50%_22%]" />
       )}
-      <div className="absolute inset-0 bg-linear-to-t from-fond via-fond/35 to-transparent" />
-      <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pt-20 pb-5 sm:px-6">
-        <div className="flex min-w-0 items-end gap-5">
-          <AvatarJoueur prenom={player.prenom} avatarUrl={player.avatarUrl} className="mb-1 size-18 text-3xl ring-4 ring-fond" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5 text-lg">
-              {role && (
-                <span className="flex items-center gap-2">
-                  <IconeRole role={role} className="size-7" />
-                  <span>{roleLabel(player.mainRole)}</span> <span>principal</span>
-                </span>
-              )}
-              <span className="text-zinc-300">{player.riotId}</span>
-              <LienProfil
-                href={`https://dpm.lol/${encodeURIComponent(player.riotId.replace("#", "-"))}`}
-                label="Profil dpm.lol"
-                logo="/logos/dpm.svg"
-              >
-                dpm.lol
+      <div className="ombre" />
+      <div className="bas">
+        <div className="moi">
+          <AvatarJoueur prenom={player.prenom} avatarUrl={player.avatarUrl} className="photo" />
+          <div className="nom">
+            <h1 className="titre">{player.prenom}</h1>
+          </div>
+          <div className="infos effacable">
+            {role && (
+              <span className="flex shrink-0 items-center gap-2">
+                <IconeRole role={role} className="size-7" />
+                <span>{roleLabel(player.mainRole)}</span> <span>principal</span>
+              </span>
+            )}
+            <span className="min-w-0 truncate text-zinc-300">{player.riotId}</span>
+            <LienProfil
+              href={`https://dpm.lol/${encodeURIComponent(player.riotId.replace("#", "-"))}`}
+              label="Profil dpm.lol"
+              logo="/logos/dpm.svg"
+            >
+              dpm.lol
+            </LienProfil>
+            {fiche?.discord && (
+              <LienProfil href={`https://discord.com/users/${fiche.discord.discordId}`} label="Profil Discord" logo="/logos/discord.svg">
+                Discord
               </LienProfil>
-              {fiche?.discord && (
-                <LienProfil href={`https://discord.com/users/${fiche.discord.discordId}`} label="Profil Discord" logo="/logos/discord.svg">
-                  Discord
-                </LienProfil>
-              )}
-            </div>
-            <h1 className="titre text-[clamp(64px,8.5vw,120px)] break-words">{player.prenom}</h1>
+            )}
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-8">
-          <div className="flex items-end gap-3">
-            <span className={cn("titre text-[84px]", costTierTexte[tier])}>{tier}</span>
-            <span className="titre pb-1 text-3xl">{points(player.currentCost)}</span>
-          </div>
-          {fiche && (
-            <div role="group" aria-label="Titres" className="flex flex-col items-center pb-1">
-              <Crottin className="size-9" />
-              <span className="titre text-3xl">{fiche.titres.dofd}</span>
-              <span className="text-sm text-crottin">{GROSSE_MERDE}</span>
+        <div className="rail">
+          <div className="cote">
+            {/* Sa place est gardée pendant le chargement, pour que le nom ne change pas de taille. */}
+            <div role={fiche && "group"} aria-label={fiche && "Titres"} className={cn("merde flex flex-col items-center", !fiche && "invisible")}>
+              <Crottin className="size-10" />
+              <span className="titre text-3xl">{fiche?.titres.dofd}</span>
+              <span className="text-sm whitespace-nowrap text-crottin">{GROSSE_MERDE}</span>
             </div>
-          )}
+            <div className="flex items-end gap-3">
+              <span className={cn("titre grade", costTierTexte[tier])}>{tier}</span>
+              <span className="titre pb-2 text-4xl whitespace-nowrap">{points(player.currentCost)}</span>
+            </div>
+          </div>
         </div>
       </div>
+      <button type="button" className="voir effacable" onClick={() => onDescendre(distance.current)}>
+        Ses stats et ses games <ChevronDownIcon aria-hidden className="size-5" />
+      </button>
     </header>
   );
 }
@@ -194,7 +246,7 @@ function LienProfil({ href, label, logo, children }: { href: string; label: stri
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="flex min-h-11 items-center gap-2 rounded-lg bg-black/60 pr-3 pl-1.5 text-base font-medium hover:bg-black"
+      className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-black/60 pr-3 pl-1.5 text-base font-medium hover:bg-black"
     >
       <img src={logo} alt="" className="size-7" />
       {children}

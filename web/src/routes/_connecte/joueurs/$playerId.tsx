@@ -17,13 +17,13 @@ function FicheJoueur() {
 
   return (
     <>
-      <div className="relative z-10 mx-auto h-16 max-w-7xl px-3 pt-4 sm:px-6">
+      <div className="absolute top-19 left-4 z-31 sm:top-21 sm:left-[4vw]">
         <BoutonRetour onClick={retour}>Retour</BoutonRetour>
       </div>
       {player.isPending ? (
-        <Page><LoadingRows /></Page>
+        <Page className="pt-24"><LoadingRows /></Page>
       ) : player.isError ? (
-        <Page><ErrorAlert error={player.error} /></Page>
+        <Page className="pt-24"><ErrorAlert error={player.error} /></Page>
       ) : (
         <FichePublique key={playerId} player={player.data} />
       )}

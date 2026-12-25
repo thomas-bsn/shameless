@@ -1,4 +1,4 @@
-import { decimalLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "./fiche";
+import { avancee, decimalLabel, pointsDeLaCourbe, pourcentLabel, yDuCost } from "./fiche";
 
 describe("fiche", () => {
   it("place le cost 1 en bas et le cost 6 en haut, linéairement", () => {
@@ -21,5 +21,15 @@ describe("fiche", () => {
     expect(pourcentLabel(null)).toBe("–");
     expect(pourcentLabel(0)).toBe("0 %");
     expect(decimalLabel(null)).toBe("–");
+  });
+});
+
+describe("avancee", () => {
+  it("va de 0 à 1 sur la distance du repli, sans en sortir", () => {
+    expect([-20, 0, 362, 724, 3000].map((y) => avancee(y, 724))).toEqual([0, 0, 0.5, 1, 1]);
+  });
+
+  it("reste à 0 tant que la hauteur n'est pas connue", () => {
+    expect(avancee(0, 0)).toBe(0);
   });
 });
