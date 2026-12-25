@@ -7,6 +7,7 @@ import { ActualisationRiotPanel, BoutonActualiserJoueur } from "@/components/adm
 import { EmblemeDeRang } from "@/components/emblemes-de-rang";
 import { Pagination } from "@/components/pagination";
 import { PortraitJoueur } from "@/components/portrait-joueur";
+import { LogoDuCost } from "@/components/rank";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { SelecteurDePeak } from "@/components/selecteur-de-peak";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -210,8 +211,9 @@ function Ligne({
           </span>
         </button>
         <Barre joueur={joueur} cost={cost} onRegler={onRegler} />
-        <output aria-label={`Cost de départ de ${joueur.prenom}`} className="flex flex-col items-end md:w-24">
-          <span className="flex items-baseline gap-2.5">
+        <output aria-label={`Cost de départ de ${joueur.prenom}`} className="flex flex-col items-end md:w-36">
+          <span className="flex items-center gap-2">
+            <LogoDuCost tier={palier} className="size-9" />
             <span className={cn("titre text-3xl", costTierTexte[palier])}>{palier}</span>
             <span className="titre text-4xl">{costText(cost)}</span>
           </span>

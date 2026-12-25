@@ -3,6 +3,7 @@ import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { BadgeDeTitre } from "@/components/icones-de-jeu/badge-de-titre";
 import { Page } from "@/components/page";
+import { LogoDuCost } from "@/components/rank";
 import { SujetDuTutoriel, sujets } from "@/components/tutoriel-sujets";
 import { Button } from "@/components/ui/button";
 import { COST_TIERS } from "@/lib/cost";
@@ -65,9 +66,10 @@ const MOTS: { cle: string; mot: ReactNode; sens: string }[] = [
   {
     cle: "cost",
     mot: (
-      <span className="titre flex gap-1.5 text-3xl">
+      <span className="titre flex gap-1.5 text-2xl">
         {[...COST_TIERS].reverse().map((t) => (
-          <span key={t} className={costTierTexte[t]}>
+          <span key={t} className={cn("flex flex-col items-center gap-1", costTierTexte[t])}>
+            <LogoDuCost tier={t} className="size-8" />
             {t}
           </span>
         ))}

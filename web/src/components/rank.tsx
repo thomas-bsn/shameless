@@ -1,6 +1,6 @@
-import { costTier } from "@/lib/cost";
+import type { CostTier } from "@/lib/cost";
 import { normalizeTier, rankLabel, roleLabel } from "@/lib/ranks";
-import { costTierClasses, soloQTierClasses } from "@/lib/tier-styles";
+import { soloQTierClasses } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
 
 export function RankIcon({ tier, className }: { tier: string | null; className?: string }) {
@@ -33,13 +33,9 @@ export function RankBadge({
   );
 }
 
-export function CostTierBadge({ cost, className }: { cost: number; className?: string }) {
-  const tier = costTier(cost);
-  return (
-    <span className={cn("inline-flex min-w-8 justify-center rounded-md border px-1.5 font-bold", costTierClasses[tier], className)}>
-      {tier}
-    </span>
-  );
+/** Le poro d'un tier de cost. C, B et A ne diffèrent que par la couleur : toujours écrire la lettre à côté. */
+export function LogoDuCost({ tier, className }: { tier: CostTier; className: string }) {
+  return <img src={`/cost/${tier.toLowerCase()}.webp`} alt="" className={cn("shrink-0", className)} />;
 }
 
 export function RoleIcon({ role, className }: { role: string | null; className?: string }) {

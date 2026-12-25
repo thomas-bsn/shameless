@@ -6,7 +6,7 @@ import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
 import { IconeRole, type Role } from "@/components/icones-de-jeu/icone-role";
 import { Pagination, puce } from "@/components/pagination";
 import { PortraitJoueur } from "@/components/portrait-joueur";
-import { RankIcon } from "@/components/rank";
+import { LogoDuCost, RankIcon } from "@/components/rank";
 import { Input } from "@/components/ui/input";
 import { COST_TIERS, costTier } from "@/lib/cost";
 import { matchesPlayerOrRole, type PlayerSortKey, type SortDirection, sortPlayers } from "@/lib/players";
@@ -87,6 +87,7 @@ export function ListeDesJoueurs({
         <div role="group" aria-label="Filtrer par cost" className="flex gap-1">
           {COST_TIERS.map((t) => (
             <button key={t} type="button" aria-pressed={palier === t} onClick={() => setPalier(palier === t ? "" : t)} className={puce(palier === t)}>
+              <LogoDuCost tier={t} className="mr-1 size-6 max-sm:hidden" />
               <span className={cn("titre text-2xl", palier !== t && costTierTexte[t])}>{t}</span>
             </button>
           ))}
@@ -173,6 +174,7 @@ export function ListeDesJoueurs({
                   </td>
                   <td className={cellule("cost")}>
                     <span className="flex items-center gap-2">
+                      <LogoDuCost tier={tier} className="size-9" />
                       <span className={cn("titre w-7 text-2xl", costTierTexte[tier])}>{tier}</span>
                       <span className="chiffre">{Number(j.currentCost.toFixed(1))}</span>
                     </span>

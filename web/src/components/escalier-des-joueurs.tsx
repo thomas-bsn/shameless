@@ -4,7 +4,7 @@ import type { Schemas } from "@/api/client";
 import { Crottin, GROSSE_MERDE } from "@/components/grosse-merde";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
-import { RankIcon } from "@/components/rank";
+import { LogoDuCost, RankIcon } from "@/components/rank";
 import { Button } from "@/components/ui/button";
 import { COST_TIERS, type CostTier, costTier, evolutionDuCost, groupByCostTier } from "@/lib/cost";
 import { matchesPlayerOrRole } from "@/lib/players";
@@ -204,11 +204,11 @@ function Vedette({ joueur, victoires, hontes }: { joueur: Joueur; victoires: num
       </div>
       <dl className="surgit flex flex-wrap items-end gap-x-9 gap-y-4">
         <div className="flex items-end gap-3">
-          <span aria-hidden className={cn("titre text-7xl", costTierTexte[tier])}>{tier}</span>
+          <LogoDuCost tier={tier} className="size-20" />
           <div>
             <dt className="text-sm text-zinc-300">Cost</dt>
             <dd className="titre text-4xl">
-              {joueur.currentCost.toFixed(1)}
+              <span className={costTierTexte[tier]}>{tier}</span> • {joueur.currentCost.toFixed(1)}
               {evolution && (
                 <span
                   aria-label={evolution.label}

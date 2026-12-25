@@ -16,15 +16,6 @@ export const soloQTierClasses: Record<SoloQTier, string> = {
   UNRANKED: "text-muted-foreground border-border bg-muted/30",
 };
 
-export const costTierClasses: Record<CostTier, string> = {
-  SS: "text-rouge border-rouge/30 bg-rouge/10",
-  S: "text-or border-or/30 bg-or/10",
-  A: "text-vert border-vert/30 bg-vert/10",
-  B: "text-bleu border-bleu/30 bg-bleu/10",
-  C: "text-tierc border-tierc/30 bg-tierc/10",
-  D: "text-tierd border-tierd/30 bg-tierd/10",
-};
-
 /** La couleur de la lettre d'un tier de cost. */
 export const costTierTexte: Record<CostTier, string> = { SS: "text-rouge", S: "text-or", A: "text-vert", B: "text-bleu", C: "text-tierc", D: "text-tierd" };
 

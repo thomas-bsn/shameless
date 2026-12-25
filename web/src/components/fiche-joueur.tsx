@@ -25,7 +25,7 @@ import { LigneDeGame } from "@/components/ligne-de-game";
 import { Page } from "@/components/page";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert } from "@/components/query-state";
-import { RankIcon } from "@/components/rank";
+import { LogoDuCost, RankIcon } from "@/components/rank";
 import { Seg } from "@/components/seg";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -224,8 +224,10 @@ function OuvertureDuJoueur({
               <span className="text-sm whitespace-nowrap text-crottin">{GROSSE_MERDE}</span>
             </div>
             <div className="flex items-end gap-3">
-              <span className={cn("titre grade", costTierTexte[tier])}>{tier}</span>
-              <span className="titre pb-2 text-4xl whitespace-nowrap">{points(player.currentCost)}</span>
+              <LogoDuCost tier={tier} className="grade" />
+              <span className="titre pb-2 text-3xl whitespace-nowrap sm:text-4xl">
+                <span className={costTierTexte[tier]}>{tier}</span> • <span>{points(player.currentCost)}</span>
+              </span>
             </div>
           </div>
         </div>

@@ -392,13 +392,13 @@ html:has(.fiche-joueur) { scroll-padding-top: 184px; }
 .ouverture h1 { font-size: clamp(36px, 100cqw / (var(--n) * 0.46), min(13vw, 32svh, 210px)); line-height: 0.8; overflow-wrap: anywhere; text-wrap: balance; }
 .ouverture .infos { position: absolute; left: calc(var(--photo) + 28px); top: calc(100% + 10px); display: flex; width: max-content; max-width: calc(92vw - var(--photo) - 28px); align-items: center; gap: 8px 12px; font-size: 18px; white-space: nowrap; opacity: calc(1 - var(--p) * 3); }
 .ouverture .cote { display: flex; align-items: flex-end; gap: 34px; transform-origin: 100% 100%; transform: scale(calc(1 - var(--p) * 0.42)); }
-.ouverture .merde { opacity: calc(1 - var(--p) * 2.5); } .ouverture .grade { font-size: clamp(90px, 9vw, 150px); }
+.ouverture .merde { opacity: calc(1 - var(--p) * 2.5); } .ouverture .grade { width: clamp(90px, 9vw, 150px); height: auto; }
 .ouverture .voir { position: absolute; z-index: 3; left: 50%; bottom: 16px; translate: -50%; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 9px; font-weight: 600; white-space: nowrap; opacity: calc(1 - var(--p) * 4); }
 .ouverture .voir:hover { background: #fff; color: #000; } .ouverture .voir svg { animation: descend 1.8s ease-in-out infinite; }
 @keyframes descend { 50% { translate: 0 5px; } }
 @media (max-height: 500px), (max-width: 520px), (max-width: 900px) and (orientation: portrait) { .ouverture .ombre { background: linear-gradient(to top, #08080a 2%, #08080ab3 38%, transparent 72%); } }
 /* Un téléphone couché : tout tient dans la hauteur, le bandeau mange moins de page. */
-@media (max-height: 500px) { .fiche-joueur { --b: 64px; --h: max(100svh - 64px, 250px); --photo: clamp(72px, 24svh, 96px); --marge: 116px; --pose: 10px; } html:has(.fiche-joueur) { scroll-padding-top: 136px; } .ouverture .grade { font-size: 72px; } .ouverture .infos { font-size: 16px; } .ouverture .cote { gap: 20px; } }
+@media (max-height: 500px) { .fiche-joueur { --b: 64px; --h: max(100svh - 64px, 250px); --photo: clamp(72px, 24svh, 96px); --marge: 116px; --pose: 10px; } html:has(.fiche-joueur) { scroll-padding-top: 136px; } .ouverture .grade { width: 72px; } .ouverture .infos { font-size: 16px; } .ouverture .cote { gap: 20px; } }
 @media (max-height: 500px) and (max-width: 700px) { .fiche-joueur { --marge: 104px; } .ouverture .voir { bottom: 4px; } .ouverture .bas { gap: 16px; } .ouverture .moi { gap: 14px; } .ouverture .infos { left: 0; max-width: 92vw; font-size: 14px; } }
 /* Debout, sur un écran étroit : les liens passent au-dessus du nom, et le cost, posé encore au-dessus, descend rejoindre le bandeau. */
 @media (max-width: 520px), (max-width: 900px) and (orientation: portrait) {
@@ -408,7 +408,7 @@ html:has(.fiche-joueur) { scroll-padding-top: 184px; }
   .ouverture h1 { font-size: clamp(36px, 100cqw / (var(--n) * 0.46), 120px); }
   .ouverture .infos { position: static; order: -1; width: 100%; max-width: none; flex-wrap: wrap; font-size: 16px; white-space: normal; }
   .ouverture .rail { position: absolute; inset: 0; display: flex; align-items: flex-end; pointer-events: none; transform: translateY(calc((1 - clamp(0, var(--p) * 3 - 1.5, 1)) * (-100% - 16px))); }
-  .ouverture .cote { width: 100%; justify-content: space-between; } .ouverture .grade { font-size: 84px; }
+  .ouverture .cote { width: 100%; justify-content: space-between; } .ouverture .grade { width: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { .fiche-joueur { --b: 0px; } html:has(.fiche-joueur) { scroll-padding-top: 72px; } .ouverture { position: relative; top: 0; } }
 /* Admin, Maintenant : une affaire en grand, deux camps qui se font face. */

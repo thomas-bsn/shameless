@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Schemas } from "@/api/client";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
+import { LogoDuCost } from "@/components/rank";
 import { costTier, points } from "@/lib/cost";
 import { parRole } from "@/lib/picker";
 import { costTierTexte } from "@/lib/tier-styles";
@@ -41,6 +42,7 @@ export function CarteDeJoueur({ joueur, couronne = false, children }: { joueur: 
               <span className="sr-only">{roleLabels[joueur.role]}</span>
             </>
           )}
+          <LogoDuCost tier={costTier(cost)} className="size-6 max-sm:hidden" />
           <span className={cn("titre text-lg", costTierTexte[costTier(cost)])}>{costTier(cost)}</span>
           <span className="chiffre hidden text-xs text-zinc-300 sm:inline">{cost.toFixed(1)}</span>
         </span>
