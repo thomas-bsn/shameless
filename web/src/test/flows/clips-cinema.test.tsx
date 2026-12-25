@@ -124,6 +124,34 @@ describe("Clips, en plein écran", () => {
     Reflect.deleteProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen");
   });
 
+  it("ouvre une barre de volume, coupe le son à zéro et retient le volume choisi", async () => {
+    localStorage.clear();
+    mockApi({ "GET /auth/me": user(), "GET /clips": parPages(clips) });
+    const { unmount } = renderApp("/clips");
+    await enCours();
+    const video = () => document.querySelector<HTMLVideoElement>("video[aria-label]")!;
+    expect(video().muted).toBe(true);
+    expect(screen.queryByRole("slider", { name: "Volume" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Activer le son" }));
+    expect(video().muted).toBe(false);
+    fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "0.4" } });
+    expect(video().volume).toBe(0.4);
+    fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "0" } });
+    expect(video().muted).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Activer le son" }));
+    expect(screen.getByRole("slider", { name: "Volume" })).toHaveValue("0.4");
+    await userEvent.click(screen.getByRole("button", { name: "Régler le volume" }));
+    expect(screen.queryByRole("slider", { name: "Volume" })).not.toBeInTheDocument();
+    unmount();
+
+    renderApp("/clips");
+    await enCours();
+    expect(video().volume).toBe(0.4);
+    localStorage.clear();
+  });
+
   it("range un clip au jour de sa game, même publié après minuit", async () => {
     const game = { gameId: 42, seriesId: 5, gameNumber: 2, bestOf: 3, lanceeLe: "2026-12-12T12:00:00Z", scoreA: 1, scoreB: 0 };
     mockApi({ "GET /auth/me": user(), "GET /clips": parPages([clip(9, "2026-12-13", "Zoé", { gameId: 42, game })]) });

@@ -8,6 +8,7 @@ import {
   PauseIcon,
   PlayIcon,
   Settings2Icon,
+  Volume1Icon,
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
@@ -28,6 +29,25 @@ type Clip = Schemas["ClipDeLaListe"];
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 /** Sans geste pendant ce temps, l'habillage s'efface pour laisser voir le clip. */
 const REPOS_MS = 2500;
+
+const CLE_VOLUME = "volume-des-clips";
+/** Le volume choisi la dernière fois, plein sinon. */
+const volumeRetenu = () => {
+  try {
+    const n = Number(localStorage.getItem(CLE_VOLUME));
+    return n > 0 && n <= 1 ? n : 1;
+  } catch {
+    return 1;
+  }
+};
+/** Faux sur iPhone et iPad : Safari y ignore le volume demandé par la page. */
+const volumeReglable = (v: HTMLVideoElement) => {
+  const avant = v.volume;
+  v.volume = 0.5;
+  const reglable = v.volume === 0.5;
+  v.volume = avant;
+  return reglable;
+};
 
 const moisDe = (jour: string) => jour.slice(0, 7);
 const enMois = (mois: string): Month => ({ year: Number(mois.slice(0, 4)), month: Number(mois.slice(5)) });
@@ -90,6 +110,8 @@ function Salle({
 }) {
   const [clipId, setClipId] = useState<number | null>(premier ?? null);
   const [muet, setMuet] = useState(true);
+  const [volume, setVolume] = useState(volumeRetenu);
+  const [reglage, setReglage] = useState(false);
   const [enPause, setEnPause] = useState(false);
   const [avance, setAvance] = useState(0);
   const [calendrier, setCalendrier] = useState(false);
@@ -127,6 +149,27 @@ function Salle({
     if (v.paused) void v.play();
     else v.pause();
   };
+
+  const son = () => {
+    const v = video.current;
+    // Sur iPhone, seuls les boutons du téléphone règlent le volume : l'icône y coupe et remet le son.
+    if (v && !volumeReglable(v)) return setMuet(!muet);
+    setMuet(false);
+    setReglage(muet || !reglage);
+  };
+  const regler = (n: number) => {
+    setMuet(n === 0);
+    if (n === 0) return;
+    setVolume(n);
+    try {
+      localStorage.setItem(CLE_VOLUME, String(n));
+    } catch {
+      // Stockage refusé : le volume vaut pour cette page.
+    }
+  };
+  useEffect(() => {
+    if (video.current) video.current.volume = volume;
+  }, [volume]);
 
   // Au doigt, le premier appui ramène les commandes ; il ne doit pas en plus mettre en pause ou presser un bouton invisible.
   const appuyer = (e: PointerEvent) => {
@@ -233,9 +276,21 @@ function Salle({
             <Button size="icon" variant="ghost" aria-label={enPause ? "Lire" : "Pause"} onClick={lire}>
               {enPause ? <PlayIcon /> : <PauseIcon />}
             </Button>
-            <Button size="icon" variant="ghost" aria-label={muet ? "Activer le son" : "Couper le son"} onClick={() => setMuet(!muet)}>
-              {muet ? <VolumeXIcon /> : <Volume2Icon />}
+            <Button size="icon" variant="ghost" aria-label={muet ? "Activer le son" : "Régler le volume"} aria-expanded={reglage} onClick={son}>
+              {muet ? <VolumeXIcon /> : volume < 0.5 ? <Volume1Icon /> : <Volume2Icon />}
             </Button>
+            {reglage && (
+              <input
+                type="range"
+                aria-label="Volume"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muet ? 0 : volume}
+                onChange={(e) => regler(Number(e.target.value))}
+                className="mr-3 h-11 w-20 shrink-0 accent-white sm:w-28"
+              />
+            )}
             <input
               type="range"
               aria-label="Position dans le clip"
