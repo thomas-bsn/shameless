@@ -19,7 +19,7 @@ public class PlayerRepository : IPlayerRepository
 
     public async Task<List<PlayerDto>> GetAllAsync()
     {
-        var players = await _db.Players.Include(p => p.User).ToListAsync();
+        var players = await _db.Players.Include(p => p.User).Where(p => p.RetireLe == null).ToListAsync();
         return players.Select(ToDto).ToList();
     }
 
@@ -42,7 +42,7 @@ public class PlayerRepository : IPlayerRepository
 
     public async Task<PlayerDto?> GetDtoByIdAsync(int id)
     {
-        var player = await _db.Players.Include(p => p.User).FirstOrDefaultAsync(p => p.Id == id);
+        var player = await _db.Players.Include(p => p.User).FirstOrDefaultAsync(p => p.Id == id && p.RetireLe == null);
         return player == null ? null : ToDto(player);
     }
 
@@ -103,6 +103,22 @@ public class PlayerRepository : IPlayerRepository
 
         dto.Id = player.Id;
         return dto;
+    }
+
+    public Task<bool> EstDansUneSerieEnCoursAsync(int id) =>
+        _db.BestOfSeries.AnyAsync(s => s.Outcome == SeriesOutcome.EnCours && s.Players.Any(p => p.PlayerId == id));
+
+    public async Task RetirerAsync(int id)
+    {
+        var player = await _db.Players.Include(p => p.Users).SingleAsync(p => p.Id == id);
+        player.RetireLe = _clock.GetUtcNow().UtcDateTime;
+        player.UserId = null;
+        foreach (var user in player.Users.ToList())
+        {
+            user.PlayerId = null;
+            user.PlayerLinkedAt = null;
+        }
+        await _db.SaveChangesAsync();
     }
 
     public async Task LinkUserAsync(int playerId, int userId)
@@ -216,7 +232,7 @@ public class PlayerRepository : IPlayerRepository
         await _db.Players.FindAsync(id);
 
     public Task<Player?> GetWithUserAsync(int id) =>
-        _db.Players.AsNoTracking().Include(p => p.User).Include(p => p.Users.OrderBy(u => u.PlayerLinkedAt).ThenBy(u => u.Id)).SingleOrDefaultAsync(p => p.Id == id);
+        _db.Players.AsNoTracking().Include(p => p.User).Include(p => p.Users.OrderBy(u => u.PlayerLinkedAt).ThenBy(u => u.Id)).SingleOrDefaultAsync(p => p.Id == id && p.RetireLe == null);
 
     public async Task<List<Player>> GetByIdsAsync(List<int> ids) =>
         await _db.Players.Where(p => ids.Contains(p.Id)).ToListAsync();
@@ -232,7 +248,7 @@ public class PlayerRepository : IPlayerRepository
         await _db.Players.Where(p => puuids.Contains(p.PUUID)).ToListAsync();
 
     public async Task<List<Player>> GetAllEntitiesAsync() =>
-        await _db.Players.Include(p => p.User).ToListAsync();
+        await _db.Players.Include(p => p.User).Where(p => p.RetireLe == null).ToListAsync();
 
     public async Task UpdateAsync(Player player)
     {

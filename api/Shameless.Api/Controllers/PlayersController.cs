@@ -213,6 +213,24 @@ public sealed class PlayersController : ControllerBase
             : Ok(new PlayerCostHistoryResponse(playerId, historique.Select(CostMensuelHistorique.From).ToList()));
     }
 
+    /// <summary>
+    /// Retire un Joueur : plus de fiche, plus de place dans le Picker ni les classements, Discord déliés. Ses games
+    /// et ses stats restent ; ajouter de nouveau son Compte Riot le fait revenir. 409 s'il est dans une Série en cours.
+    /// </summary>
+    [HttpDelete("{playerId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [Authorize(Policy = Policies.Admin)]
+    public async Task<IActionResult> Retirer(int playerId) =>
+        await _playerService.RetirerAsync(playerId) switch
+        {
+            RetirerJoueurResult.Retire => NoContent(),
+            RetirerJoueurResult.SerieEnCours => Problem(statusCode: StatusCodes.Status409Conflict,
+                detail: "Ce joueur est dans une série en cours : termine-la, arrête-la ou remplace-le d'abord."),
+            _ => JoueurIntrouvable(),
+        };
+
     [HttpPut("{playerId:int}/cost")]
     [Authorize(Policy = Policies.Admin)]
     public async Task<IActionResult> SetPlayerCost(int playerId, [FromBody] SetCostRequest request)
@@ -280,7 +298,7 @@ public sealed class PlayersController : ControllerBase
 
     /// <summary>La réponse unique à un Joueur inconnu.</summary>
     private ObjectResult JoueurIntrouvable() =>
-        Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ce joueur n'existe pas.");
+        Problem(statusCode: StatusCodes.Status404NotFound, detail: "Ce joueur n'existe pas ou a été retiré.");
 
     private ObjectResult NoLinkedPlayer() =>
         Problem(statusCode: StatusCodes.Status404NotFound, detail: "Aucun joueur n'est lié à ton compte Discord.");

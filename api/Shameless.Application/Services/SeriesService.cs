@@ -88,8 +88,8 @@ public sealed class SeriesService
         var ids = teamA.Concat(teamB).ToList();
         if (ids.Distinct().Count() != ids.Count)
             return CommandResult<BestOfSeries>.Invalid("Les dix joueurs d'une Série sont tous distincts.");
-        if ((await _players.GetByIdsAsync(ids)).Count != ids.Count)
-            return CommandResult<BestOfSeries>.Invalid("Un des joueurs n'existe pas.");
+        if ((await _players.GetByIdsAsync(ids)).Count(p => p.RetireLe is null) != ids.Count)
+            return CommandResult<BestOfSeries>.Invalid("Un des joueurs n'existe pas ou a été retiré.");
 
         var soiree = await _soirees.GetOpenAsync();
         if (soiree == null)
@@ -314,8 +314,8 @@ public sealed class SeriesService
         if (series.Players.Any(p => p.PlayerId == replacementPlayerId))
             return CommandResult<SeriesResponse>.Conflict("Le remplaçant est déjà dans cette Série.");
         var replacement = await _players.GetByIdAsync(replacementPlayerId);
-        if (replacement == null)
-            return CommandResult<SeriesResponse>.Invalid("Le remplaçant n'existe pas.");
+        if (replacement is not { RetireLe: null })
+            return CommandResult<SeriesResponse>.Invalid("Le remplaçant n'existe pas ou a été retiré.");
 
         series.Remplacer(replaced, replacement);
         series.Touch();

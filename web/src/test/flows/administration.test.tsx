@@ -311,6 +311,39 @@ describe("Administration", () => {
       expect(within(fiche).getByLabelText("Compte Riot")).toHaveValue("Bob#EUW");
     });
 
+    it("retire un joueur après une confirmation qui rappelle que ses games restent", async () => {
+      let joueurs = [player({ id: 1, prenom: "Alice" }), player({ id: 2, prenom: "Bob" })];
+      const { fiche } = await ouvrirLaFiche({
+        "GET /players": () => json(joueurs),
+        "DELETE /players/1": () => {
+          joueurs = joueurs.slice(1);
+          return new Response(null, { status: 204 });
+        },
+      });
+
+      await userEvent.click(within(fiche).getByRole("button", { name: "Retirer ce joueur" }));
+      const dialogue = await screen.findByRole("dialog", { name: "Retirer Alice ?" });
+      expect(within(dialogue).getByText(/Ses games et ses stats restent/)).toBeInTheDocument();
+      await userEvent.click(within(dialogue).getByRole("button", { name: "Annuler" }));
+      expect(screen.getByRole("listitem", { name: "Alice" })).toBeInTheDocument();
+
+      await userEvent.click(within(fiche).getByRole("button", { name: "Retirer ce joueur" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Retirer Alice" }));
+
+      await waitFor(() => expect(screen.queryByRole("listitem", { name: "Alice" })).not.toBeInTheDocument());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("listitem", { name: "Bob" })).toBeInTheDocument();
+    });
+
+    it("dit pourquoi un joueur d'une série en cours ne se retire pas", async () => {
+      const { fiche } = await ouvrirLaFiche({ "DELETE /players/1": problem(409, "Ce joueur est dans une série en cours.") });
+
+      await userEvent.click(within(fiche).getByRole("button", { name: "Retirer ce joueur" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Retirer Alice" }));
+
+      expect(await screen.findByText("Ce joueur est dans une série en cours.")).toBeInTheDocument();
+    });
+
     it("retire la photo et la bannière choisies par un compte, et le bouton disparaît", async () => {
       let choisies = true;
       const { fiche } = await ouvrirLaFiche({

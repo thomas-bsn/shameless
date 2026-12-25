@@ -39,7 +39,10 @@ existe toujours au moins un.
 - **Joueur** : une personne qui joue les customs, identifiée par son compte Riot  
 (RiotId, PUUID). Entité `Player`. Un utilisateur peut lier son compte Discord à un  
 joueur ; un joueur peut avoir plusieurs Comptes Discord liés (le Discord principal fait foi  
-pour l'identité affichée) ou aucun.
+pour l'identité affichée) ou aucun.  
+Un Administrateur peut le **retirer** : sa Fiche, sa place dans le Picker et les classements
+disparaissent et ses Comptes Discord sont déliés, mais ses games et ses stats restent.
+Ajouter de nouveau son Compte Riot le fait revenir.
 - **Spectateur** : un membre du serveur Discord qui regarde une game sans jouer. Il fait  
 des pronostics ; identifié par le bot comme présent en vocal pendant la game, il vote  
 aussi pour le DOFD.

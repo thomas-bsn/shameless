@@ -23,6 +23,7 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
 
     public static TheoryData<string> AdminActions() =>
     [
+        "DELETE players/{2}",
         "PUT players/{2}/cost",
         "POST players/{2}/peak",
         "DELETE players/{2}/peak"
@@ -264,7 +265,9 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
         var gameId = await PlayGameAsync(admin, serie.SeriesId);
 
         var parts = action.Split(' ');
-        var url = "/" + string.Format(parts[1], gameId, serie.SeriesId, serie.TeamA[0]);
+        // Un joueur d'une série en cours ne se retire pas.
+        var playerId = action == "DELETE players/{2}" ? await CreatePlayerAsync(admin, "Remplaçant") : serie.TeamA[0];
+        var url = "/" + string.Format(parts[1], gameId, serie.SeriesId, playerId);
         return (parts[0], url);
     }
 

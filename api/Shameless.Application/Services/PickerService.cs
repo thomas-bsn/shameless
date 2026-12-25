@@ -44,8 +44,8 @@ public sealed class PickerService
     {
         if (playerIds.Count != PlayersCount || playerIds.Distinct().Count() != PlayersCount)
             return CommandResult<PickerSession>.Invalid("Le Picker exige exactement dix joueurs distincts.");
-        if ((await _players.GetByIdsAsync(playerIds.ToList())).Count != PlayersCount)
-            return CommandResult<PickerSession>.Invalid("Un des joueurs n'existe pas.");
+        if ((await _players.GetByIdsAsync(playerIds.ToList())).Count(p => p.RetireLe is null) != PlayersCount)
+            return CommandResult<PickerSession>.Invalid("Un des joueurs n'existe pas ou a été retiré.");
 
         var soiree = await _soirees.GetOpenAsync();
         if (soiree == null)

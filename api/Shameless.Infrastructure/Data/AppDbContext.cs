@@ -78,6 +78,8 @@ public class AppDbContext : DbContext
                   .HasColumnType(Timestamp)
                   .HasDefaultValueSql("now()");
 
+            entity.Property(e => e.RetireLe).HasColumnType(Timestamp);
+
             entity.Property(e => e.PeakLp).HasDefaultValue(0);
 
             entity.Property(e => e.CurrentCost)

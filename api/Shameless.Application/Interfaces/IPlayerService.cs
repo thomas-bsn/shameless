@@ -6,6 +6,8 @@ public enum PeakResult { Updated, PlayerNotFound, InvalidSeason }
 
 public enum ModifierJoueurResult { Modifie, PlayerNotFound, CompteRiotIntrouvable, CompteRiotDejaPris }
 
+public enum RetirerJoueurResult { Retire, PlayerNotFound, SerieEnCours }
+
 public enum LinkResult { Linked, PlayerNotFound, AlreadyLinkedToAnotherPlayer, UserNotFound }
 
 public interface IPlayerService
@@ -24,6 +26,12 @@ public interface IPlayerService
     /// rôle sont relus ; les games jouées et le cost restent au Joueur.
     /// </summary>
     Task<ModifierJoueurResult> ModifierAsync(int playerId, string prenom, string riotId);
+    /// <summary>
+    /// Un Administrateur retire ce Joueur : plus de fiche, plus de place dans le Picker ni les classements, Discord
+    /// déliés. Ses games restent, et <see cref="CreatePlayerAsync"/> avec le même Compte Riot le fait revenir.
+    /// Refusé tant qu'il est dans une Série en cours.
+    /// </summary>
+    Task<RetirerJoueurResult> RetirerAsync(int playerId);
     /// <summary>Un Administrateur lie un Utilisateur déjà connu à ce Joueur ; il n'en crée jamais.</summary>
     Task<LinkResult> LinkUserToPlayerAsync(long discordId, int playerId);
     /// <summary>Un Administrateur délie cet Utilisateur de ce Joueur ; false s'il ne lui est pas lié.</summary>

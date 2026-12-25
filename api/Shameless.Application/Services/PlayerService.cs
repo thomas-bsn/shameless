@@ -1,6 +1,7 @@
 ﻿using Shameless.Application.DTOs.Players;
 using Shameless.Application.Cost;
 using Shameless.Application.DTOs.Riot;
+using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Riot;
 using Shameless.Application.Joueurs;
@@ -85,7 +86,7 @@ public class PlayerService : IPlayerService
             RankDivision: division,
             Lp: rank?.LP,
             MainRole: (await ProfilSoloQOrNullAsync(puuid))?.Role,
-            AlreadyRegistered: await _players.ExistsByPuuidAsync(puuid));
+            AlreadyRegistered: (await _players.GetByPuuidsAsync([puuid])).Any(p => p.RetireLe is null));
     }
 
     public async Task<PlayerResponse> CreatePlayerAsync(string prenom, string riotId)
@@ -95,8 +96,10 @@ public class PlayerService : IPlayerService
         var puuid = await _riot.GetPuuidFromRiotIdAsync(riotId)
                     ?? throw new InvalidOperationException("Riot account not found");
         
-        if (await _players.ExistsByPuuidAsync(puuid))
-            throw new InvalidOperationException("Player already exists");
+        if ((await _players.GetByPuuidsAsync([puuid])).FirstOrDefault() is { } connu)
+            return connu.RetireLe is null
+                ? throw new InvalidOperationException("Player already exists")
+                : await FaireRevenirAsync(connu, prenom, riotId);
 
         var ranks = await _riot.GetRanksFromPuuidAsync(puuid);
         var rank = ranks.Solo;
@@ -135,6 +138,34 @@ public class PlayerService : IPlayerService
         };
     }
     
+    /// <summary>Un Joueur retiré revient avec ses games et son cost ; ses rangs sont relus, un échec de Riot garde les anciens.</summary>
+    private async Task<PlayerResponse> FaireRevenirAsync(Player player, string prenom, string riotId)
+    {
+        player.RetireLe = null;
+        player.Prenom = prenom;
+        player.RiotId = riotId;
+        await _players.UpdateAsync(player);
+        await RefreshRiotAsync(player.Id);
+        return new PlayerResponse
+        {
+            Id = player.Id,
+            Prenom = player.Prenom,
+            RiotId = player.RiotId,
+            RankTier = player.RankTier,
+            RankDivision = player.RankDivision,
+            Lp = player.LP
+        };
+    }
+
+    public async Task<RetirerJoueurResult> RetirerAsync(int playerId)
+    {
+        if (await _players.GetByIdAsync(playerId) is not { RetireLe: null }) return RetirerJoueurResult.PlayerNotFound;
+        if (await _players.EstDansUneSerieEnCoursAsync(playerId)) return RetirerJoueurResult.SerieEnCours;
+
+        await _players.RetirerAsync(playerId);
+        return RetirerJoueurResult.Retire;
+    }
+
     public async Task RefreshRiotIdsAsync()
     {
         var players = await _players.GetAllAsync();
@@ -162,7 +193,7 @@ public class PlayerService : IPlayerService
     public async Task<LinkResult> LinkPlayerAsync(string discordUserId, int playerId, string? username, string? avatarUrl)
     {
         var player = await _players.GetByIdAsync(playerId);
-        if (player is null) return LinkResult.PlayerNotFound;
+        if (player is not { RetireLe: null }) return LinkResult.PlayerNotFound;
 
         var discordIdLong = long.Parse(discordUserId);
         var user = await _users.GetByDiscordIdAsync(discordIdLong);

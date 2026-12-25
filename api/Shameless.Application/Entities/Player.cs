@@ -21,6 +21,12 @@ public class Player
     public string? AvatarUrl => User is null ? IconeRiotUrl : User.Photo(IconeRiotUrl);
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// Quand un Administrateur l'a retiré, null sinon. Un Joueur retiré n'a plus de fiche et ne se choisit plus ;
+    /// ses games, ses stats et son cost restent. Ajouter de nouveau son Compte Riot le fait revenir.
+    /// </summary>
+    public DateTime? RetireLe { get; set; }
     public int? LP { get; set; }
 
     /// <summary>Rang actuel en file Flex (RANKED_FLEX_SR), même format que le Rang SoloQ ; null si non classé.</summary>

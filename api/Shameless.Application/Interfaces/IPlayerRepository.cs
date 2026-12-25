@@ -7,12 +7,18 @@ using Shameless.Application.DTOs.Players;
 
 public interface IPlayerRepository
 {
+    /// <summary>Les Joueurs, sans les retirés.</summary>
     Task<List<PlayerDto>> GetAllAsync();
     /// <summary>Le champion le plus joué de chaque Joueur ; un Joueur sans champion connu est absent.</summary>
     Task<Dictionary<int, string>> GetChampionsFavorisAsync();
+    /// <summary>Le Joueur, ou null s'il n'existe pas ou est retiré.</summary>
     Task<PlayerDto?> GetDtoByIdAsync(int id);
     Task<bool> ExistsByPuuidAsync(string puuid);
     Task<PlayerDto> AddAsync(PlayerDto player);
+    /// <summary>Le Joueur a-t-il sa place dans une Série en cours ?</summary>
+    Task<bool> EstDansUneSerieEnCoursAsync(int id);
+    /// <summary>Retire le Joueur et délie ses Comptes Discord ; ses games ne changent pas.</summary>
+    Task RetirerAsync(int id);
     Task UpdateRankAsync(int id, string? tier, int? division, int? lp);
     Task UpdateFlexRankAsync(int id, string? tier, int? division, int? lp);
     /// <summary>Lie l'Utilisateur au Joueur (sans effet s'il l'est déjà) et recalcule le Discord principal.</summary>
@@ -29,8 +35,9 @@ public interface IPlayerRepository
     Task UpdateProfilSoloQAsync(int id, ProfilSoloQ profil);
     Task<Player?> GetByIdAsync(int id);
 
-    /// <summary>Le joueur avec son Discord principal (User) et tous ses Comptes Discord liés (Users, du plus ancien au plus récent), ou null.</summary>
+    /// <summary>Le joueur avec son Discord principal (User) et tous ses Comptes Discord liés (Users, du plus ancien au plus récent), ou null s'il n'existe pas ou est retiré.</summary>
     Task<Player?> GetWithUserAsync(int id);
+    /// <summary>Ces Joueurs, retirés compris : une ancienne game garde les siens.</summary>
     Task<List<Player>> GetByIdsAsync(List<int> ids);
 
     /// <summary>Les joueurs liés à l'un de ces comptes Discord, avec leur Discord principal (User) et tous leurs comptes (Users).</summary>
@@ -38,6 +45,7 @@ public interface IPlayerRepository
 
     /// <summary>Les joueurs enregistrés parmi ces PUUID.</summary>
     Task<List<Player>> GetByPuuidsAsync(IReadOnlyCollection<string> puuids);
+    /// <summary>Les Joueurs, sans les retirés.</summary>
     Task<List<Player>> GetAllEntitiesAsync(); 
     Task UpdateAsync(Player player);
     Task UpdateRangeAsync(List<Player> players);

@@ -1,6 +1,6 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ImageOffIcon, LinkIcon, PencilIcon, PlusIcon, SearchIcon, Undo2Icon, XIcon } from "lucide-react";
+import { ImageOffIcon, LinkIcon, PencilIcon, PlusIcon, SearchIcon, Undo2Icon, UserMinusIcon, XIcon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { ActualisationRiotPanel, BoutonActualiserJoueur } from "@/components/administration/actualisation-riot";
@@ -11,6 +11,7 @@ import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { SelecteurDePeak } from "@/components/selecteur-de-peak";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { COST_TIERS, costText, costTier } from "@/lib/cost";
 import { matchesPlayer } from "@/lib/players";
@@ -301,10 +302,47 @@ function FicheAModifier({ joueur }: { joueur: Joueur }) {
         </section>
       </div>
       <Peak key={`${joueur.peakTier} ${joueur.peakDivision} ${joueur.peakLp} ${joueur.peakSeason}`} joueur={joueur} />
-      <Link to="/joueurs/$playerId" params={{ playerId: String(joueur.id) }} className="self-start underline underline-offset-4 hover:text-doux">
-        Voir sa page publique
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/joueurs/$playerId" params={{ playerId: String(joueur.id) }} className="underline underline-offset-4 hover:text-doux">
+          Voir sa page publique
+        </Link>
+        <Retirer joueur={joueur} />
+      </div>
     </div>
+  );
+}
+
+/** Retirer le joueur, après confirmation : ses games restent, et l'ajouter de nouveau le fait revenir. */
+function Retirer({ joueur }: { joueur: Joueur }) {
+  const queryClient = useQueryClient();
+  // Sa fiche, ses comptes Discord et les classements changent : tout est relu, et sa ligne disparaît avec ce dialogue.
+  const retirer = $api.useMutation("delete", "/players/{playerId}", { onSuccess: () => queryClient.invalidateQueries() });
+  return (
+    <Dialog onOpenChange={() => retirer.reset()}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" className="text-rouge">
+          <UserMinusIcon /> Retirer ce joueur
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Retirer {joueur.prenom} ?</DialogTitle>
+          <DialogDescription>
+            Sa fiche disparaît, et on ne peut plus le choisir pour une série. Ses comptes Discord sont déliés.
+          </DialogDescription>
+        </DialogHeader>
+        <p>Ses games et ses stats restent. Pour le faire revenir, ajoute de nouveau son compte Riot.</p>
+        {retirer.isError && <ErrorAlert error={retirer.error} />}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Annuler</Button>
+          </DialogClose>
+          <Button variant="destructive" disabled={retirer.isPending} onClick={() => retirer.mutate({ params: { path: { playerId: joueur.id } } })}>
+            {retirer.isPending ? "Retrait…" : `Retirer ${joueur.prenom}`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

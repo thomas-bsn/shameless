@@ -980,6 +980,10 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("rank_tier");
 
+                    b.Property<DateTime?>("RetireLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("retire_le");
+
                     b.Property<string>("RiotId")
                         .IsRequired()
                         .HasColumnType("text")
