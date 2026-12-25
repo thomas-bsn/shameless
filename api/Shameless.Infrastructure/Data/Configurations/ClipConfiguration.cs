@@ -13,6 +13,7 @@ public sealed class ClipConfiguration : IEntityTypeConfiguration<Clip>
         entity.HasKey(c => c.Id);
         entity.Property(c => c.Id).UseIdentityByDefaultColumn();
         entity.Property(c => c.AuteurNom).HasMaxLength(100);
+        entity.Ignore(c => c.AuteurPrenom);
         entity.Property(c => c.NomFichier).HasMaxLength(255);
         entity.Property(c => c.ContentType).HasMaxLength(100);
         entity.Property(c => c.Fichier).HasMaxLength(100);

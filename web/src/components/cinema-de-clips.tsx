@@ -276,21 +276,6 @@ function Salle({
             <Button size="icon" variant="ghost" aria-label={enPause ? "Lire" : "Pause"} onClick={lire}>
               {enPause ? <PlayIcon /> : <PauseIcon />}
             </Button>
-            <Button size="icon" variant="ghost" aria-label={muet ? "Activer le son" : "Régler le volume"} aria-expanded={reglage} onClick={son}>
-              {muet ? <VolumeXIcon /> : volume < 0.5 ? <Volume1Icon /> : <Volume2Icon />}
-            </Button>
-            {reglage && (
-              <input
-                type="range"
-                aria-label="Volume"
-                min={0}
-                max={1}
-                step={0.05}
-                value={muet ? 0 : volume}
-                onChange={(e) => regler(Number(e.target.value))}
-                className="mr-3 h-11 w-20 shrink-0 accent-white sm:w-28"
-              />
-            )}
             <input
               type="range"
               aria-label="Position dans le clip"
@@ -305,6 +290,26 @@ function Salle({
               }}
               className="h-11 min-w-0 flex-1 accent-white"
             />
+            <div className="relative">
+              <Button size="icon" variant="ghost" aria-label={muet ? "Activer le son" : "Régler le volume"} aria-expanded={reglage} onClick={son}>
+                {muet ? <VolumeXIcon /> : volume < 0.5 ? <Volume1Icon /> : <Volume2Icon />}
+              </Button>
+              {reglage && (
+                <div className="surgit absolute bottom-full left-0 z-10 mb-1 flex w-11 justify-center rounded-lg bg-plan2 py-3 shadow-2xl">
+                  <input
+                    type="range"
+                    aria-label="Volume"
+                    aria-orientation="vertical"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={muet ? 0 : volume}
+                    onChange={(e) => regler(Number(e.target.value))}
+                    className="h-28 w-full accent-white [direction:rtl] [writing-mode:vertical-lr]"
+                  />
+                </div>
+              )}
+            </div>
             <Button size="icon" variant="ghost" aria-label={pleinEcran ? "Quitter le plein écran" : "Plein écran"} onClick={basculerPleinEcran}>
               {pleinEcran ? <MinimizeIcon /> : <MaximizeIcon />}
             </Button>

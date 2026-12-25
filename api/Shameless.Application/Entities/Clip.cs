@@ -21,6 +21,12 @@ public class Clip
     /// <summary>Le nom affiché de l'auteur sur Discord au moment de la publication.</summary>
     public string AuteurNom { get; set; } = "";
 
+    /// <summary>Le prénom du Joueur lié à ce Compte Discord, relu à chaque lecture ; null sans lien. Pas en base.</summary>
+    public string? AuteurPrenom { get; set; }
+
+    /// <summary>Le nom à montrer sur le site : le prénom s'il est connu, sinon le nom Discord.</summary>
+    public string AuteurAffiche => AuteurPrenom ?? AuteurNom;
+
     /// <summary>Quand le message a été publié dans <c>#clips</c> (UTC) : c'est ce jour qui désigne la Game plausible.</summary>
     public DateTime PublieLe { get; set; }
 

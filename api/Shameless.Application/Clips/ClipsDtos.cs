@@ -46,7 +46,7 @@ public sealed record ClipResponse(
         clip.Id,
         clip.GameId,
         clip.RattachementEffectif,
-        clip.AuteurNom,
+        clip.AuteurAffiche,
         DiscordId.Texte(clip.AuteurDiscordId),
         clip.PublieLe,
         clip.NomFichier,
@@ -98,7 +98,7 @@ public sealed record ClipDeLaListe(
         clip.Id,
         clip.GameId,
         clip.RattachementEffectif,
-        clip.AuteurNom,
+        clip.AuteurAffiche,
         DiscordId.Texte(clip.AuteurDiscordId),
         clip.PublieLe,
         clip.NomFichier,
@@ -115,7 +115,7 @@ public sealed record ClipDeLaListe(
 public sealed record ClipsPage(List<ClipDeLaListe> Items, int Total, int Page, int Taille);
 
 /// <summary>Les filtres de la liste des clips ; chacun est facultatif. Bornes UTC [SoireeDebut, SoireeFin[.</summary>
-/// <param name="Auteur">Un morceau du nom de l'auteur, sans tenir compte de la casse.</param>
+/// <param name="Auteur">Un morceau du prénom ou du nom Discord de l'auteur, sans tenir compte de la casse.</param>
 /// <param name="SansGame">true : seulement sans Game ; false : seulement avec une Game.</param>
 public sealed record FiltreDesClips(string? Auteur, DateTime? SoireeDebut, DateTime? SoireeFin, bool? SansGame, bool? Masques = null);
 
@@ -126,7 +126,7 @@ public sealed record FiltreDesClips(string? Auteur, DateTime? SoireeDebut, DateT
 /// <param name="GameId">La Game du clip, null s'il n'en a pas.</param>
 public sealed record ClipDuFond(int Id, string AuteurNom, int? GameId)
 {
-    public static ClipDuFond From(Clip clip) => new(clip.Id, clip.AuteurNom, clip.GameId);
+    public static ClipDuFond From(Clip clip) => new(clip.Id, clip.AuteurAffiche, clip.GameId);
 }
 
 /// <summary>

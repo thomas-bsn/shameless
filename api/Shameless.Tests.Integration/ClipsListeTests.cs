@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Shameless.Tests.Integration.Infrastructure;
@@ -113,6 +114,32 @@ public class ClipsListeTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal([lea], Ids(await ListerAsync(client, "?soiree=2026-09-07")));
         Assert.Equal([lea], Ids(await ListerAsync(client, "?sansGame=true")));
         Assert.Equal([sam], Ids(await ListerAsync(client, "?sansGame=false")));
+    }
+
+    [Fact]
+    public async Task Un_auteur_lie_a_un_joueur_porte_son_prenom_partout_meme_lie_apres_le_depot()
+    {
+        // Connecté avant que l'horloge de test ne change, comme l'organisateur.
+        var auteur = Factory.CreateSignedInClient("111111111111111111", "auteur");
+        var client = OrganisateurLeSoir();
+        var serie = await CreateSerieAsync(client, format: 1);
+        var gameId = await PlayAndWinAsync(client, serie.SeriesId, "A");
+        var clip = await DeposerAsync("1300000000000000331", Soir.AddMinutes(30), "xX_pseudo_Xx");
+        await ReadJsonAsync(await auteur.PostAsJsonAsync("/players/link", new { playerId = serie.TeamA[0] }, Ct));
+        string prenom;
+        await using (var db = Factory.CreateDbContext())
+            prenom = (await db.Players.SingleAsync(p => p.Id == serie.TeamA[0], Ct)).Prenom;
+
+        var liste = await ListerAsync(client);
+        var deLaGame = await ReadJsonAsync(await client.GetAsync($"/games/{gameId}/clips", Ct));
+        var fond = await ReadJsonAsync(await client.GetAsync("/clips/fond", Ct));
+
+        Assert.Equal(prenom, liste.GetProperty("items")[0].GetProperty("auteurNom").GetString());
+        Assert.Equal(prenom, deLaGame[0].GetProperty("auteurNom").GetString());
+        Assert.Equal(prenom, fond[0].GetProperty("auteurNom").GetString());
+        // La recherche trouve par prénom comme par pseudo Discord.
+        Assert.Equal([clip], Ids(await ListerAsync(client, $"?auteur={Uri.EscapeDataString(prenom)}")));
+        Assert.Equal([clip], Ids(await ListerAsync(client, "?auteur=pseudo")));
     }
 
     [Fact]
