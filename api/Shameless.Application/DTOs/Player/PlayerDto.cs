@@ -34,4 +34,9 @@ public class PlayerDto
     /// SoloQ ; null sans l'un ni l'autre. Les customs sont renseignées par la liste des Joueurs.
     /// </summary>
     public string? ChampionFavori { get; set; }
+    /// <summary>
+    /// Ses champions en custom à mettre en avant, trois au plus (id Data Dragon) : les meilleures notes moyennes, puis
+    /// les plus joués ; vide sans custom. Renseignés par la liste des Joueurs.
+    /// </summary>
+    public List<string> MeilleursChampions { get; set; } = [];
 }

@@ -104,6 +104,36 @@ public class FicheJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task La_liste_des_joueurs_donne_les_meilleurs_champions_en_custom_d_apres_la_note()
+    {
+        var client = Factory.CreateSignedInClient();
+        var serie = await CreateSerieAsync(client, format: 5);
+        var sansGame = await CreatePlayerAsync(client, "Nouveau");
+        // Trois games faibles sur Garen, puis trois fortes sur Teemo : à nombre égal, seule la note met Teemo devant.
+        foreach (var (champion, kills, morts, match) in new[] { ("Garen", 0, 12, 1), ("Teemo", 15, 1, 2) })
+        {
+            var seriesId = match == 1 ? serie.SeriesId : (await ReadJsonAsync(await client.PostAsJsonAsync("/series",
+                new { teamA = serie.TeamA, teamB = serie.TeamB, format = 5, fearless = false }, Ct))).GetProperty("seriesId").GetInt32();
+            var code = await CodeCompanionAsync(client, seriesId);
+            for (var n = 0; n < 3; n++)
+            {
+                await PlayGameAsync(client, seriesId, teamASide: "blue");
+                await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport($"EUW1_71000000{match}{n}", "blue", "A",
+                    champions: [champion, .. ChampionsA[1..], .. ChampionsB],
+                    statsDe: i => new { kills = i == 0 ? kills : 3, deaths = i == 0 ? morts : 3, assists = 3 })));
+            }
+        }
+
+        var joueurs = (await ReadJsonAsync(await client.GetAsync("/players", Ct))).EnumerateArray().ToList();
+        string[] Champions(int id) => joueurs.Single(j => j.GetProperty("id").GetInt32() == id)
+            .GetProperty("meilleursChampions").EnumerateArray().Select(c => c.GetString()!).ToArray();
+
+        Assert.Equal(["Teemo", "Garen"], Champions(serie.TeamA[0]));
+        Assert.Equal(["LeeSin"], Champions(serie.TeamA[1]));
+        Assert.Empty(Champions(sansGame));
+    }
+
+    [Fact]
     public async Task Sans_custom_le_champion_favori_est_celui_de_la_soloq_et_une_custom_passe_devant()
     {
         Factory.CleRiotConfiguree = true;

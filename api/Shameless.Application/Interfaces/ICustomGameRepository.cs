@@ -64,6 +64,12 @@ public interface ICustomGameRepository
     Task<List<CustomGame>> GetCompletedGamesWithPlayersAsync();
 
     /// <summary>
+    /// Toutes les games terminées, réduites à ce que demandent les notes de performance de leurs participants
+    /// (<see cref="Stats.NotesDeLaGame"/>) : sans la chronologie, trop lourde pour toute la liste.
+    /// </summary>
+    Task<List<CustomGame>> GetCompletedGamesPourLesNotesAsync();
+
+    /// <summary>
     /// Enregistre les changements en une transaction. Renvoie false si une commande simultanée a
     /// modifié une game ou sa Série entre-temps : rien n'est enregistré.
     /// </summary>

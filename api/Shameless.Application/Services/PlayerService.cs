@@ -15,11 +15,13 @@ public class PlayerService : IPlayerService
     private readonly IUserRepository _users;
     private readonly ILogger<PlayerService> _logger;
     private readonly IPlayerMonthlyCostRepository _monthlyCosts;
+    private readonly ICustomGameRepository _games;
     private readonly TimeProvider _clock;
 
     public PlayerService(
         IPlayerRepository players, 
         IPlayerMonthlyCostRepository monthlyCosts,
+        ICustomGameRepository games,
         TimeProvider clock,
         IRiotService riot, 
         IUserRepository users,
@@ -27,6 +29,7 @@ public class PlayerService : IPlayerService
     {
         _players = players;
         _monthlyCosts = monthlyCosts;
+        _games = games;
         _clock = clock;
         _users = users;
         _riot = riot;
@@ -39,10 +42,12 @@ public class PlayerService : IPlayerService
         var maintenant = _clock.GetUtcNow().UtcDateTime;
         var precedents = await _monthlyCosts.GetCostsFinauxDuMoisAsync(new DateOnly(maintenant.Year, maintenant.Month, 1).AddMonths(-1));
         var favoris = await _players.GetChampionsFavorisAsync();
+        var meilleurs = MeilleursChampions.ParJoueur(await _games.GetCompletedGamesPourLesNotesAsync());
         foreach (var player in players)
         {
             player.CostEvolution = precedents.TryGetValue(player.Id, out var avant) ? player.CurrentCost - avant : null;
             player.ChampionFavori = favoris.GetValueOrDefault(player.Id) ?? player.ChampionFavori;
+            player.MeilleursChampions = meilleurs.GetValueOrDefault(player.Id) ?? [];
         }
         return players;
     }

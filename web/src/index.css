@@ -135,6 +135,12 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .
 @keyframes surgit { from { opacity: 0; translate: 0 18px; } }
 .zoom-lent { animation: zoom 22s ease-out both; }
 @keyframes zoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+/* Le fond d'un joueur brisé en éclats, un par champion : le premier à gauche, les autres le long de sa cassure. */
+.eclats, .eclats > * { position: absolute; inset: 0; }
+.eclats > :first-child:not(:last-child) { right: 34%; clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%); }
+.eclats > :nth-child(2) { left: 50%; clip-path: polygon(33% 0, 100% 0, 100% 100%, 5% 100%); }
+.eclats > :nth-child(2):not(:last-child) { bottom: 52%; clip-path: polygon(33% 0, 100% 0, 100% 100%, 20% 100%); }
+.eclats > :nth-child(3) { left: 50%; top: 49%; clip-path: polygon(19.6% 0, 100% 0, 100% 100%, 5% 100%); }
 .croise { animation: croise 0.45s ease-out; }
 @keyframes croise { from { opacity: 0; } }
 .pouls { animation: pouls 1.8s ease-in-out infinite; }

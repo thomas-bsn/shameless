@@ -108,10 +108,10 @@ export function EscalierDesJoueurs({
   return (
     <>
       <div aria-hidden className="absolute inset-x-0 top-0 h-[74%]">
-        <PortraitJoueur key={joueur.id} large playerId={joueur.id} prenom={joueur.prenom} className="croise object-[50%_18%]" />
+        <FondDuJoueur key={joueur.id} joueur={joueur} />
         <span className="absolute inset-0 bg-linear-to-t from-fond via-transparent to-transparent" />
       </div>
-      <div className="absolute inset-y-0 left-0 w-3/4 bg-linear-to-r from-fond/90 to-transparent" />
+      <div className="absolute inset-y-0 left-0 w-3/4 bg-linear-to-r from-fond/90 to-transparent max-sm:w-full max-sm:to-fond/50" />
       <Vedette key={`v${joueur.id}`} joueur={joueur} victoires={victoires.get(joueur.id)} hontes={hontes.get(joueur.id) ?? 0} />
 
       <div ref={escalier} role="group" aria-label="Choisir un joueur" className="relative z-10 flex items-end gap-1 overflow-x-auto px-3 pt-4 sm:px-6">
@@ -169,6 +169,22 @@ export function EscalierDesJoueurs({
         })}
       </div>
     </>
+  );
+}
+
+/** Le fond éclaté en un à trois morceaux, un par meilleur champion en custom ; sans custom, la bannière ou le champion de SoloQ. */
+function FondDuJoueur({ joueur }: { joueur: Joueur }) {
+  const image = { large: true, playerId: joueur.id, prenom: joueur.prenom };
+  if (joueur.meilleursChampions.length === 0) return <PortraitJoueur {...image} className="croise object-[50%_18%]" />;
+  return (
+    <div className="eclats croise">
+      {joueur.meilleursChampions.map((champion) => (
+        <div key={champion}>
+          {/* Une bannière qui montre ce champion garde le skin choisi : sans champion, le portrait la prend. */}
+          <PortraitJoueur {...image} champion={joueur.banniereUrl?.includes(`/${champion}_`) ? undefined : champion} className="object-[50%_18%]" />
+        </div>
+      ))}
+    </div>
   );
 }
 

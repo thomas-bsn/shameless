@@ -9,10 +9,16 @@ import { Input } from "@/components/ui/input";
 import { anime } from "@/lib/anime";
 import { matchesPlayerOrRole } from "@/lib/players";
 import { rankLabel, tierName } from "@/lib/ranks";
-import { displayRank, groupBySoloQTier, soloQLevel } from "@/lib/soloq";
+import { displayRank, groupBySoloQTier, rankScore, soloQLevel } from "@/lib/soloq";
 import { useLargeur } from "@/lib/use-largeur";
 
 type Joueur = Schemas["PlayerDto"];
+
+/** La médiane du groupe : son rang, et le premier joueur qui n'est pas au-dessus. */
+interface Mediane {
+  rang: string;
+  avant: number;
+}
 
 /** Une lame et son écart, puis la tête du rang et les marges, en pixels : de quoi compter les lames d'une ligne. */
 const LAME_PX = 118;
@@ -25,26 +31,21 @@ export function TierListSoloQ({ joueurs, recherche }: { joueurs: Joueur[]; reche
 
   // Le niveau du groupe entier : la recherche ne le change pas.
   const mediane = soloQLevel(joueurs)?.median;
+  const score = ({ tier, division, lp }: { tier: string; division: number | null; lp: number | null }) => rankScore(tier, division, lp);
+  const sous = mediane && rangs.flatMap((r) => r.players).find((j) => score(displayRank(j)) <= score(mediane));
+  const repere = sous && { rang: rankLabel(mediane.tier, mediane.division, mediane.lp), avant: sous.id };
 
   if (rangs.length === 0) return <p className="titre px-3 pt-16 text-center text-5xl">Personne ne correspond</p>;
   return (
     <div className="flex flex-col gap-1.5 overflow-hidden pt-4 pb-20">
-      {mediane && (
-        <p className="flex flex-wrap items-center gap-x-3 px-3 pb-2 sm:px-6">
-          <span className="text-doux">Médiane du groupe</span>
-          <RankIcon tier={mediane.tier} className="size-10" />
-          <strong className="titre text-4xl text-or">{rankLabel(mediane.tier, mediane.division, mediane.lp)}</strong>
-          <span className="text-doux max-sm:hidden">la moitié des joueurs classés est au-dessus</span>
-        </p>
-      )}
       {rangs.map(({ tier, players }) => (
-        <Rang key={tier} tier={tier} joueurs={players} place={place} mediane={tier === mediane?.tier} />
+        <Rang key={tier} tier={tier} joueurs={players} place={place} mediane={players.some((j) => j.id === repere?.avant) ? repere : undefined} />
       ))}
     </div>
   );
 }
 
-function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur[]; place: number; mediane: boolean }) {
+function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur[]; place: number; mediane?: Mediane }) {
   const [ouvert, setOuvert] = useState(false);
   const [recherche, setRecherche] = useState("");
   const nom = tierName(tier);
@@ -66,7 +67,6 @@ function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur
       <div className="relative -ml-5 flex w-36 shrink-0 -skew-x-[7deg] flex-col items-center justify-center bg-plan2 pl-4 sm:w-42">
         <RankIcon tier={tier} className="size-18 skew-x-[7deg]" />
         <h2 className="titre skew-x-[7deg] text-2xl">{nom}</h2>
-        {mediane && <span className="mt-1 skew-x-[7deg] rounded-sm bg-or px-2 text-sm font-semibold text-black">Médiane</span>}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-3 py-1.5 pr-4 pl-4">
         {agrandi && (
@@ -92,12 +92,14 @@ function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur
         {vus.length === 0 && <p className="pl-2 text-zinc-300">Personne dans ce rang.</p>}
         <ul className="flex flex-wrap gap-1.5">
           {vus.map((j) => (
-            <li key={j.id}>
+            <li key={j.id} className="relative">
+              {mediane?.avant === j.id && <RepereMediane rang={mediane.rang} />}
               <Lame joueur={j} />
             </li>
           ))}
           {deborde && !agrandi && (
-            <li>
+            <li className="relative">
+              {mediane && !vus.some((j) => j.id === mediane.avant) && <RepereMediane rang={mediane.rang} />}
               <button
                 type="button"
                 aria-label={`Voir les ${joueurs.length} joueurs ${nom}`}
@@ -111,6 +113,17 @@ function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur
         </ul>
       </div>
     </section>
+  );
+}
+
+/** Un trait fin dans l'écart entre deux lames : à sa gauche, la moitié des joueurs classés. */
+function RepereMediane({ rang }: { rang: string }) {
+  return (
+    <span className="scene pointer-events-none absolute inset-y-0 -left-1 z-10 -skew-x-[7deg] border-l-2 border-or pt-2">
+      <span className="text-xs text-white drop-shadow-[0_0_2px_#000] [writing-mode:vertical-rl]">
+        Médiane<span className="sr-only"> du groupe : {rang}</span>
+      </span>
+    </span>
   );
 }
 

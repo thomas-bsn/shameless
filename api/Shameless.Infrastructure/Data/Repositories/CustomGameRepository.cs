@@ -141,6 +141,34 @@ public class CustomGameRepository : ICustomGameRepository
             .AsSplitQuery()
             .ToListAsync();
 
+    public Task<List<CustomGame>> GetCompletedGamesPourLesNotesAsync() =>
+        _db.CustomGames
+            .AsNoTracking()
+            .Where(g => g.Status == GameStatuses.Completed)
+            .Select(g => new CustomGame
+            {
+                Id = g.Id,
+                Status = g.Status,
+                TeamASide = g.TeamASide,
+                WinningTeam = g.WinningTeam,
+                RiotMatchData = g.RiotMatchData,
+                Series = g.Series == null ? null : new BestOfSeries
+                {
+                    Players = g.Series.Players.Select(p => new SeriesPlayer { PlayerId = p.PlayerId, Role = p.Role }).ToList()
+                },
+                Participants = g.Participants.Select(p => new CustomGameParticipant
+                {
+                    PlayerId = p.PlayerId,
+                    Side = p.Side,
+                    ChampionId = p.ChampionId,
+                    RiotParticipantData = p.RiotParticipantData,
+                    Corrections = p.Corrections.ToList(),
+                    Player = new Player { MainRole = p.Player.MainRole }
+                }).ToList()
+            })
+            .AsSplitQuery()
+            .ToListAsync();
+
     public async Task<List<CustomGame>> GetByYearMonthAsync(int year, int month)
     {
         return await _db.CustomGames
