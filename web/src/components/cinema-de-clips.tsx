@@ -445,7 +445,7 @@ function Calendrier({ parJour, jours, jour, onChoisir }: { parJour: ReadonlyMap<
         ))}
         {calendarCells(enMois(mois)).map((d, i) => {
           const clips = d === null ? undefined : parJour.get(cle(mois, d));
-          if (!clips) return <span key={`vide-${i}`} className="flex h-12 items-center justify-center text-sm text-zinc-600">{d}</span>;
+          if (!clips) return <span key={`vide-${i}`} className="flex h-12 items-center justify-center text-sm text-doux">{d}</span>;
           const choisi = cle(mois, d!) === jour;
           return (
             <button

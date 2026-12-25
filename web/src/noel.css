@@ -2,16 +2,24 @@
 html.noel.dark {
   --color-fond: #060a18; --color-plan: #101a36; --color-plan2: #1a284e; --color-trait: #2d4072; --color-doux: #a9b8dc; --color-gris: #2b3a66;
   --color-zinc-200: #e6edfb; --color-zinc-300: #cbd6ef; --color-or: #ecd9a0; }
-.noel header.sticky { background: linear-gradient(#070c1ce6, #0a1226b3); backdrop-filter: blur(14px); box-shadow: 0 1px #ecd9a055; }
-.noel main .bg-plan, .noel footer .bg-plan { background-color: #101a36c7; }
+/* En clair, le même décor de jour : l'aurore pâlit sur un ciel de neige. */
+html.noel:not(.dark) {
+  --color-fond: #eef3fc; --color-plan: #ffffff; --color-plan2: #dde7f8; --color-trait: #bccbe8; --color-doux: #47536f; --color-gris: #cdd9ef;
+  --color-zinc-200: #1f2a44; --color-zinc-300: #34405c; }
+/* L'accueil de « Ce soir » reste une scène de nuit, texte clair : son image fondue ne doit pas laisser voir le ciel de jour. */
+html.noel:not(.dark) .scene:has(.illustrations) { background: radial-gradient(70vw 45vh at 25% 38%, #1c8f6c80, transparent), linear-gradient(#101a45, #060a18 75%); }
+html.noel:not(.dark) canvas.-z-10 { filter: invert(1) hue-rotate(180deg); }
+html.noel:not(.dark) canvas.z-30 { filter: brightness(0.72) sepia(1) hue-rotate(180deg) saturate(2); }
+.noel header.sticky { background: color-mix(in srgb, var(--color-fond) 84%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px #ecd9a055; }
+.noel main .bg-plan, .noel footer .bg-plan { background-color: color-mix(in srgb, var(--color-plan) 78%, transparent); }
 /* L'aurore se voit à gauche, derrière le titre. Le fondu est sur le cadre, pas sur l'image : sinon la précédente se verrait à travers. */
 .noel .illustrations { mask-image: linear-gradient(100deg, transparent 32%, #000 70%); }
 /* Les lignes du classement SoloQ touchent les bords : sans fond, l'aurore y ferait des filets verts. */
-.noel main:has([aria-label="Médiane du groupe"]) { background: #060a18e6; }
+.noel main:has([aria-label="Médiane du groupe"]) { background: color-mix(in srgb, var(--color-fond) 90%, transparent); }
 
 /* La poudreuse des accueils : titre et bouton plein bleuissent, pour que la neige se voie dessus. */
-.noel h1[data-neige] { color: #a8c4f0; }
-.noel [data-neige].bg-primary { background: #b9d0f5; }
+.noel.dark h1[data-neige] { color: #a8c4f0; }
+.noel.dark [data-neige].bg-primary { background: #b9d0f5; }
 .poro { transform-origin: 50% 100%; animation: poro 3.4s ease-in-out infinite; }
 @keyframes poro { 0%, 62%, 100% { transform: none; } 68% { transform: scale(1.08, 0.88); } 76% { transform: translateY(-16%) scale(0.95, 1.06); } 84% { transform: scale(1.07, 0.92); } 90% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .poro { animation: none; } }

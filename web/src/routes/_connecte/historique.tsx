@@ -129,7 +129,7 @@ function Mois({ month, series, grand }: { month: Month; series: Serie[]; grand: 
     const played = days.get(d);
     if (!played) {
       return (
-        <span key={d} title={`${d}, pas de soirée`} className={cn("rounded-sm bg-plan", grand ? "chiffre flex h-14 p-2 text-sm text-zinc-600 sm:h-28" : "jour min-w-1.5 grow")}>
+        <span key={d} title={`${d}, pas de soirée`} className={cn("rounded-sm bg-plan", grand ? "chiffre flex h-14 p-2 text-sm text-doux sm:h-28" : "jour min-w-1.5 grow")}>
           {grand && d}
         </span>
       );
@@ -321,7 +321,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
           <p className="flex items-end gap-4">
             {series.outcome && <span className="text-doux">{outcomeLabel({ outcome: series.outcome, winningTeam: series.winningTeam })}</span>}
             <span aria-label="Score de la série" className="titre text-5xl">
-              <span className={cn(score.a < score.b && "text-zinc-600")}>{score.a}</span> – <span className={cn(score.b < score.a && "text-zinc-600")}>{score.b}</span>
+              <span className={cn(score.a < score.b && "text-doux")}>{score.a}</span> – <span className={cn(score.b < score.a && "text-doux")}>{score.b}</span>
             </span>
           </p>
         )}
@@ -347,7 +347,7 @@ function SerieDeLaSoiree({ series, games, clips, onClip }: { series: Serie; game
                   </span>
                 </button>
               ) : (
-                <span className="hidden items-center justify-center rounded-xl text-sm text-zinc-600 lg:flex">Pas de clip</span>
+                <span className="hidden items-center justify-center rounded-xl text-sm text-doux lg:flex">Pas de clip</span>
               )}
             </li>
           );
@@ -375,7 +375,7 @@ function LigneDeGame({ game, index }: { game: Game; index: number }) {
       <span className="flex flex-1 basis-80 flex-wrap items-center gap-3">
         {(["A", "B"] as const).map((equipe) => (
           <span key={equipe} className="contents">
-            {equipe === "B" && <span className="titre text-2xl text-zinc-600">vs</span>}
+            {equipe === "B" && <span className="titre text-2xl text-doux">vs</span>}
             <span
               role="group"
               aria-label={`Équipe ${equipe} · ${equipe === bleu ? "Blue" : "Red"} side`}

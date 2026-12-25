@@ -70,7 +70,7 @@ function SerieView({ series }: { series: Series }) {
           )}
           <p aria-label="Score" className="titre text-7xl">
             <span className={cn(series.winningTeam === "B" && "opacity-35")}>A {series.teamAWins}</span>
-            <span className="mx-3 text-zinc-600">–</span>
+            <span className="mx-3 text-doux">–</span>
             <span className={cn(series.winningTeam === "A" && "opacity-35")}>{series.teamBWins} B</span>
           </p>
         </div>

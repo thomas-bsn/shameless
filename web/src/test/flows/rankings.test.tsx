@@ -6,7 +6,7 @@ import { renderApp } from "@/test/render";
 
 const players = [
   player({ id: 1, prenom: "Alice", rankTier: "GOLD", rankDivision: 4, lp: 0, currentCost: 2, costEvolution: -0.3 }),
-  player({ id: 2, prenom: "Bob", rankTier: "GOLD", rankDivision: 2, lp: 0, currentCost: 3, costEvolution: 0 }),
+  player({ id: 2, prenom: "Bob", mainRole: "JUNGLE", rankTier: "GOLD", rankDivision: 2, lp: 0, currentCost: 3, costEvolution: 0 }),
   player({
     id: 3,
     prenom: "Chloé",
@@ -88,6 +88,8 @@ describe("Joueurs en escalier", () => {
     const parRang = await rangs();
     expect(parRang.get("Rang Platinum")).toEqual(["Chloé"]);
     expect(parRang.get("Rang Gold")).toEqual(["Bob", "Éva", "Alice"]);
+    // Le rôle principal, à droite du prénom ; rien quand il n'est pas connu.
+    expect(within(screen.getByRole("link", { name: /^Bob/ })).getByRole("img", { name: "Jungle" })).toBeInTheDocument();
     // Alice Gold IV, Éva Gold III, Bob Gold II et le peak Platinum de Chloé : entre Gold III et Gold II.
     const repere = within(screen.getByRole("region", { name: "Rang Gold" })).getByText("Médiane");
     expect(repere).toHaveTextContent("Médiane du groupe : Gold III · 50 LP");

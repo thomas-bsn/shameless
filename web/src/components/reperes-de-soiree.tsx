@@ -23,7 +23,7 @@ export function ReperesDeSoiree({ actuel, action }: { actuel: Repere; action?: R
           <li
             key={cle}
             aria-current={i === rang ? "step" : undefined}
-            className={cn("flex items-center gap-1.5", i === rang ? "font-semibold text-white" : i < rang ? "text-zinc-300" : "text-zinc-600")}
+            className={cn("flex items-center gap-1.5", i === rang ? "font-semibold text-white" : i < rang ? "text-zinc-300" : "text-doux")}
           >
             {i > 0 && <span aria-hidden className={cn("h-0.5 w-2 sm:w-5", i <= rang ? "bg-white" : "bg-trait")} />}
             {i < rang ? <CheckIcon aria-hidden className="size-4.5" /> : <Icone aria-hidden className="size-4.5" />}

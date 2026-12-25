@@ -2,10 +2,17 @@
 html.ramadan.dark {
   --color-fond: #140a1c; --color-plan: #24132d; --color-plan2: #381e40; --color-trait: #66405c; --color-doux: #cdb2c0; --color-gris: #503052;
   --color-zinc-200: #f5ebdd; --color-zinc-300: #e0d2c4; --color-or: #ffc163; }
-.ramadan header.sticky { background: #140a1cd1; backdrop-filter: blur(14px); box-shadow: 0 1px #ffc16366; }
-.ramadan main .bg-plan { background-color: #24132ddb; }
-.ramadan .bg-primary { background: var(--color-or); color: #1b1006; }
-.ramadan h1.titre { color: #fff4df; }
+/* En clair, la médina à l'aube. */
+html.ramadan:not(.dark) {
+  --color-fond: #fbf1e2; --color-plan: #fffaf2; --color-plan2: #f3e0c8; --color-trait: #dcc19c; --color-doux: #6b4f3f; --color-gris: #ead2b3;
+  --color-zinc-200: #3b2430; --color-zinc-300: #553a3f; --color-or: #8a5200; }
+/* L'accueil de « Ce soir » reste une scène de nuit, comme pour Noël. */
+html.ramadan:not(.dark) .scene:has(.illustrations) { background: radial-gradient(60vw 50vh at 72% 28%, #a3482a66, transparent), linear-gradient(#170b22, #2a1026 70%, #1a0b1c); }
+html.ramadan:not(.dark) .ciel-medina { background: radial-gradient(60vw 50vh at 72% 28%, #ffb87099, transparent), radial-gradient(50vw 60vh at 20% 90%, #f2a7a155, transparent), linear-gradient(#fdf4e6, #fbdfc0 70%, #f8e6d2); }
+.ramadan header.sticky { background: color-mix(in srgb, var(--color-fond) 82%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px #ffc16366; }
+.ramadan main .bg-plan { background-color: color-mix(in srgb, var(--color-plan) 86%, transparent); }
+.ramadan .bg-primary { background: #ffc163; color: #1b1006; }
+.ramadan.dark h1.titre { color: #fff4df; }
 .ciel-medina { position: fixed; inset: 0; z-index: -10; pointer-events: none; background: radial-gradient(60vw 50vh at 72% 28%, #a3482a66, transparent), radial-gradient(50vw 60vh at 20% 90%, #4f1d5266, transparent), linear-gradient(#170b22, #2a1026 70%, #1a0b1c); }
 /* Hors de l'accueil, le ciel baisse pour laisser lire. */
 .ramadan:not(:has(main .lanternes)) .ciel-medina { opacity: 0.42; }

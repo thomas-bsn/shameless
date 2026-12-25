@@ -70,7 +70,7 @@ html:not(.dark) {
   color-scheme: light;
   --color-fond: #f3f3f6; --color-plan: #ffffff; --color-plan2: #e7e7ed; --color-trait: #d3d3db; --color-doux: #5d5d69; --color-gris: #d8d8e0;
   --color-white: #0b0b0e; --color-black: #ffffff; --color-zinc-200: #2c2c33; --color-zinc-300: #44444f; --color-zinc-600: #b4b4be;
-  --color-bleu: #1c6bd9; --color-rouge: #d0342a; --color-or: #946400; --color-vert: #0d7a50; --color-crottin: #85552a; --color-tierc: #5b6776; --color-tierd: #777782; }
+  --color-bleu: #1c6bd9; --color-rouge: #bd2a21; --color-or: #946400; --color-vert: #0d7a50; --color-crottin: #85552a; --color-tierc: #5b6776; --color-tierd: #777782; }
 html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .objet, .podium, .roi, .mur, :has(> img.absolute), :has(> .portrait), :has(> span.absolute > img)) {
   color-scheme: dark;
   color: #fff;
