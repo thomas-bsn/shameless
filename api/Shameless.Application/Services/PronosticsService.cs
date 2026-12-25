@@ -72,7 +72,7 @@ public sealed class PronosticsService
             return CommandResult<PronosticDuSpectateur>.Invalid("L'Équipe gagnante est « A » ou « B ».");
         var choix = new ChoixDesTitres(dofdPlayerId);
         if (choix.TitreHorsDe(series.Players.Select(p => p.PlayerId)) is { } horsDeLaSerie)
-            return CommandResult<PronosticDuSpectateur>.Invalid($"Le {horsDeLaSerie} pronostiqué doit être l'un des dix Joueurs de la Série.");
+            return CommandResult<PronosticDuSpectateur>.Invalid($"La {horsDeLaSerie} pronostiquée doit être l'un des dix Joueurs de la Série.");
 
         var nom = string.IsNullOrWhiteSpace(pronostiqueurNom) ? null : pronostiqueurNom.Trim();
         if (nom is { Length: > LongueurMaxNom }) nom = nom[..LongueurMaxNom];

@@ -168,12 +168,13 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
             $"/companion/{Uri.EscapeDataString(code)}/rapports", rapport, Ct);
 
     /// <summary>Un refus de l'API : ce statut, en problem+json avec un détail lisible.</summary>
-    protected static async Task AssertRefusAsync(HttpResponseMessage response, HttpStatusCode status)
+    protected static async Task AssertRefusAsync(HttpResponseMessage response, HttpStatusCode status, string message = "")
     {
         Assert.Equal(status, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var detail = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("detail").GetString();
         Assert.False(string.IsNullOrWhiteSpace(detail));
+        Assert.Contains(message, detail);
     }
 }
 

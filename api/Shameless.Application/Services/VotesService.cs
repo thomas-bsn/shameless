@@ -92,7 +92,7 @@ public sealed class VotesService
 
         var choix = new ChoixDesTitres(dofdPlayerId);
         if (choix.TitreHorsDe(game.Participants.Select(p => p.PlayerId)) is { } horsDeLaGame)
-            return CommandResult<BulletinDuVotant>.Invalid($"Le {horsDeLaGame} doit être l'un des dix Joueurs de la game.");
+            return CommandResult<BulletinDuVotant>.Invalid($"La {horsDeLaGame} doit être l'un des dix Joueurs de la game.");
         if (choix.TitreParmi(game.Participants.Where(p => p.PlayerId == joueurDuVotant).Select(p => p.PlayerId)) is { } pourSoi)
             return CommandResult<BulletinDuVotant>.Invalid($"Tu ne peux pas voter pour toi-même ({pourSoi}).");
 

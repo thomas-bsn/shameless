@@ -14486,12 +14486,17 @@
       },
       "SantePourLeBot": {
         "required": [
-          "status"
+          "status",
+          "tailleMaxClipOctets"
         ],
         "type": "object",
         "properties": {
           "status": {
             "type": "string"
+          },
+          "tailleMaxClipOctets": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

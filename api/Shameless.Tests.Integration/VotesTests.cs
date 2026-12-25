@@ -120,7 +120,7 @@ public class VotesTests(ApiFactory factory) : IntegrationTest(factory)
     {
         var (serie, gameId, _) = await GameTermineeAsync();
 
-        await AssertRefusAsync(await VoterAsync(gameId, DiscordA1, dofd: serie.TeamA[0]), HttpStatusCode.BadRequest);
+        await AssertRefusAsync(await VoterAsync(gameId, DiscordA1, dofd: serie.TeamA[0]), HttpStatusCode.BadRequest, "(GROSSE MERDE)");
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class VotesTests(ApiFactory factory) : IntegrationTest(factory)
         var (serie, gameId, client) = await GameTermineeAsync();
         var autre = await CreatePlayerAsync(client, "Autre");
 
-        await AssertRefusAsync(await VoterAsync(gameId, DiscordA1, dofd: autre), HttpStatusCode.BadRequest);
+        await AssertRefusAsync(await VoterAsync(gameId, DiscordA1, dofd: autre), HttpStatusCode.BadRequest, "La GROSSE MERDE doit être");
     }
 
     [Fact]

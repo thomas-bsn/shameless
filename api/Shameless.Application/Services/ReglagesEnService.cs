@@ -24,6 +24,9 @@ public sealed class ReglagesEnService(
     private readonly long _octetsParDefaut = clips.Value.MaxFileSizeBytes;
     private readonly TimeSpan _fermetureParDefaut = soiree.Value.AutoCloseAfter;
 
+    /// <summary>Tenu pendant « écrire en base puis appliquer » : deux changements simultanés ne se croisent pas.</summary>
+    public SemaphoreSlim Verrou { get; } = new(1, 1);
+
     /// <summary>La clé donnée par la variable d'environnement ; null sans variable.</summary>
     public string? CleDeLaVariable { get; } = string.IsNullOrWhiteSpace(riot.Value.ApiKey) ? null : riot.Value.ApiKey;
 

@@ -8,14 +8,20 @@ namespace Shameless.Application.Votes;
 /// </summary>
 public static class FenetreDeVote
 {
+    // La durée d'avant l'ADR 0025, pour une Game terminée par une ancienne API : elle n'a pas noté d'heure de fermeture.
+    private static readonly TimeSpan DureeSansHeureNotee = TimeSpan.FromMinutes(10);
+
     public const string AVenir = "a_venir";
     public const string Ouverts = "ouverts";
     public const string Clos = "clos";
 
+    /// <summary>L'heure de fermeture des votes, null tant que la Game n'est pas terminée.</summary>
+    public static DateTime? Fermeture(CustomGame game) => game.VotesFermentLe ?? game.CompletedAt + DureeSansHeureNotee;
+
     /// <summary>« a_venir » tant que la Game n'est pas terminée, « ouverts » jusqu'à la fermeture, puis « clos ».</summary>
     public static string Statut(CustomGame game, DateTime maintenant) =>
-        game.Status != GameStatuses.Completed || game.VotesFermentLe is null ? AVenir
-        : maintenant < game.VotesFermentLe ? Ouverts
+        game.Status != GameStatuses.Completed || Fermeture(game) is not { } fermeture ? AVenir
+        : maintenant < fermeture ? Ouverts
         : Clos;
 }
 
@@ -46,7 +52,7 @@ public sealed record ResultatsDesVotes(
             game.Id,
             statut,
             game.CompletedAt,
-            game.VotesFermentLe,
+            FenetreDeVote.Fermeture(game),
             liste.Count(b => b.DofdPlayerId is not null),
             ResultatDuTitre.Calculer(game, liste.Select(b => b.DofdPlayerId), clos));
     }

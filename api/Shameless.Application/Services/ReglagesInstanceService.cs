@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
+using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
 using Shameless.Application.Riot;
 
@@ -65,7 +66,7 @@ public sealed partial class ReglagesInstanceService(
 
     public async Task<ReglagesDeLInstance> GetAsync()
     {
-        var r = await reglages.GetAsync();
+        var r = await LireAsync();
         var replis = enService.Replis;
         var source = enService.Cle is null ? SourceDeLaCleRiot.Aucune
             : enService.Cle == enService.CleDeLaVariable ? SourceDeLaCleRiot.Variable
@@ -82,15 +83,14 @@ public sealed partial class ReglagesInstanceService(
 
     public async Task<CommandResult<ReglagesDeLInstance>> ModifierAsync(ReglagesVoulus voulus)
     {
-        var refus = Refus(voulus.ActualisationHeures, BornesHeures, "L'actualisation automatique", "heures")
-            ?? Refus(voulus.FermetureSoireeMinutes, BornesFermeture, "La fermeture automatique d'une soirée", "minutes")
-            ?? Refus(voulus.DureeDuVoteMinutes, BornesVote, "La durée du vote", "minutes")
-            ?? Refus(voulus.TailleMaxClipMo, BornesClip, "La taille maximale d'un clip", "Mo")
-            ?? (voulus.FuseauHoraire is { } fuseau && !EstUnFuseauIana(fuseau)
-                ? "Ce fuseau horaire est inconnu. Utilise un nom comme Europe/Paris." : null);
+        var refus = RefusDesHeures(voulus.ActualisationHeures)
+            ?? RefusDeLaFermeture(voulus.FermetureSoireeMinutes)
+            ?? RefusDuVote(voulus.DureeDuVoteMinutes)
+            ?? RefusDuClip(voulus.TailleMaxClipMo)
+            ?? RefusDuFuseau(voulus.FuseauHoraire);
         if (refus is not null) return CommandResult<ReglagesDeLInstance>.Invalid(refus);
 
-        await reglages.ModifierAsync(r =>
+        return CommandResult<ReglagesDeLInstance>.Ok(await AppliquerAsync(r =>
         {
             r.ActualisationActive = voulus.ActualisationActive;
             r.ActualisationHeures = voulus.ActualisationHeures;
@@ -98,8 +98,7 @@ public sealed partial class ReglagesInstanceService(
             r.DureeDuVoteMinutes = voulus.DureeDuVoteMinutes;
             r.TailleMaxClipMo = voulus.TailleMaxClipMo;
             r.FuseauHoraire = voulus.FuseauHoraire;
-        });
-        return await RelireAsync();
+        }));
     }
 
     /// <summary>Fait vérifier la clé par Riot, puis la garde. Refusée ou pas vérifiable, rien ne change.</summary>
@@ -112,8 +111,7 @@ public sealed partial class ReglagesInstanceService(
         switch (await riot.VerifierCleAsync(cle))
         {
             case null:
-                await reglages.ModifierAsync(r => r.CleRiot = _protecteur.Protect(cle));
-                return await RelireAsync();
+                return CommandResult<ReglagesDeLInstance>.Ok(await AppliquerAsync(r => r.CleRiot = _protecteur.Protect(cle)));
             case CauseEchecRiot.CleRefusee:
                 return CommandResult<ReglagesDeLInstance>.Invalid("Riot refuse cette clé : elle est fausse ou expirée. Elle n'est pas enregistrée.");
             default:
@@ -123,18 +121,11 @@ public sealed partial class ReglagesInstanceService(
     }
 
     /// <summary>Plus aucune clé, même si une variable en donne une : l'actualisation s'arrête.</summary>
-    public async Task<ReglagesDeLInstance> RetirerCleAsync()
-    {
-        await reglages.ModifierAsync(r => r.CleRiot = enService.CleDeLaVariable is null ? null : "");
-        return (await RelireAsync()).Value!;
-    }
+    public Task<ReglagesDeLInstance> RetirerCleAsync() =>
+        AppliquerAsync(r => r.CleRiot = enService.CleDeLaVariable is null ? null : "");
 
     /// <summary>Oublie la clé enregistrée : celle de la variable reprend.</summary>
-    public async Task<ReglagesDeLInstance> ReprendreLaVariableAsync()
-    {
-        await reglages.ModifierAsync(r => r.CleRiot = null);
-        return (await RelireAsync()).Value!;
-    }
+    public Task<ReglagesDeLInstance> ReprendreLaVariableAsync() => AppliquerAsync(r => r.CleRiot = null);
 
     public async Task<SanteDeLaCleRiot> VerifierCleEnPlaceAsync() =>
         new(enService.Cle is not { } cle ? EtatDeLaCleRiot.Absente
@@ -148,7 +139,7 @@ public sealed partial class ReglagesInstanceService(
     /// <summary>Applique les réglages en base : au démarrage, puis après chaque changement.</summary>
     public async Task ChargerAsync()
     {
-        var r = await reglages.GetAsync();
+        var r = await LireAsync();
         enService.Appliquer(r, r.CleRiot switch
         {
             null => enService.CleDeLaVariable,
@@ -170,10 +161,38 @@ public sealed partial class ReglagesInstanceService(
         }
     }
 
-    private async Task<CommandResult<ReglagesDeLInstance>> RelireAsync()
+    private async Task<ReglagesDeLInstance> AppliquerAsync(Action<ReglagesInstance> modifier)
     {
-        await ChargerAsync();
-        return CommandResult<ReglagesDeLInstance>.Ok(await GetAsync());
+        await enService.Verrou.WaitAsync();
+        try
+        {
+            await reglages.ModifierAsync(modifier);
+            await ChargerAsync();
+            return await GetAsync();
+        }
+        finally
+        {
+            enService.Verrou.Release();
+        }
+    }
+
+    /// <summary>La ligne en base ; une valeur devenue invalide y est lue comme absente, son repli sert.</summary>
+    private async Task<ReglagesInstance> LireAsync()
+    {
+        var r = await reglages.GetAsync();
+        if (Ignore(RefusDesHeures(r.ActualisationHeures))) r.ActualisationHeures = null;
+        if (Ignore(RefusDeLaFermeture(r.FermetureSoireeMinutes))) r.FermetureSoireeMinutes = null;
+        if (Ignore(RefusDuVote(r.DureeDuVoteMinutes))) r.DureeDuVoteMinutes = null;
+        if (Ignore(RefusDuClip(r.TailleMaxClipMo))) r.TailleMaxClipMo = null;
+        if (Ignore(RefusDuFuseau(r.FuseauHoraire))) r.FuseauHoraire = null;
+        return r;
+    }
+
+    private bool Ignore(string? refus)
+    {
+        if (refus is null) return false;
+        logger.LogError("Un réglage enregistré est invalide, sa valeur par défaut le remplace. {Refus}", refus);
+        return true;
     }
 
     private static ReglageBorne Borne(int? valeur, int repli, (int Min, int Max) bornes) =>
@@ -181,6 +200,13 @@ public sealed partial class ReglagesInstanceService(
 
     private static string? Refus(int? valeur, (int Min, int Max) bornes, string quoi, string unite) =>
         valeur < bornes.Min || valeur > bornes.Max ? $"{quoi} se règle entre {bornes.Min} et {bornes.Max} {unite}." : null;
+
+    private static string? RefusDesHeures(int? valeur) => Refus(valeur, BornesHeures, "L'actualisation automatique", "heures");
+    private static string? RefusDeLaFermeture(int? valeur) => Refus(valeur, BornesFermeture, "La fermeture automatique d'une soirée", "minutes");
+    private static string? RefusDuVote(int? valeur) => Refus(valeur, BornesVote, "La durée du vote", "minutes");
+    private static string? RefusDuClip(int? valeur) => Refus(valeur, BornesClip, "La taille maximale d'un clip", "Mo");
+    private static string? RefusDuFuseau(string? id) =>
+        id is null || EstUnFuseauIana(id) ? null : "Ce fuseau horaire est inconnu. Utilise un nom comme Europe/Paris.";
 
     // Un nom Windows (« Romance Standard Time ») est trouvé aussi, mais n'est pas un nom IANA.
     private static bool EstUnFuseauIana(string id) => TimeZoneInfo.TryFindSystemTimeZoneById(id, out var fuseau) && fuseau.HasIanaId;

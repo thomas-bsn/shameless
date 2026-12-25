@@ -138,7 +138,7 @@ public class PronosticsTests(ApiFactory factory) : IntegrationTest(factory)
         var horsSerie = await CreatePlayerAsync(client, "Z9");
 
         await AssertRefusAsync(await PronostiquerAsync(serie.SeriesId, Spectateur, 1, "C", null), HttpStatusCode.BadRequest);
-        await AssertRefusAsync(await PronostiquerAsync(serie.SeriesId, Spectateur, 1, null, horsSerie), HttpStatusCode.BadRequest);
+        await AssertRefusAsync(await PronostiquerAsync(serie.SeriesId, Spectateur, 1, null, horsSerie), HttpStatusCode.BadRequest, "La GROSSE MERDE pronostiquée doit être");
         await AssertRefusAsync(await PronostiquerAsync(serie.SeriesId, "pas-un-id", 1, "A", null), HttpStatusCode.BadRequest);
         await AssertRefusAsync(await PronostiquerAsync(999, Spectateur, 1, "A", null), HttpStatusCode.NotFound);
     }

@@ -9,10 +9,10 @@ public readonly record struct ChoixDesTitres(int? Dofd)
     /// <summary>Aucun Joueur n'est choisi.</summary>
     public bool Aucun => Dofd is null;
 
-    /// <summary>Les choix faits, avec le nom de leur titre (« DOFD »).</summary>
+    /// <summary>Les choix faits, avec le nom affiché de leur titre.</summary>
     public IEnumerable<(int PlayerId, string Titre)> Faits()
     {
-        if (Dofd is { } dofd) yield return (dofd, "DOFD");
+        if (Dofd is { } dofd) yield return (dofd, "GROSSE MERDE");
     }
 
     /// <summary>Le titre du premier Joueur choisi hors de <paramref name="joueurs"/>, ou null s'ils en sont tous.</summary>

@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Shameless.Api.Auth;
 using Shameless.Api.Extensions;
 using Shameless.Api.Models.Requests.Series;
 using Shameless.Application.Bot;
+using Shameless.Application.Clips;
 using Shameless.Application.Services;
 
 namespace Shameless.Api.Controllers;
@@ -26,11 +28,11 @@ public sealed class BotController : ControllerBase
         _liens = liens;
     }
 
-    /// <summary>Le bot vérifie qu'il joint l'API et que sa clé est la bonne.</summary>
+    /// <summary>Le bot vérifie qu'il joint l'API et que sa clé est la bonne, et lit les limites à suivre.</summary>
     [HttpGet("sante")]
     [ProducesResponseType<SantePourLeBot>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
-    public SantePourLeBot Sante() => new("ok");
+    public SantePourLeBot Sante([FromServices] IOptions<ClipsOptions> clips) => new("ok", clips.Value.MaxFileSizeBytes);
 
     /// <summary>
     /// Le DM du Lien capitaine de l'Équipe ("A" | "B") est parti (<c>captain_link</c>). L'organisateur le voit sur
@@ -78,4 +80,5 @@ public sealed class BotController : ControllerBase
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game n'existe pas.");
 }
 
-public sealed record SantePourLeBot(string Status);
+/// <param name="TailleMaxClipOctets">La taille maximale d'un clip en vigueur (ADR 0025).</param>
+public sealed record SantePourLeBot(string Status, long TailleMaxClipOctets);

@@ -1,5 +1,6 @@
 using Shameless.Application.Entities;
 using Shameless.Application.Discord;
+using Shameless.Application.Votes;
 
 namespace Shameless.Application.Bot;
 
@@ -36,7 +37,7 @@ public sealed record GameDuBot(
             Status: game.Status,
             StartedAt: game.StartedAt,
             CompletedAt: game.CompletedAt,
-            VotesFermentLe: game.VotesFermentLe,
+            VotesFermentLe: FenetreDeVote.Fermeture(game),
             Winner: game.WinningTeam,
             TeamA: Equipe(Equipes.A),
             TeamB: Equipe(Equipes.B));

@@ -9138,6 +9138,8 @@ export interface components {
         };
         SantePourLeBot: {
             status: string;
+            /** Format: int64 */
+            tailleMaxClipOctets: number;
         };
         SelectPlayersRequest: {
             playerIds: number[];

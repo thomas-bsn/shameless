@@ -59,10 +59,18 @@ public sealed class LiaisonBotService(
     public async Task<SecretsDuBot?> EchangerAsync(string code, string botUrl)
     {
         var secrets = new SecretsDuBot(Secret(), Secret(), Secret());
-        if (!await liaisons.TryLierAsync(Empreinte(code), Maintenant(), botUrl, _protecteur.Protect(JsonSerializer.Serialize(secrets))))
-            return null;
+        await reglages.Verrou.WaitAsync();
+        try
+        {
+            if (!await liaisons.TryLierAsync(Empreinte(code), Maintenant(), botUrl, _protecteur.Protect(JsonSerializer.Serialize(secrets))))
+                return null;
 
-        reglages.Appliquer(botUrl, secrets);
+            reglages.Appliquer(botUrl, secrets);
+        }
+        finally
+        {
+            reglages.Verrou.Release();
+        }
         logger.LogInformation("Uchuu est lié à l'adresse {BotUrl}.", botUrl);
         return secrets;
     }
@@ -70,8 +78,16 @@ public sealed class LiaisonBotService(
     /// <summary>Oublie la liaison et le code en attente ; les variables d'environnement, s'il y en a, reprennent.</summary>
     public async Task DelierAsync()
     {
-        await liaisons.DelierAsync();
-        reglages.RevenirAuxVariables();
+        await reglages.Verrou.WaitAsync();
+        try
+        {
+            await liaisons.DelierAsync();
+            reglages.RevenirAuxVariables();
+        }
+        finally
+        {
+            reglages.Verrou.Release();
+        }
     }
 
     /// <summary>Au démarrage : applique la liaison enregistrée. Illisible (clés de chiffrement perdues), elle est ignorée.</summary>

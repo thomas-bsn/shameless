@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Shameless.Application.BackgroundJobs;
 using Shameless.Application.Clips;
@@ -265,6 +266,55 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
         Assert.False(await Passe());
         Factory.Clock.Advance(TimeSpan.FromHours(6));
         Assert.True(await Passe());
+    }
+
+    [Fact]
+    public async Task Une_valeur_invalide_en_base_laisse_son_repli_en_service_avec_un_log()
+    {
+        await using (var db = Factory.CreateDbContext())
+            await db.ReglagesInstance.ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.FuseauHoraire, "Europe/Nulle-Part")
+                .SetProperty(r => r.ActualisationHeures, 0)
+                .SetProperty(r => r.DureeDuVoteMinutes, 5), Ct);
+
+        await using var redemarree = Factory.WithWebHostBuilder(_ => { });
+
+        Assert.Equal("Europe/Paris", redemarree.Services.GetRequiredService<IOptions<InstanceOptions>>().Value.TimeZone);
+        Assert.Equal(TimeSpan.FromHours(24), redemarree.Services.GetRequiredService<IOptions<RefreshRanksJobOptions>>().Value.Intervalle);
+        Assert.Equal(TimeSpan.FromMinutes(5), redemarree.Services.GetRequiredService<IOptions<Shameless.Application.Votes.VotesOptions>>().Value.Duree);
+        Assert.Contains(redemarree.Services.GetRequiredService<FakeLogCollector>().GetSnapshot(), l => l.Message.Contains("fuseau horaire est inconnu"));
+        var lus = await Factory.CreateAdminClient().GetFromJsonAsync<JsonElement>(Route, Ct);
+        Assert.Equal("Europe/Paris", lus.GetProperty("fuseauHoraire").GetProperty("valeur").GetString());
+        Assert.False(lus.GetProperty("actualisationHeures").GetProperty("personnalise").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Une_game_terminee_sans_heure_de_fermeture_ferme_ses_votes_dix_minutes_apres_sa_fin()
+    {
+        var admin = Factory.CreateAdminClient();
+        var game = await PlayAndWinAsync(admin, (await CreateSerieAsync(admin, format: 3)).SeriesId, "A");
+        await using (var db = Factory.CreateDbContext())
+            await db.CustomGames.ExecuteUpdateAsync(s => s.SetProperty(g => g.VotesFermentLe, (DateTime?)null), Ct);
+        async Task<JsonElement> Votes() => await admin.GetFromJsonAsync<JsonElement>($"/games/{game}/votes", Ct);
+
+        var pourLeBot = await ReadJsonAsync(await Factory.CreateBotClient().GetAsync($"/bot/games/{game}", Ct));
+        Assert.Equal(TimeSpan.FromMinutes(10),
+            pourLeBot.GetProperty("votesFermentLe").GetDateTimeOffset() - pourLeBot.GetProperty("completedAt").GetDateTimeOffset());
+        Assert.Equal("ouverts", (await Votes()).GetProperty("statut").GetString());
+        Factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.Equal("clos", (await Votes()).GetProperty("statut").GetString());
+    }
+
+    [Fact]
+    public async Task Le_bot_lit_la_taille_maximale_d_un_clip_en_vigueur()
+    {
+        async Task<long> Limite() =>
+            (await ReadJsonAsync(await Factory.CreateBotClient().GetAsync("/bot/sante", Ct))).GetProperty("tailleMaxClipOctets").GetInt64();
+        Assert.Equal(ApiFactory.TailleMaxDesClips, await Limite());
+
+        await ReglerAsync(Factory.CreateAdminClient(), Corps(clip: 3));
+
+        Assert.Equal(3 * 1024 * 1024, await Limite());
     }
 
     /// <summary>La connexion de l'Administrateur sur une autre instance de l'API que celle de la suite.</summary>

@@ -30,6 +30,9 @@ public sealed class ReglagesDuBot(IOptions<BotOptions> options)
         (options.Value.Url, options.Value.OutboundApiKey, options.Value.WebhookSecret, options.Value.ApiKey);
     private bool _lieParOnglet;
 
+    /// <summary>Tenu pendant « écrire en base puis appliquer » : deux changements simultanés ne se croisent pas.</summary>
+    public SemaphoreSlim Verrou { get; } = new(1, 1);
+
     public SourceDeLaLiaison Source =>
         _lieParOnglet ? SourceDeLaLiaison.Onglet
         : string.IsNullOrWhiteSpace(_options.Url) ? SourceDeLaLiaison.Aucune

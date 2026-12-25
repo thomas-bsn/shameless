@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { json, mockApi, problem } from "@/test/api";
@@ -129,6 +129,62 @@ describe("Administration : onglet Réglages", () => {
       },
     ]);
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+  });
+
+  it("enregistre même quand une valeur par défaut est hors bornes, mais borne ce qui est saisi", async () => {
+    const recus: Schemas["ReglagesVoulus"][] = [];
+    mockApi({
+      ...base,
+      "GET /administration/reglages": reglages({ fermetureSoireeMinutes: borne(20, 30, 1440), tailleMaxClipMo: borne(4096, 1, 2048) }),
+      "PUT /administration/reglages": async (r) => {
+        recus.push((await r.json()) as Schemas["ReglagesVoulus"]);
+        return json(reglages());
+      },
+    });
+    renderApp("/administration?onglet=reglages");
+
+    const vote = await screen.findByLabelText("Durée du vote");
+    await userEvent.clear(vote);
+    await userEvent.type(vote, "500");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(vote).toBeInvalid();
+    await userEvent.clear(vote);
+    await userEvent.type(vote, "5");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => expect(recus).toHaveLength(1));
+    expect(recus[0]).toMatchObject({ dureeDuVoteMinutes: 5, fermetureSoireeMinutes: null, tailleMaxClipMo: null });
+  });
+
+  it("suit les valeurs relues, garde la saisie en cours et ne renvoie pas d'anciennes valeurs", async () => {
+    let courant = reglages();
+    let recu: unknown;
+    mockApi({
+      ...base,
+      "GET /administration/reglages": () => json(courant),
+      "PUT /administration/reglages": async (r) => {
+        recu = await r.json();
+        return json(courant);
+      },
+    });
+    const { queryClient } = renderApp("/administration?onglet=reglages");
+    const vote = await screen.findByLabelText("Durée du vote");
+    await userEvent.clear(vote);
+    await userEvent.type(vote, "5");
+
+    // Un autre Superadmin règle la fermeture, puis la page relit.
+    courant = reglages({ fermetureSoireeMinutes: borne(90, 30, 1440, 180) });
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() => expect(screen.getByLabelText("Fermer une soirée sans game après")).toHaveValue(90));
+    expect(vote).toHaveValue(5);
+
+    // Il change aussi le fuseau, sans que cette page ait relu.
+    courant = { ...courant, fuseauHoraire: { valeur: "America/Montreal", repli: "Europe/Paris", personnalise: true } };
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() =>
+      expect(recu).toMatchObject({ dureeDuVoteMinutes: 5, fermetureSoireeMinutes: 90, fuseauHoraire: "America/Montreal" }),
+    );
   });
 
   it("laisse un Administrateur lire sans rien changer", async () => {

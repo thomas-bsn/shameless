@@ -27,6 +27,11 @@ semaine.
 durée ne rouvre ni ne raccourcit aucun vote. `GET /bot/games/{id}` donne cette heure dans
 `votesFermentLe` : Shameless fait foi, le bot n'a plus de durée à connaître.
 
+Une game terminée par une ancienne API, sans cette heure, ferme ses votes 10 minutes après sa fin.
+
+**Valeurs invalides.** Une valeur en base hors bornes, ou un fuseau disparu, est ignorée avec une erreur
+dans les logs : son repli sert. Le repli, lui, peut être hors des bornes de l'onglet.
+
 **Droits.** Un Administrateur lit, seul un Superadministrateur change.
 
 **Hors de l'onglet** : la connexion Discord, l'adresse publique, la base de données et les dossiers. Une
@@ -35,4 +40,4 @@ erreur sur l'un d'eux couperait l'accès à l'onglet qui permettrait de la corri
 ## Conséquences
 - Une valeur réglée dans l'onglet cache la variable : la changer sur le serveur n'a plus d'effet tant
   que l'onglet ne revient pas à la valeur par défaut.
-- Uchuu garde sa propre taille maximale de clip (`SHAMELESS_CLIPS_MAX_BYTES` de son côté).
+- Uchuu lit la taille maximale d'un clip en vigueur dans `GET /bot/sante` (`tailleMaxClipOctets`).

@@ -16,16 +16,16 @@ const CLE_DES_REGLAGES = ["get", "/administration/reglages"];
 
 /** L'onglet Réglages : la clé Riot et ce qui se change sans redéployer (ADR 0025). */
 export function ReglagesAdmin({ superadmin }: { superadmin: boolean }) {
-  const reglages = $api.useQuery("get", "/administration/reglages");
+  const reglages = $api.useQuery("get", "/administration/reglages", undefined, { staleTime: 0 });
 
-  if (reglages.isPending) return <LoadingRows />;
-  if (reglages.isError) return <ErrorAlert error={reglages.error} />;
+  // Une relecture ratée garde le formulaire, et la saisie en cours.
+  if (!reglages.data) return reglages.isError ? <ErrorAlert error={reglages.error} /> : <LoadingRows />;
 
   return (
     <div className="flex flex-col gap-10">
       {!superadmin && <p className="rounded-xl bg-plan p-4 text-doux">Seul un Superadmin peut changer ces réglages.</p>}
       <CleRiot cle={reglages.data.cleRiot} superadmin={superadmin} />
-      <Valeurs reglages={reglages.data} superadmin={superadmin} />
+      <Valeurs reglages={reglages.data} relire={async () => (await reglages.refetch()).data} superadmin={superadmin} />
     </div>
   );
 }
@@ -157,8 +157,8 @@ function CleRiot({ cle, superadmin }: { cle: Reglages["cleRiot"]; superadmin: bo
 const NOMBRES = [
   { champ: "actualisationHeures", nom: "Actualiser les joueurs toutes les", unite: "heures", aide: "Rangs et pseudos Riot à chaque passage, rôles une fois par semaine." },
   { champ: "fermetureSoireeMinutes", nom: "Fermer une soirée sans game après", unite: "minutes", aide: "La soirée ouverte se ferme toute seule." },
-  { champ: "dureeDuVoteMinutes", nom: "Durée du vote", unite: "minutes", aide: "Le vote du DOFD, à la fin d'une game. Une game déjà finie garde sa durée." },
-  { champ: "tailleMaxClipMo", nom: "Taille maximale d'un clip", unite: "Mo", aide: "Uchuu a sa propre limite : règle-la aussi de son côté." },
+  { champ: "dureeDuVoteMinutes", nom: "Durée du vote", unite: "minutes", aide: "Le vote de LA GROSSE MERDE, à la fin d'une game. Une game déjà finie garde sa durée." },
+  { champ: "tailleMaxClipMo", nom: "Taille maximale d'un clip", unite: "Mo", aide: "Uchuu suit cette limite." },
 ] as const;
 
 type Champ = (typeof NOMBRES)[number]["champ"];
@@ -181,25 +181,30 @@ const voulus = (b: Brouillon): Voulus => ({
   fuseauHoraire: b.fuseauHoraire?.trim() ?? null,
 });
 
-function Valeurs({ reglages, superadmin }: { reglages: Reglages; superadmin: boolean }) {
-  const [brouillon, setBrouillon] = useState(() => brouillonDe(reglages));
+function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire: () => Promise<Reglages | undefined>; superadmin: boolean }) {
+  // Seulement les champs touchés : les autres suivent la dernière lecture.
+  const [saisie, setSaisie] = useState<Brouillon>({});
+  const brouillon = { ...brouillonDe(reglages), ...saisie };
   const garder = useGarder();
   const enregistrer = $api.useMutation("put", "/administration/reglages", {
     onSuccess: async (data: Reglages) => {
-      setBrouillon(brouillonDe(data));
-      await garder(data);
+      const garde = garder(data);
+      setSaisie({});
+      await garde;
     },
   });
   const change = JSON.stringify(voulus(brouillon)) !== JSON.stringify(voulus(brouillonDe(reglages)));
   const regler = (valeurs: Brouillon) => {
     enregistrer.reset();
-    setBrouillon({ ...brouillon, ...valeurs });
+    setSaisie({ ...saisie, ...valeurs });
   };
   const active = brouillon.actualisationActive ?? reglages.actualisationActive.repli;
 
-  const envoyer = (e: FormEvent) => {
+  const envoyer = async (e: FormEvent) => {
     e.preventDefault();
-    enregistrer.mutate({ body: voulus(brouillon) });
+    // L'envoi remplace tout : les champs non touchés partent d'une lecture fraîche.
+    const frais = (await relire()) ?? reglages;
+    enregistrer.mutate({ body: voulus({ ...brouillonDe(frais), ...saisie }) });
   };
 
   return (
@@ -218,21 +223,23 @@ function Valeurs({ reglages, superadmin }: { reglages: Reglages; superadmin: boo
         </Ligne>
         {NOMBRES.map(({ champ, nom, unite, aide }) => {
           const { repli, min, max } = reglages[champ];
+          const regle = brouillon[champ] !== undefined;
           return (
             <Ligne
               key={champ}
               id={champ}
               nom={nom}
               aide={`${aide} De ${min} à ${max}.`}
-              retour={superadmin && brouillon[champ] !== undefined ? `${repli} ${unite}` : null}
+              retour={superadmin && regle ? `${repli} ${unite}` : null}
               onRetour={() => regler({ [champ]: undefined })}
             >
               <Input
                 id={champ}
                 type="number"
                 required
-                min={min}
-                max={max}
+                // Une valeur par défaut hors bornes ne doit pas bloquer l'envoi.
+                min={regle ? min : undefined}
+                max={regle ? max : undefined}
                 disabled={!superadmin}
                 value={brouillon[champ] ?? repli}
                 onChange={(e) => regler({ [champ]: e.target.value })}
