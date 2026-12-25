@@ -156,9 +156,10 @@ public sealed class PickerService
 
     /// <summary>
     /// Attribue un rôle à chaque joueur des deux Équipes formées (voir <see cref="Autorole"/>) ; lancer à
-    /// nouveau relance et remplace l'attribution courante. Les Équipes ne changent pas.
+    /// nouveau relance et remplace l'attribution courante, null l'efface : les rôles se choisissent en jeu. Les
+    /// Équipes ne changent pas.
     /// </summary>
-    public async Task<CommandResult<PickerSession>> AutoroleAsync(AutoroleVariante variante)
+    public async Task<CommandResult<PickerSession>> AutoroleAsync(AutoroleVariante? variante)
     {
         var (session, refus) = await GetSessionOfOpenSoireeAsync();
         if (session == null) return refus!;
@@ -166,7 +167,9 @@ public sealed class PickerService
             return CommandResult<PickerSession>.Conflict("Les deux Équipes ne sont pas encore formées : tirez-les avant l'Autorole.");
 
         var rolesPrincipaux = session.Players.ToDictionary(p => p.PlayerId, p => Autorole.RolePrincipal(p.Player.MainRole));
-        session.ApplyAutorole(Autorole.Attribuer(variante, session.Composition, rolesPrincipaux, _random));
+        session.ApplyAutorole(variante is { } v
+            ? Autorole.Attribuer(v, session.Composition, rolesPrincipaux, _random)
+            : new Dictionary<int, Role>());
         if (!await SaveAsync(session))
             return ModifieeEntreTemps();
         return CommandResult<PickerSession>.Ok(session);

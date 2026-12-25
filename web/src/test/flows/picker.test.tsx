@@ -253,10 +253,28 @@ describe("Picker : Autorole puis Série", () => {
     const { fetchMock } = mockEquipes();
     renderApp("/soiree/picker");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Tirer les rôles au hasard" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Au hasard" }));
 
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([r]) => r.url.endsWith("/picker/autorole"))).toBe(true));
     expect(await screen.findByRole("button", { name: "Créer la série" })).toBeEnabled();
+  });
+
+  it("revient aux rôles choisis en jeu après un tirage", async () => {
+    stubMotion(true);
+    let etat = { ...tirage(), teamA: tirage().teamA.map((p) => ({ ...p, role: "Top" as const })) };
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /soirees/open": () => json(soireeAvec(etat)),
+      "GET /players": joueurs,
+      "DELETE /soirees/open/picker/autorole": () => json((etat = tirage() as typeof etat)),
+    });
+    renderApp("/soiree/picker");
+
+    expect(await screen.findByRole("button", { name: "Au hasard" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Choisis en jeu" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Relancer les rôles" })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Choisis en jeu" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("crée la série avec le format et Fearless choisis", async () => {

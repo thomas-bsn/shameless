@@ -531,6 +531,7 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
       if (!reduireLesAnimations()) setRolesEnTirage(picker.players.length);
     },
   });
+  const effacerRoles = $api.useMutation("delete", "/soirees/open/picker/autorole", { onSuccess: () => refresh() });
   const validate = $api.useMutation("post", "/soirees/open/picker/validate", {
     onSuccess: async ({ seriesId }) => {
       await refresh();
@@ -538,8 +539,9 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
     },
   });
 
+  const tirerLesRoles = () => autorole.mutate({ body: { variante: "Aleatoire" } });
   const rolesTires = [...picker.teamA, ...picker.teamB].some((p) => p.role);
-  const occupe = roulette.isPending || autorole.isPending || rolesEnTirage > 0;
+  const occupe = roulette.isPending || autorole.isPending || effacerRoles.isPending || rolesEnTirage > 0;
   const surJoueur = (equipe: Equipe) => (joueur: Schemas["GameParticipantDto"], rang: number) => (
     <>
       {rolesEnTirage > 0 && joueur.role && (
@@ -586,16 +588,30 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
       </section>
       <Balance a={picker.teamACost} b={picker.teamBCost} ecart={picker.ecartCost} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button variant="outline" disabled={occupe} onClick={() => autorole.mutate({ body: { variante: "Aleatoire" } })}>
-          <DicesIcon className={cn(rolesEnTirage > 0 && "animate-spin")} />
-          {rolesTires ? "Relancer les rôles" : "Tirer les rôles au hasard"}
-        </Button>
-        <span className="text-doux">
-          {!rolesTires && "Sinon, on voit ça en jeu. "}
-          {parRoulette && "Clique une couronne pour changer de capitaine."}
-        </span>
+        <span>Rôles</span>
+        <Seg
+          label="Rôles"
+          valeur={rolesTires ? "hasard" : "jeu"}
+          disabled={occupe}
+          onChange={(choix) => {
+            if (choix === "jeu") effacerRoles.mutate({});
+            else if (!rolesTires) tirerLesRoles();
+          }}
+          options={[
+            ["jeu", "Choisis en jeu"],
+            ["hasard", "Au hasard"],
+          ]}
+        />
+        {rolesTires && (
+          <Button variant="outline" disabled={occupe} onClick={tirerLesRoles}>
+            <DicesIcon className={cn(rolesEnTirage > 0 && "animate-spin")} />
+            Relancer les rôles
+          </Button>
+        )}
+        {parRoulette && <span className="text-doux">Clique une couronne pour changer de capitaine.</span>}
       </div>
       {autorole.isError && <ErrorAlert error={autorole.error} />}
+      {effacerRoles.isError && <ErrorAlert error={effacerRoles.error} />}
       <SeriesOptionsForm
         submitLabel="Créer la série"
         pending={validate.isPending || occupe}

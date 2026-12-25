@@ -91,6 +91,17 @@ public sealed class PickerController : ControllerBase
         return PickerResponse.From(result.Value!);
     }
 
+    /// <summary>Efface les rôles attribués : ils se choisissent en jeu. Les Équipes ne changent pas.</summary>
+    [HttpDelete("autorole")]
+    [ProducesResponseType<PickerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<PickerResponse>> EffacerLesRoles()
+    {
+        var result = await _pickerService.AutoroleAsync(null);
+        if (!result.IsOk) return this.Refusal(result);
+        return PickerResponse.From(result.Value!);
+    }
+
     /// <summary>Valide le tirage : crée la Série entre les deux Équipes et clôt la session de Picker.</summary>
     [HttpPost("validate")]
     [ProducesResponseType<CreateSeriesResponse>(StatusCodes.Status201Created)]

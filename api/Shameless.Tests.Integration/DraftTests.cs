@@ -345,6 +345,30 @@ public class DraftTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Effacer_les_roles_garde_les_equipes_et_la_serie_n_en_a_aucun()
+    {
+        var client = Factory.CreateSignedInClient();
+        var dix = await DraftLanceeAsync(client, premierPick: "A");
+        for (var i = 2; i < 10; i++)
+            await ReadJsonAsync(await client.PostAsJsonAsync(Picks, new { equipe = i % 2 == 0 ? "A" : "B", playerId = dix[i] }, Ct));
+        var tires = await ReadJsonAsync(await client.PostAsJsonAsync("/soirees/open/picker/autorole", new { variante = "Aleatoire" }, Ct));
+
+        var efface = await ReadJsonAsync(await client.DeleteAsync("/soirees/open/picker/autorole", Ct));
+
+        Assert.All(new[] { "teamA", "teamB" }, equipe =>
+        {
+            Assert.Equal(Ids(tires, equipe), Ids(efface, equipe));
+            Assert.All(efface.GetProperty(equipe).EnumerateArray(), j => Assert.Equal(JsonValueKind.Null, j.GetProperty("role").ValueKind));
+        });
+        var cree = await ReadJsonAsync(await client.PostAsJsonAsync("/soirees/open/picker/validate", new { format = 3 }, Ct));
+        var serie = await ReadJsonAsync(await client.GetAsync($"/series/{cree.GetProperty("seriesId").GetInt32()}", Ct));
+        Assert.All(serie.GetProperty("teamA").EnumerateArray(), j => Assert.Equal(JsonValueKind.Null, j.GetProperty("role").ValueKind));
+
+        static int[] Ids(JsonElement picker, string equipe) =>
+            picker.GetProperty(equipe).EnumerateArray().Select(j => j.GetProperty("playerId").GetInt32()).Order().ToArray();
+    }
+
+    [Fact]
     public async Task Relancer_la_draft_apres_l_autorole_efface_les_roles()
     {
         var client = Factory.CreateSignedInClient();
