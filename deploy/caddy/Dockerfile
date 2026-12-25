@@ -1,5 +1,6 @@
 # Le front est construit depuis le contexte nommé « web » (voir compose.yaml).
-FROM node:24-alpine AS build
+# Des fichiers statiques : construits une fois, sur l'architecture de la machine.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /web
 COPY --from=web package.json package-lock.json ./
 RUN npm ci

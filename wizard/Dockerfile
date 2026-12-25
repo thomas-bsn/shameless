@@ -1,6 +1,7 @@
 # Le front du wizard est construit depuis le contexte nommé « web » (voir compose.override.yaml
 # et .github/workflows/ci.yml), comme l'image web.
-FROM node:24-alpine AS front
+# Des fichiers statiques : construits une fois, sur l'architecture de la machine.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS front
 WORKDIR /web
 COPY --from=web package.json package-lock.json ./
 RUN npm ci

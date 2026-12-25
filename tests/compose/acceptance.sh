@@ -4,26 +4,43 @@
 # (code d'accès lu dans les logs, saisie, confirmation), puis vérifie que le site s'ouvre, que la
 # connexion Discord est possible, que le wizard s'est arrêté, que rien de secret n'est dans les
 # logs et que l'Instance repart seule, avec ses données, après un redémarrage.
-# Deux parcours complets : toutes les options facultatives désactivées, puis Riot + fuseau (et une liaison du bot écrite par un ancien wizard) ;
+# Quatre parcours, A à D (le E suit le A). Deux complets : toutes les options facultatives désactivées, puis Riot + fuseau (et une liaison du bot écrite par un ancien wizard) ;
 # un parcours derrière un proxy qui termine le HTTPS (Forgeyard), puis une reprise après échec : l'installation échoue, l'Opérateur corrige, la configuration corrigée est reprise.
 #
 # Usage : tests/compose/acceptance.sh        (Docker et Docker Compose v2 requis)
+#         tests/compose/acceptance.sh C      un seul parcours (A, B, C ou D)
+# Les parcours tournent en même temps, chacun dans son projet Compose et sur son port.
 #   SKIP_BUILD=1  ne reconstruit pas les images locales (shameless-*:local, voir compose.override.yaml)
 set -euo pipefail
 # Pas de `set -x` : la trace afficherait le Client Secret et les clés dans les commandes curl.
 cd "$(dirname "$0")/../.."
 
-PORT=18080
+pids=()
+if [ $# -eq 0 ]; then
+  [ "${SKIP_BUILD:-}" = "1" ] || { echo "== Construction des images"; docker compose --env-file /dev/null build --quiet; }
+  JOURNAUX=$(mktemp -d); trap 'rm -rf "$JOURNAUX"' EXIT
+  for partie in A B C D; do tests/compose/acceptance.sh "$partie" >"$JOURNAUX/$partie" 2>&1 & pids+=($!); done
+  echec=0
+  for pid in "${pids[@]}"; do wait "$pid" || echec=1; done
+  for partie in A B C D; do echo "=== Parcours $partie"; cat "$JOURNAUX/$partie"; done
+  [ "$echec" = 0 ] || { echo "FAIL un parcours a échoué, voir ci-dessus" >&2; exit 1; }
+  echo "Acceptation OK"
+  exit 0
+fi
+PARTIE=$1
+case $PARTIE in A) N=0 ;; B) N=1 ;; C) N=2 ;; D) N=3 ;; *) echo "Parcours inconnu : $PARTIE (A, B, C ou D)" >&2; exit 2 ;; esac
+
+PORT=$((18080 + N))
 BASE="http://localhost:$PORT"
 SETUP="$BASE/_setup/api"
-export SHAMELESS_HTTP_PORT=$PORT SHAMELESS_HTTPS_PORT=18443
+export SHAMELESS_HTTP_PORT=$PORT SHAMELESS_HTTPS_PORT=$((18443 + N))
 export WIZARD_DISCORD_CHECK=off   # pas d'appel réseau vers Discord pendant le test
 export WIZARD_DISCORD_LOGIN_FAKE_ID=111111111111111111   # la connexion Discord de l'Opérateur renvoie ce compte (pas de vrai compte en CI)
 export WIZARD_INSTALL_TIMEOUT_SECONDS=240
 unset SHAMELESS_VERSION SHAMELESS_IMAGE_PREFIX
 
 # --env-file /dev/null : un .env local ne doit pas fausser un Compose « vierge ».
-dc() { docker compose --env-file /dev/null -p shameless-acceptance "$@"; }
+dc() { docker compose --env-file /dev/null -p "shameless-acceptance-$N" "$@"; }
 
 TMP=$(mktemp -d)
 CLIENT_SECRET="ACCEPTANCE-secret-0123456789abcdef"
@@ -84,10 +101,10 @@ login_redirects_to_discord() {
     echo "$h" | grep -q 'redirect_uri=http%3A%2F%2Flocalhost%3A'"$PORT"'%2Fapi%2Fauth%2Fdiscord%2Fcallback'
 }
 
-[ "${SKIP_BUILD:-}" = "1" ] || { echo "== Construction des images"; dc build >/dev/null; }
 dc down -v --remove-orphans >/dev/null 2>&1 || true
 
-# --- A. Un code expiré est refusé -------------------------------------------------------------
+partie_A() {
+# --- A. Un code expiré est refusé, puis le parcours E (plus bas) -----------------------------
 echo "== Code d'accès expiré"
 JAR_E="$TMP/expired.jar"
 WIZARD_CODE_TTL_SECONDS=2 dc up -d wizard web >/dev/null
@@ -96,6 +113,8 @@ EXPIRED=$(code_from_logs)
 sleep 4
 expect_status 410 "$(post "$JAR_E" unlock "{\"code\":\"$EXPIRED\"}")" "un code de plus de 30 minutes (ici 2 s) est refusé"
 dc down -v --remove-orphans >/dev/null 2>&1
+proxy_en_amont
+}
 
 # --- Parcours d'installation : parcours <nom> <json des options> ----------------------------------
 # Rend la saisie complète : Discord (toujours obligatoire) + les options propres au parcours.
@@ -186,6 +205,7 @@ redemarrage() {
   ok "aucun nouveau code d'accès : le wizard ne se rouvre jamais"
 }
 
+partie_B() {
 # --- B. Toutes les options facultatives désactivées -------------------------------------------
 parcours "sans-options" '"riotKey":"","timezone":""'
 [ "$(env_value RIOT_API_KEY)" = "" ] || fail "RIOT_API_KEY devrait être vide"
@@ -201,6 +221,9 @@ verifier_logs
 redemarrage
 dc down -v --remove-orphans >/dev/null 2>&1
 
+}
+
+partie_C() {
 # --- C. Riot, fuseau, et une Instance liée au bot par un ancien wizard ---------------------------
 SECRETS_A_CACHER=("$CLIENT_SECRET")
 parcours "riot" "\"riotKey\":\"$RIOT_KEY\",\"timezone\":\"europe/brussels\""
@@ -222,6 +245,9 @@ ok "une liaison du bot écrite par un ancien wizard marche toujours"
 verifier_logs
 dc down -v --remove-orphans >/dev/null 2>&1
 
+}
+
+partie_D() {
 # --- D. Échec de l'installation, correction, puis succès --------------------------------------
 # L'API ne peut pas démarrer (base arrêtée) : le wizard signale l'échec. L'Opérateur corrige sa
 # saisie (fuseau) et réessaie : la configuration réécrite doit être reprise sans action manuelle.
@@ -268,6 +294,9 @@ verifier_logs
 
 dc down -v --remove-orphans >/dev/null 2>&1
 
+}
+
+proxy_en_amont() {
 # --- E. Derrière un proxy qui termine le HTTPS (Traefik de Forgeyard) ------------------------------
 # Le même Compose : l'adresse publique est un domaine en HTTPS, mais la page arrive en HTTP sur le
 # port 80 avec X-Forwarded-Proto: https. Caddy ne doit pas gérer le HTTPS (ni rediriger vers lui-même).
@@ -289,5 +318,7 @@ ok "Caddy ne gère pas le HTTPS : SHAMELESS_SITE_ADDRESS=:80"
 ok "le callback Discord reste l'adresse publique en HTTPS"
 wait_for 60 "le wizard s'arrête" wizard_stopped
 dc down -v --remove-orphans >/dev/null 2>&1
+}
 
-echo "Acceptation OK"
+"partie_$PARTIE"
+echo "Parcours $PARTIE OK"

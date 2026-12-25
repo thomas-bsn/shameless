@@ -13,7 +13,7 @@ verifier "un seul workflow (tests et publication)" bash -c "test -f $WF && test 
 verifier "il a un déclencheur manuel avec une version" bash -c "grep -q 'workflow_dispatch:' $WF && grep -Eq '^\s+version:' $WF"
 verifier "il ne se déclenche pas sur un tag" bash -c "! grep -Eq '^ {0,4}tags:' $WF"
 verifier "il n'appelle ni workflow_run ni workflow réutilisable" bash -c "! grep -Eq '^\s*(uses: ./|workflow_call:|workflow_run:)' $WF"
-verifier "la version attend tous les jobs de test" grep -q 'needs: \[api, web, companion, images, wizard, compose-acceptance\]' "$WF"
+verifier "la version attend tous les jobs de test" grep -q 'needs: \[api, web, web-tests, companion, images, wizard, compose-acceptance\]' "$WF"
 verifier "il se limite aux push sur main et au manuel (jamais une PR)" bash -c "grep -q \"event_name == 'push'\" $WF && grep -q \"github.ref == 'refs/heads/main'\" $WF"
 verifier "il sérialise les publications sans annuler" bash -c "grep -q 'group: publier-images' $WF && grep -q 'cancel-in-progress: false' $WF"
 # contents: write n'est donné qu'au job qui pose le tag (version) et à celui qui publie la Release de l'exécutable du Companion.
@@ -26,6 +26,9 @@ done
 verifier "le tag latest est posé (versions stables)" grep -q 'value=latest' "$WF"
 verifier "les tags de version sont reproductibles" grep -q 'steps.versions.outputs.version' "$WF"
 verifier "latest et X.Y ne sont posés que pour les versions stables" bash -c "grep -c 'enable=\${{ steps.versions.outputs.stable }}' $WF | grep -q 2"
+
+# Une étape de compilation sans --platform=$BUILDPLATFORM tournerait sous émulateur pour arm64 : dix minutes de plus.
+verifier "les Dockerfile compilent sans émulateur" bash -c "! grep -hE '^FROM .* AS (sources|build|front)$' api/Dockerfile deploy/caddy/Dockerfile wizard/Dockerfile | grep -v 'platform=.BUILDPLATFORM'"
 
 # Compose de déploiement : uniquement des images, aucun build.
 verifier "compose.yaml ne contient aucun build:" bash -c "! grep -Eq '^\s*(build|additional_contexts):' compose.yaml"
