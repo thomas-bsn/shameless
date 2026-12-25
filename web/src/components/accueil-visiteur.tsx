@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { CircleHelpIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Poudreuse } from "@/components/noel";
 import { Button } from "@/components/ui/button";
-import { carreUrl } from "@/lib/images-de-champion";
+import { carreUrl, estNoel } from "@/lib/images-de-champion";
 import { loginUrl } from "@/lib/session";
 
 const CHAMPIONS = [
@@ -64,13 +65,14 @@ export function AccueilVisiteur({ retour }: { retour: string }) {
   return (
     <div className="scene relative flex min-h-screen items-end overflow-hidden">
       <MurDeDraft />
+      {estNoel() && <Poudreuse />}
       <div className="absolute inset-0 bg-linear-to-t from-fond from-25% to-transparent sm:bg-linear-to-r sm:from-20% sm:via-fond/70 sm:via-48% sm:to-75%" />
       <Link to="/tutoriel" className="absolute top-3 right-4 flex min-h-11 items-center gap-2 font-medium hover:underline">
         <CircleHelpIcon className="size-5" />
         Comment ça marche
       </Link>
       <div className="relative surgit w-full px-4 pt-24 pb-16 sm:px-[5vw]">
-        <h1 className="titre text-[clamp(88px,16vw,300px)]">Shameless</h1>
+        <h1 data-neige className="titre text-[clamp(88px,16vw,300px)]">Shameless</h1>
         <p className="mt-3 mb-6 text-xl">Les customs 5v5 entre potes.</p>
         <BoutonDiscord retour={retour} />
         <p className="mt-4 max-w-md text-zinc-300">

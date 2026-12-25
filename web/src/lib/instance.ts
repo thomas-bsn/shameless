@@ -6,7 +6,7 @@ export const instanceQuery = queryOptions({
   queryKey: ["instance"],
   queryFn: async () => {
     const { data } = await fetchClient.GET("/instance").catch(() => ({ data: undefined }));
-    return data ?? { sitePublic: false, fondEnClips: true };
+    return data ?? { sitePublic: false, fondEnClips: true, themeNoel: false };
   },
   staleTime: 5 * 60_000,
 });

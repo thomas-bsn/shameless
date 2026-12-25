@@ -40,5 +40,8 @@ public sealed class InstanceOptions
     /// <summary>Les Clips passent en fond de « Ce soir » ; false : des illustrations de champions au hasard.</summary>
     public bool FondEnClips { get; set; } = true;
 
+    /// <summary>La tenue de Noël du site : neige et skins d'hiver.</summary>
+    public bool ThemeNoel { get; set; }
+
     public TimeZoneInfo Fuseau() => TimeZoneInfo.FindSystemTimeZoneById(TimeZone);
 }

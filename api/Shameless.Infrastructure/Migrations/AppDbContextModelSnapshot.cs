@@ -1201,6 +1201,10 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("taille_max_clip_mo");
 
+                    b.Property<bool?>("ThemeNoel")
+                        .HasColumnType("boolean")
+                        .HasColumnName("theme_noel");
+
                     b.HasKey("Id")
                         .HasName("pk_reglages_instance");
 

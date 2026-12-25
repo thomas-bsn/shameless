@@ -20,4 +20,5 @@ public class ReglagesInstance
     public string? FuseauHoraire { get; set; }
     public bool? SitePublic { get; set; }
     public bool? FondEnClips { get; set; }
+    public bool? ThemeNoel { get; set; }
 }

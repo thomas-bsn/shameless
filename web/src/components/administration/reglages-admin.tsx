@@ -159,6 +159,7 @@ function CleRiot({ cle, superadmin }: { cle: Reglages["cleRiot"]; superadmin: bo
 const INTERRUPTEURS = [
   { champ: "sitePublic", nom: "Site public", aide: "Tout le monde peut tout regarder sans compte. Coupé, il faut se connecter avec Discord. Ajouter un joueur ou lancer une soirée demande toujours un compte." },
   { champ: "fondEnClips", nom: "Clips en fond de « Ce soir »", aide: "Coupé, des illustrations de champions défilent au hasard, tous skins confondus." },
+  { champ: "themeNoel", nom: "Thème de Noël", aide: "Une aurore boréale et de la neige sur tout le site, les champions en skins d'hiver, et des « Élus de l'hiver » à la place des clips en fond de « Ce soir ». La draft des champions ne change pas." },
   { champ: "actualisationActive", nom: "Actualiser les joueurs tout seul", aide: "Coupé, il reste le bouton « Tout actualiser » de l'onglet Joueurs. Il faut une clé Riot." },
 ] as const;
 
@@ -190,6 +191,7 @@ const voulus = (b: Brouillon): Voulus => ({
   fuseauHoraire: b.fuseauHoraire?.trim() ?? null,
   sitePublic: b.sitePublic ?? null,
   fondEnClips: b.fondEnClips ?? null,
+  themeNoel: b.themeNoel ?? null,
 });
 
 function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire: () => Promise<Reglages | undefined>; superadmin: boolean }) {

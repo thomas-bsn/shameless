@@ -12193,7 +12193,8 @@
       "InstanceResponse": {
         "required": [
           "sitePublic",
-          "fondEnClips"
+          "fondEnClips",
+          "themeNoel"
         ],
         "type": "object",
         "properties": {
@@ -12201,6 +12202,9 @@
             "type": "boolean"
           },
           "fondEnClips": {
+            "type": "boolean"
+          },
+          "themeNoel": {
             "type": "boolean"
           }
         }
@@ -14413,7 +14417,8 @@
           "tailleMaxClipMo",
           "fuseauHoraire",
           "sitePublic",
-          "fondEnClips"
+          "fondEnClips",
+          "themeNoel"
         ],
         "type": "object",
         "properties": {
@@ -14443,6 +14448,9 @@
           },
           "fondEnClips": {
             "$ref": "#/components/schemas/ReglageOfboolean"
+          },
+          "themeNoel": {
+            "$ref": "#/components/schemas/ReglageOfboolean"
           }
         }
       },
@@ -14455,7 +14463,8 @@
           "tailleMaxClipMo",
           "fuseauHoraire",
           "sitePublic",
-          "fondEnClips"
+          "fondEnClips",
+          "themeNoel"
         ],
         "type": "object",
         "properties": {
@@ -14506,6 +14515,12 @@
             ]
           },
           "fondEnClips": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "themeNoel": {
             "type": [
               "null",
               "boolean"

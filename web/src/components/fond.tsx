@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 import { $api } from "@/api/client";
 import { clipVideoUrl } from "@/components/clip-video";
 import { Button } from "@/components/ui/button";
-import { splashUrl } from "@/lib/images-de-champion";
+import { ELUS, estNoel, splashUrl } from "@/lib/images-de-champion";
 import { instanceQuery } from "@/lib/instance";
 import { skinsQuery } from "@/lib/skins";
 
@@ -29,10 +29,11 @@ function useMediaQuery(query: string): boolean {
  */
 export function useFond(): { fond: ReactNode; carte: ReactNode } {
   const instance = useQuery(instanceQuery);
-  const enIllustrations = instance.data?.fondEnClips === false;
+  // À Noël, des tenues d'hiver, quel que soit le réglage des clips.
+  const enIllustrations = estNoel() || instance.data?.fondEnClips === false;
   const etroit = useMediaQuery(ECRAN_ETROIT);
   const mouvementReduit = useMediaQuery(MOINS_D_ANIMATIONS);
-  const actif = instance.data?.fondEnClips === true && !etroit && !mouvementReduit;
+  const actif = instance.data !== undefined && !enIllustrations && !etroit && !mouvementReduit;
 
   const clips = $api.useQuery("get", "/clips/fond", {}, { enabled: actif, staleTime: Infinity, refetchOnWindowFocus: false });
   const [illisibles, setIllisibles] = useState<number[]>([]);
@@ -164,8 +165,8 @@ function Illustrations({ fixe }: { fixe: boolean }) {
     const tirer = async () => {
       try {
         if (!document.hidden) {
-          const champion = auHasard(champions);
-          const url = splashUrl(champion.id, auHasard(await queryClient.fetchQuery(skinsQuery(champion))).num);
+          const champion = auHasard(estNoel() ? champions.filter((c) => ELUS.includes(c.id)) : champions);
+          const url = estNoel() ? splashUrl(champion.id) : splashUrl(champion.id, auHasard(await queryClient.fetchQuery(skinsQuery(champion))).num);
           const image = new Image();
           image.src = url;
           await image.decode();
@@ -184,8 +185,8 @@ function Illustrations({ fixe }: { fixe: boolean }) {
   }, [champions, fixe, queryClient]);
 
   return (
-    <div aria-hidden className="absolute inset-0 overflow-hidden">
-      {images.length === 0 && <img data-testid="fond-fixe" src={splashUrl("Caitlyn", 19)} alt="" className="absolute inset-0 size-full object-cover" />}
+    <div aria-hidden className="illustrations absolute inset-0 overflow-hidden">
+      {images.length === 0 && !estNoel() && <img data-testid="fond-fixe" src={splashUrl("Caitlyn", 19)} alt="" className="absolute inset-0 size-full object-cover" />}
       {images.map((url) => (
         <img key={url} data-testid="illustration" src={url} alt="" className="croise absolute inset-0 size-full object-cover object-[50%_20%]" />
       ))}

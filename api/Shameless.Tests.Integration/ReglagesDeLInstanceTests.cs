@@ -23,7 +23,7 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
         new
         {
             actualisationActive = active, actualisationHeures = heures, fermetureSoireeMinutes = fermeture,
-            dureeDuVoteMinutes = vote, tailleMaxClipMo = clip, fuseauHoraire = fuseau, sitePublic = !prive, fondEnClips = !artworks
+            dureeDuVoteMinutes = vote, tailleMaxClipMo = clip, fuseauHoraire = fuseau, sitePublic = !prive, fondEnClips = !artworks, themeNoel = artworks
         };
 
     private static async Task<JsonElement> ReglerAsync(HttpClient admin, object corps) =>
@@ -77,6 +77,7 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
             Assert.Equal("America/Montreal", Options<InstanceOptions>(services).TimeZone);
             Assert.False(Options<InstanceOptions>(services).SitePublic);
             Assert.False(Options<InstanceOptions>(services).FondEnClips);
+            Assert.True(Options<InstanceOptions>(services).ThemeNoel);
         }
 
         await ReglerAsync(admin, Corps());
@@ -87,6 +88,7 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
         Assert.Equal("Europe/Paris", Options<InstanceOptions>(Factory.Services).TimeZone);
         Assert.True(Options<InstanceOptions>(Factory.Services).SitePublic);
         Assert.True(Options<InstanceOptions>(Factory.Services).FondEnClips);
+        Assert.False(Options<InstanceOptions>(Factory.Services).ThemeNoel);
     }
 
     public static TheoryData<string, object> HorsBornes() => new()

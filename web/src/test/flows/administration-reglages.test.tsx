@@ -18,6 +18,7 @@ const reglages = (overrides: Partial<Reglages> = {}): Reglages => ({
   fuseauHoraire: { valeur: "Europe/Paris", repli: "Europe/Paris", personnalise: false },
   sitePublic: { valeur: true, repli: true, personnalise: false },
   fondEnClips: { valeur: true, repli: true, personnalise: false },
+  themeNoel: { valeur: false, repli: false, personnalise: false },
   ...overrides,
 });
 const avecCle = reglages({ cleRiot: { enPlace: true, source: "Reglages", variableDisponible: false } });
@@ -130,6 +131,7 @@ describe("Administration : onglet Réglages", () => {
         fuseauHoraire: null,
         sitePublic: null,
         fondEnClips: null,
+        themeNoel: null,
       },
     ]);
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();

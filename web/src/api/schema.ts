@@ -8720,6 +8720,7 @@ export interface components {
         InstanceResponse: {
             sitePublic: boolean;
             fondEnClips: boolean;
+            themeNoel: boolean;
         };
         JouerDraftChampionsRequest: {
             /** Format: int32 */
@@ -9302,6 +9303,7 @@ export interface components {
             fuseauHoraire: components["schemas"]["ReglageOfstring"];
             sitePublic: components["schemas"]["ReglageOfboolean"];
             fondEnClips: components["schemas"]["ReglageOfboolean"];
+            themeNoel: components["schemas"]["ReglageOfboolean"];
         };
         ReglagesVoulus: {
             actualisationActive: null | boolean;
@@ -9316,6 +9318,7 @@ export interface components {
             fuseauHoraire: null | string;
             sitePublic: null | boolean;
             fondEnClips: null | boolean;
+            themeNoel: null | boolean;
         };
         /** @enum {unknown} */
         Regroupement: "Plat" | "Soiree" | "Jour";
