@@ -43,3 +43,7 @@ export function pointsDeLaCourbe(historique: Array<{ mois: string; cost: number 
     y: yDuCost(m.cost),
   }));
 }
+
+/** L'avancée du repli de l'ouverture, de 0 (en haut de page) à 1 (bandeau), sur `distance` pixels de défilement. */
+export const avancee = (defilement: number, distance: number): number =>
+  distance > 0 ? Math.min(1, Math.max(0, defilement / distance)) : 0;

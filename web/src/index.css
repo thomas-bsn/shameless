@@ -374,6 +374,41 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .
 .mur .bleu, .mur .rouge { z-index: 1; filter: none; scale: 1.12; box-shadow: 0 0 0 4px var(--color-bleu), 0 0 50px color-mix(in srgb, var(--color-bleu) 55%, transparent); } .mur .rouge { box-shadow: 0 0 0 4px var(--color-rouge), 0 0 50px color-mix(in srgb, var(--color-rouge) 55%, transparent); }
 .mur img { width: 100%; height: 100%; object-fit: cover; }
 @media (max-width: 640px) { .mur { grid-template-columns: repeat(14, 20vw); inset: -2vh auto auto -140vw; } }
+/* La fiche d'un joueur : une ouverture plein écran qui se replie au défilement (--p, de 0 à 1) en un bandeau de hauteur --b. */
+.fiche-joueur { --b: 112px; --h: max(100svh - 64px, 320px); --reduit: 0.55; --photo: clamp(120px, 19svh, 176px); --marge: 132px; --pose: 18px; }
+html:has(.fiche-joueur) { scroll-padding-top: 184px; }
+.fiche-joueur .contenu { min-height: calc(100svh - 64px - var(--b)); }
+.ouverture { --p: 0; --n: 6; position: sticky; z-index: 30; top: calc(64px - var(--h) + var(--b)); height: var(--h); overflow: hidden; background: #08080a; }
+.ouverture .fresque > .titre { display: none; } /* Sans aucune image, la photo porte déjà les initiales. */
+.ouverture .fresque { max-width: none; transform: translateY(calc(var(--p) * (var(--h) - var(--b)) * 0.84)); }
+.ouverture .ombre { position: absolute; inset: 0; background: linear-gradient(to top, #08080a 2%, #08080a99 26%, transparent 60%); opacity: calc(1 - var(--p) * 0.25); }
+.ouverture[data-replie] .effacable { visibility: hidden; }
+.ouverture .bas { position: absolute; z-index: 2; left: 4vw; right: 4vw; bottom: var(--marge); display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; transform: translateY(calc(var(--p) * (var(--marge) - var(--pose)))); }
+.ouverture .moi { position: relative; display: flex; flex: 1; align-items: center; gap: 28px; min-width: 0; transform-origin: 0 100%; transform: scale(calc(1 - var(--p) * var(--reduit))); }
+.ouverture .photo { width: var(--photo); height: var(--photo); font-size: calc(var(--photo) * 0.4); box-shadow: 0 0 0 5px #fff; }
+.ouverture .nom { flex: 1; min-width: 0; container-type: inline-size; }
+.ouverture h1 { font-size: clamp(36px, 100cqw / (var(--n) * 0.46), min(13vw, 32svh, 210px)); line-height: 0.8; overflow-wrap: anywhere; text-wrap: balance; }
+.ouverture .infos { position: absolute; left: calc(var(--photo) + 28px); top: calc(100% + 10px); display: flex; width: max-content; max-width: calc(92vw - var(--photo) - 28px); align-items: center; gap: 8px 12px; font-size: 18px; white-space: nowrap; opacity: calc(1 - var(--p) * 3); }
+.ouverture .cote { display: flex; align-items: flex-end; gap: 34px; transform-origin: 100% 100%; transform: scale(calc(1 - var(--p) * 0.42)); }
+.ouverture .merde { opacity: calc(1 - var(--p) * 2.5); } .ouverture .grade { font-size: clamp(90px, 9vw, 150px); }
+.ouverture .voir { position: absolute; z-index: 3; left: 50%; bottom: 16px; translate: -50%; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 9px; font-weight: 600; white-space: nowrap; opacity: calc(1 - var(--p) * 4); }
+.ouverture .voir:hover { background: #fff; color: #000; } .ouverture .voir svg { animation: descend 1.8s ease-in-out infinite; }
+@keyframes descend { 50% { translate: 0 5px; } }
+@media (max-height: 500px), (max-width: 520px), (max-width: 900px) and (orientation: portrait) { .ouverture .ombre { background: linear-gradient(to top, #08080a 2%, #08080ab3 38%, transparent 72%); } }
+/* Un téléphone couché : tout tient dans la hauteur, le bandeau mange moins de page. */
+@media (max-height: 500px) { .fiche-joueur { --b: 64px; --h: max(100svh - 64px, 250px); --photo: clamp(72px, 24svh, 96px); --marge: 116px; --pose: 10px; } html:has(.fiche-joueur) { scroll-padding-top: 136px; } .ouverture .grade { font-size: 72px; } .ouverture .infos { font-size: 16px; } .ouverture .cote { gap: 20px; } }
+@media (max-height: 500px) and (max-width: 700px) { .fiche-joueur { --marge: 104px; } .ouverture .voir { bottom: 4px; } .ouverture .bas { gap: 16px; } .ouverture .moi { gap: 14px; } .ouverture .infos { left: 0; max-width: 92vw; font-size: 14px; } }
+/* Debout, sur un écran étroit : les liens passent au-dessus du nom, et le cost, posé encore au-dessus, descend rejoindre le bandeau. */
+@media (max-width: 520px), (max-width: 900px) and (orientation: portrait) {
+  .fiche-joueur { --b: 88px; --h: max(100svh - 64px, 480px); --photo: 92px; --marge: 70px; --pose: 14px; } html:has(.fiche-joueur) { scroll-padding-top: 160px; }
+  .ouverture .bas { left: 16px; right: 16px; }
+  .ouverture .moi { flex-wrap: wrap; gap: 14px 16px; } .ouverture .nom { flex: 1 0 calc(100% - var(--photo) - 16px); }
+  .ouverture h1 { font-size: clamp(36px, 100cqw / (var(--n) * 0.46), 120px); }
+  .ouverture .infos { position: static; order: -1; width: 100%; max-width: none; flex-wrap: wrap; font-size: 16px; white-space: normal; }
+  .ouverture .rail { position: absolute; inset: 0; display: flex; align-items: flex-end; pointer-events: none; transform: translateY(calc((1 - clamp(0, var(--p) * 3 - 1.5, 1)) * (-100% - 16px))); }
+  .ouverture .cote { width: 100%; justify-content: space-between; } .ouverture .grade { font-size: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { .fiche-joueur { --b: 0px; } html:has(.fiche-joueur) { scroll-padding-top: 72px; } .ouverture { position: relative; top: 0; } }
 /* Admin, Maintenant : une affaire en grand, deux camps qui se font face. */
 .affaire { position: relative; display: flex; gap: 6px; height: clamp(360px, 48vh, 460px); overflow: hidden; border-radius: 12px; animation: surgit 0.45s var(--ease-sec); }
 .cote-affaire { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transform: skewX(-7deg); text-align: left; background: #111; transition: flex-grow 0.45s var(--ease-sec); }
