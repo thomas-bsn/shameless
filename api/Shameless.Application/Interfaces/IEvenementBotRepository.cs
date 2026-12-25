@@ -15,5 +15,8 @@ public interface IEvenementBotRepository
     /// </summary>
     Task<List<EvenementBot>> GetALivrerAsync(DateTime maintenant);
 
+    /// <summary>Les événements <c>captain_link</c> de la Série, un par Équipe ; aucun si elle est née sans bot lié.</summary>
+    Task<List<EvenementBot>> GetLiensCapitaineAsync(int seriesId);
+
     Task<bool> TrySaveChangesAsync();
 }

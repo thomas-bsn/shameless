@@ -15,7 +15,7 @@ namespace Shameless.Tests.Integration;
 /// Les webhooks API → bot (ADR 0013) : <c>teams_formed</c> à la création d'une Série (validation du
 /// Picker), <c>game_started</c> au lancement d'une Game, <c>game_completed</c> à sa fin. Chaque
 /// événement est enregistré avec la commande qui le produit, puis livré par le job de publication :
-/// enveloppe v1, <c>event_id</c> stable, signature HMAC refaite à chaque tentative, retentée sur 409,
+/// enveloppe v1, <c>event_id</c> stable, signature HMAC refaite à chaque tentative, retentée sur 401, 409,
 /// 5xx et panne réseau.
 /// </summary>
 public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
@@ -273,6 +273,7 @@ public class WebhooksDuBotTests(ApiFactory factory) : IntegrationTest(factory)
 
     [Theory]
     [InlineData(HttpStatusCode.Conflict)]
+    [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.GatewayTimeout)]

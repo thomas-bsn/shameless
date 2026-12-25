@@ -48,6 +48,16 @@ public class LienAcces
     public DateTime? EchecDmLe { get; set; }
     public int? EchecDmPlayerId { get; set; }
 
+    /// <summary>
+    /// Le lien et le Capitaine de l'envoi confié au bot, notés avant sa première tentative : le compte rendu du
+    /// bot ne parle que d'eux. Renouveler le lien les garde, pour savoir que le DM porte l'ancien.
+    /// </summary>
+    public string? DmSecret { get; set; }
+    public int? DmPlayerId { get; set; }
+
+    /// <summary>Quand le bot a confirmé cet envoi.</summary>
+    public DateTime? DmEnvoyeLe { get; set; }
+
     /// <summary>Remplace le secret : l'ancien lien ne donne plus accès à rien, l'échec de DM est oublié et le Capitaine n'a plus rejoint.</summary>
     public void Renouveler()
     {
@@ -59,8 +69,22 @@ public class LienAcces
         EchecDmPlayerId = null;
     }
 
+    /// <summary>
+    /// Le DM va être confié au bot. Un nouvel essai vers le même Capitaine garde le premier lien : le bot ne lui
+    /// écrit qu'une fois. Faux si rien n'a changé.
+    /// </summary>
+    public bool NoterEnvoiDm(int capitaineId)
+    {
+        if (DmPlayerId == capitaineId) return false;
+        DmSecret = Secret;
+        DmPlayerId = capitaineId;
+        DmEnvoyeLe = null;
+        return true;
+    }
+
     public void SignalerEchecDm(string raison, int capitaineId, DateTime maintenant)
     {
+        DmEnvoyeLe = null;
         EchecDmRaison = raison;
         EchecDmLe = maintenant;
         EchecDmPlayerId = capitaineId;

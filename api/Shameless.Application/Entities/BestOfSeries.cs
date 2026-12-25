@@ -53,13 +53,6 @@ public class BestOfSeries
     public LienAcces LienCapitaine(string equipe) =>
         Liens.Single(l => l.Portee == PorteeLien.Capitaine && l.Equipe == equipe);
 
-    /// <summary>
-    /// L'échec de DM du Lien capitaine de l'Équipe, tant qu'il concerne son Capitaine actuel : changer de
-    /// Capitaine, comme renouveler le lien, l'oublie. Demande les liens chargés.
-    /// </summary>
-    public LienAcces? LienEnEchecDm(string equipe) =>
-        LienCapitaine(equipe) is { EchecDmRaison: not null } lien && lien.EchecDmPlayerId == CapitaineOf(equipe) ? lien : null;
-
     /// <summary>Les deux Capitaines ont ouvert leur Lien capitaine : la draft peut être lancée (ADR 0017).</summary>
     public bool CapitainesOntRejoint =>
         Liens.Where(l => l.Portee == PorteeLien.Capitaine).All(l => l.RejointLe != null);

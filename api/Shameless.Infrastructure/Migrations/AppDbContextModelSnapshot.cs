@@ -662,6 +662,18 @@ namespace Shameless.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("DmEnvoyeLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("dm_envoye_le");
+
+                    b.Property<int?>("DmPlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("dm_player_id");
+
+                    b.Property<string>("DmSecret")
+                        .HasColumnType("text")
+                        .HasColumnName("dm_secret");
+
                     b.Property<DateTime?>("EchecDmLe")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("echec_dm_le");

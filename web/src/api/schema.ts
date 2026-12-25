@@ -723,6 +723,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bot/series/{id}/liens-capitaine/{equipe}/dm-envoye": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    equipe: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bot/series/{id}/liens-capitaine/{equipe}/dm-echec": {
         parameters: {
             query?: never;
@@ -8052,6 +8133,10 @@ export interface components {
             sortsLances: null | components["schemas"]["SortsLances"];
             pings: null | components["schemas"]["PingsDuJoueur"];
         };
+        DmResponse: {
+            etat: string;
+            capitaine: null | string;
+        };
         DonneesDuMatch: {
             /** Format: int32 */
             durationSeconds: null | number;
@@ -8098,11 +8183,6 @@ export interface components {
         };
         EchecDmRequest: {
             raison: string;
-        };
-        EchecDmResponse: {
-            raison: string;
-            /** Format: date-time */
-            signaleLe: string;
         };
         EcrireMessageRequest: {
             contenu: null | string;
@@ -8490,8 +8570,8 @@ export interface components {
             lienCapitaineA: string;
             lienCapitaineB: string;
             lienSpectateur: string;
-            echecDmA: null | components["schemas"]["EchecDmResponse"];
-            echecDmB: null | components["schemas"]["EchecDmResponse"];
+            dmA: components["schemas"]["DmResponse"];
+            dmB: components["schemas"]["DmResponse"];
             /** Format: date-time */
             capitaineARejointLe: null | string;
             /** Format: date-time */

@@ -3,10 +3,10 @@ import { CheckIcon, CrownIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from "lucide
 import { Fragment, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { victoiresPourGagner } from "@/components/affiche";
-import { AlerteDmCapitaine } from "@/components/alerte-dm-capitaine";
 import { CodeCompanionPanel } from "@/components/code-companion-panel";
 import { Confirmer } from "@/components/confirmer";
 import { CopyField } from "@/components/copy-field";
+import { EtatDuDm } from "@/components/etat-du-dm";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
@@ -15,7 +15,7 @@ import { lienCapitaineUrl, lienSpectateurUrl } from "@/lib/liens";
 import { parRole } from "@/lib/picker";
 import { cn } from "@/lib/utils";
 
-/** Fréquence de lecture de l'écran : « rejoint » et « prêt » des Capitaines et échecs de DM, comme la Draft de champions. */
+/** Fréquence de lecture de l'écran : « rejoint » et « prêt » des Capitaines et état de leurs DM, comme la Draft de champions. */
 const POLLING_PREPARATION_MS = 3000;
 
 const heureLabel = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -35,7 +35,7 @@ export function PreparationDeSerie({ series }: { series: Series }) {
   const params = { params: { path: { id: series.seriesId } } };
   const [cache, setCache] = useState(false);
   const [demande, setDemande] = useState<Equipe | null>(null);
-  // Relu toutes les 3 s : l'état « rejoint » et « prêt » des Capitaines et les DM que le bot n'a pas pu envoyer.
+  // Relu toutes les 3 s : l'état « rejoint » et « prêt » des Capitaines et l'état de leurs DM.
   const liens = $api.useQuery("get", "/series/{id}/liens", params, { refetchInterval: POLLING_PREPARATION_MS });
   const renouveler = $api.useMutation("post", "/series/{id}/liens/{equipe}/renouveler", {
     onSuccess: (data: Liens) => queryClient.setQueryData(["get", "/series/{id}/liens", params], data),
@@ -78,7 +78,11 @@ export function PreparationDeSerie({ series }: { series: Series }) {
                       Renouveler
                     </Button>
                   </CopyField>
-                  <AlerteDmCapitaine equipe={equipe} liens={liens.data} />
+                  <EtatDuDm
+                    equipe={equipe}
+                    dm={equipe === "A" ? liens.data.dmA : liens.data.dmB}
+                    rejoint={(equipe === "A" ? liens.data.capitaineARejointLe : liens.data.capitaineBRejointLe) != null}
+                  />
                 </div>
               ))}
               <div className="flex flex-col gap-3 rounded-xl bg-plan p-4">

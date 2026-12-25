@@ -20,8 +20,8 @@ public sealed class PublicationWebhooksBotOptions
 /// <summary>
 /// Livre au bot Discord les webhooks de l'outbox (ADR 0013), hors des requêtes qui les produisent :
 /// chaque événement dû est relu, signé avec un timestamp frais et envoyé ; livré, il ne part plus ;
-/// sur 409, 5xx ou panne réseau, il est retenté plus tard avec le même <c>event_id</c> ; refusé
-/// définitivement (4xx) ou trop vieux, il est abandonné.
+/// sur 401, 409, 5xx ou panne réseau, il est retenté plus tard avec le même <c>event_id</c> ; refusé
+/// définitivement (autre 4xx) ou trop vieux, il est abandonné.
 /// </summary>
 public sealed class PublicationWebhooksBotJob : BackgroundService
 {
@@ -81,6 +81,11 @@ public sealed class PublicationWebhooksBotJob : BackgroundService
                 if (!await evenements.TrySaveChangesAsync()) return;
                 continue;
             }
+
+            // Noté avant l'envoi : le bot peut rendre compte du DM pendant l'appel, ou après une panne.
+            if (evenement is { Type: TypeEvenementBot.CaptainLink, Series: { } serie, Equipe: { } equipe }
+                && serie.LienCapitaine(equipe).NoterEnvoiDm(serie.CapitaineOf(equipe)!.Value)
+                && !await evenements.TrySaveChangesAsync()) return;
 
             var webhook = new WebhookDuBot(evenement.EventId, evenement.TypeDuContrat, evenement.OccurredAt, snapshot);
             var resultat = await bot.EnvoyerWebhookAsync(webhook, ct);

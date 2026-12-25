@@ -131,7 +131,8 @@ public sealed class BotDiscordClient : IBotDiscord
             return statut switch
             {
                 >= 200 and < 300 => new ResultatLivraison(LivraisonWebhook.Livree),
-                409 or 408 or 429 or >= 500 => new ResultatLivraison(LivraisonWebhook.ARetenter, $"HTTP {statut}"),
+                // 401 : clés en cours d'échange, ou à corriger dans Admin > Bot.
+                401 or 409 or 408 or 429 or >= 500 => new ResultatLivraison(LivraisonWebhook.ARetenter, $"HTTP {statut}"),
                 _ => new ResultatLivraison(LivraisonWebhook.Refusee, $"HTTP {statut}")
             };
         }

@@ -53,7 +53,7 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
     phrase: "Tu reçois un lien, tu te mets prêt, tu fais la draft.",
     image: splashUrl("MissFortune", 8),
     etapes: [
-      { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6), ecran: "lien", cible: [130, 734, 225, 46] },
+      { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé, sinon c'est l'organisateur. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6), ecran: "lien", cible: [130, 734, 225, 46] },
       { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
       { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [298, 828, 558, 56] },
       { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },

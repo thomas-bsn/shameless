@@ -44,8 +44,8 @@ const liens: Schemas["LiensSerieResponse"] = {
   lienCapitaineA: "secret-a",
   lienCapitaineB: "secret-b",
   lienSpectateur: "secret-spectateur",
-  echecDmA: null,
-  echecDmB: null,
+  dmA: { etat: "en_cours", capitaine: "Kuro" },
+  dmB: { etat: "en_cours", capitaine: "Mina" },
   capitaineARejointLe: null,
   capitaineBRejointLe: null,
   capitaineAPretLe: null,
@@ -144,36 +144,53 @@ describe("Écran de préparation", () => {
     expect(screen.queryByRole("button", { name: /J'ai envoyé/ })).not.toBeInTheDocument();
   });
 
-  it("prévient quand le bot n'a pas pu envoyer le DM d'un Lien capitaine, pour copier le lien à la main", async () => {
-    mockApi({
-      ...routes(serie({ capitaineA: 2, capitaineB: 3 })),
-      "GET /series/5/liens": { ...liens, echecDmB: { raison: "dm_ferme", signaleLe: "2026-10-19T19:05:00Z" } },
-    });
+  const dm = (etat: string, capitaine: string | null = "Mina") => ({
+    ...routes(serie({ capitaineA: 2, capitaineB: 3 })),
+    "GET /series/5/liens": { ...liens, dmB: { etat, capitaine } },
+  });
+
+  it("dit que le bot envoie le lien, puis qu'il est envoyé et à qui, sans alerter", async () => {
+    mockApi(dm("envoye"));
     renderApp("/series/5/preparation");
 
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Le DM du Lien capitaine de l'Équipe B n'est pas parti");
-    expect(alerte).toHaveTextContent("DM fermé");
-    expect(alerte).toHaveTextContent(/copie le lien/i);
+    expect(await screen.findByLabelText("DM du Capitaine de l'Équipe A")).toHaveTextContent("Le bot envoie le lien…");
+    expect(screen.getByLabelText("DM du Capitaine de l'Équipe B")).toHaveTextContent("Envoyé en DM à Mina");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["compte_non_lie", "Mina n'a pas lié son compte Discord."],
+    ["dm_ferme", "Mina n'accepte pas les messages privés."],
+    ["bot_injoignable", "le bot est injoignable ou en erreur."],
+    ["aucun_bot", "cette Série n'est pas reliée au bot."],
+    ["autre", "le bot ne l'a pas envoyé."],
+    ["lien_renouvele", "le lien ou le Capitaine a changé."],
+    ["etat_d_une_api_plus_recente", "le bot ne l'a pas envoyé."],
+  ])("alerte l'organisateur qui doit envoyer le lien lui-même : %s", async (etat, raison) => {
+    mockApi(dm(etat));
+    renderApp("/series/5/preparation");
+
+    expect(await screen.findByRole("alert", { name: "DM du Capitaine de l'Équipe B" })).toHaveTextContent(`À toi de l'envoyer : ${raison}`);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
-  it("explique qu'un compte Discord non lié n'a pas reçu son DM", async () => {
+  it("n'alerte pas pour une Équipe sans Capitaine", async () => {
+    mockApi(dm("sans_capitaine", null));
+    renderApp("/series/5/preparation");
+
+    expect(await screen.findByLabelText("DM du Capitaine de l'Équipe B")).toHaveTextContent("Pas encore de Capitaine");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("ne demande plus d'envoyer un lien que le Capitaine a déjà ouvert", async () => {
     mockApi({
-      ...routes(serie({ capitaineA: 2, capitaineB: 3 })),
-      "GET /series/5/liens": { ...liens, echecDmA: { raison: "compte_non_lie", signaleLe: "2026-10-19T19:05:00Z" } },
+      ...dm("dm_ferme"),
+      "GET /series/5/liens": { ...liens, dmB: { etat: "dm_ferme", capitaine: "Mina" }, capitaineBRejointLe: "2026-10-19T19:05:00Z" },
     });
     renderApp("/series/5/preparation");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Compte Discord non lié");
-  });
-
-  it("n'affiche aucune alerte de DM quand tout est parti ou sans bot", async () => {
-    mockApi(routes(serie({ capitaineA: 2, capitaineB: 3 })));
-    renderApp("/series/5/preparation");
-
-    await screen.findByLabelText("Lien capitaine de l'Équipe A");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await screen.findByLabelText("DM du Capitaine de l'Équipe A");
+    expect(screen.queryByLabelText("DM du Capitaine de l'Équipe B")).not.toBeInTheDocument();
   });
 
   it("montre le Code Companion, le copie et le renouvelle", async () => {

@@ -682,6 +682,87 @@
         }
       }
     },
+    "/bot/series/{id}/liens-capitaine/{equipe}/dm-envoye": {
+      "post": {
+        "tags": [
+          "Bot"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "equipe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bot/series/{id}/liens-capitaine/{equipe}/dm-echec": {
       "post": {
         "tags": [
@@ -10242,6 +10323,24 @@
           }
         }
       },
+      "DmResponse": {
+        "required": [
+          "etat",
+          "capitaine"
+        ],
+        "type": "object",
+        "properties": {
+          "etat": {
+            "type": "string"
+          },
+          "capitaine": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DonneesDuMatch": {
         "required": [
           "durationSeconds",
@@ -10472,22 +10571,6 @@
         "properties": {
           "raison": {
             "type": "string"
-          }
-        }
-      },
-      "EchecDmResponse": {
-        "required": [
-          "raison",
-          "signaleLe"
-        ],
-        "type": "object",
-        "properties": {
-          "raison": {
-            "type": "string"
-          },
-          "signaleLe": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       },
@@ -12170,8 +12253,8 @@
           "lienCapitaineA",
           "lienCapitaineB",
           "lienSpectateur",
-          "echecDmA",
-          "echecDmB",
+          "dmA",
+          "dmB",
           "capitaineARejointLe",
           "capitaineBRejointLe",
           "capitaineAPretLe",
@@ -12192,25 +12275,11 @@
           "lienSpectateur": {
             "type": "string"
           },
-          "echecDmA": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EchecDmResponse"
-              }
-            ]
+          "dmA": {
+            "$ref": "#/components/schemas/DmResponse"
           },
-          "echecDmB": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EchecDmResponse"
-              }
-            ]
+          "dmB": {
+            "$ref": "#/components/schemas/DmResponse"
           },
           "capitaineARejointLe": {
             "type": [
