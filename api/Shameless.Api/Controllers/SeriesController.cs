@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Shameless.Api.Auth;
 using Shameless.Api.Extensions;
 using Shameless.Api.Models.Requests.Series;
 using Shameless.Api.Models.Responses.Series;
@@ -88,11 +90,13 @@ public sealed class SeriesController : ControllerBase
     }
 
     [HttpGet("active")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<ActiveSeriesResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ActiveSeriesResponse>> GetActiveSeries() =>
         new ActiveSeriesResponse(await _seriesService.GetEnCoursAsync());
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<SeriesResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SeriesResponse>> GetSeriesStatus(int id)

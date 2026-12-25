@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { choixDe, type ChoixDImage, type DesComptes, imageDe, type Partie, preparerImage } from "@/lib/apparence";
 import { portraitUrl } from "@/lib/images-de-champion";
+import { skinsQuery } from "@/lib/skins";
 import { cn } from "@/lib/utils";
 
 type Champion = Schemas["ChampionResponse"];
@@ -211,21 +212,9 @@ function ChoixDuChampion({
   );
 }
 
-type Skin = { num: number; name: string; parentSkin?: number };
-
-/** Les skins d'un champion, lus chez Data Dragon (même version que sa vignette) ; les chromas n'ont pas d'illustration. */
+/** Les skins d'un champion. */
 function Skins({ champion, skin, onRetour, onChoisir }: { champion: Champion; skin: number; onRetour: () => void; onChoisir: (skin: number) => void }) {
-  const version = /\/cdn\/([^/]+)\//.exec(champion.imageUrl)?.[1];
-  const skins = useQuery({
-    queryKey: ["skins", version, champion.id],
-    staleTime: Infinity,
-    queryFn: async (): Promise<Skin[]> => {
-      const reponse = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/fr_FR/champion/${champion.id}.json`);
-      if (!reponse.ok) throw new Error("Les skins de ce champion n'ont pas pu être lus.");
-      const { data } = (await reponse.json()) as { data: Record<string, { skins: Skin[] }> };
-      return data[champion.id].skins.filter((s) => s.parentSkin === undefined);
-    },
-  });
+  const skins = useQuery(skinsQuery(champion));
 
   return (
     <div className="flex flex-col gap-3">

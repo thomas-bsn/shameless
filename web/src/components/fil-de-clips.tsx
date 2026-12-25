@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dateHeureLabel } from "@/lib/dates";
-import { sessionQuery } from "@/lib/session";
+import { sessionQuery, useConnecte } from "@/lib/session";
 import { grouperParSoiree, libelleDeGame, soireeLabel, tailleLabel } from "@/lib/clips";
 
 type Clip = Schemas["ClipDeLaListe"];
@@ -264,6 +264,7 @@ export function Lecteur({
   onChanger: () => void;
   onFermer: () => void;
 }) {
+  const connecte = useConnecte();
   const rang = ordre.findIndex((c) => c.id === clip.id);
   const precedent = ordre[rang - 1];
   const suivant = ordre[rang + 1];
@@ -291,10 +292,12 @@ export function Lecteur({
                 </Link>
               </Button>
             )}
-            <Button size="sm" variant="ghost" onClick={onChanger}>
-              Changer de game
-            </Button>
-            {clip.gameId != null && <RetirerClip clip={clip} onRetire={onFermer} />}
+            {connecte && (
+              <Button size="sm" variant="ghost" onClick={onChanger}>
+                Changer de game
+              </Button>
+            )}
+            {connecte && clip.gameId != null && <RetirerClip clip={clip} onRetire={onFermer} />}
           </div>
           <Button size="icon" variant="outline" aria-label="Clip suivant" disabled={!suivant} onClick={() => suivant && onChoisir(suivant)}>
             <ChevronRightIcon />

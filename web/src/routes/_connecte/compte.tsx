@@ -25,8 +25,10 @@ import { useTheme } from "@/lib/theme";
 import { useDeconnexion } from "@/lib/use-deconnexion";
 import { useJoueurs } from "@/lib/use-joueurs";
 import { cn } from "@/lib/utils";
+import { exigerSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_connecte/compte")({
+  beforeLoad: exigerSession,
   component: Compte,
 });
 

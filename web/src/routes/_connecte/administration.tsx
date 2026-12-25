@@ -11,6 +11,7 @@ import { useATraiter } from "@/components/administration/use-a-traiter";
 import { Page } from "@/components/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { exigerSession } from "@/lib/session";
 
 /** Les onglets, dans l'ordre. Le premier est celui par défaut (pas de paramètre dans l'adresse). */
 const ONGLETS = [
@@ -27,6 +28,7 @@ const onglets: string[] = ONGLETS.map((o) => o.id);
 const ONGLET_PAR_DEFAUT = ONGLETS[0].id;
 
 export const Route = createFileRoute("/_connecte/administration")({
+  beforeLoad: exigerSession,
   validateSearch: (search: Record<string, unknown>): { onglet?: string } =>
     typeof search.onglet === "string" && search.onglet !== ONGLET_PAR_DEFAUT && onglets.includes(search.onglet)
       ? { onglet: search.onglet }

@@ -13,17 +13,26 @@ import { Label } from "@/components/ui/label";
 import { roleLabel } from "@/lib/ranks";
 
 /** Ajout d'un Joueur : prénom et RiotId, compte Riot vérifié (rang, rôle) avant l'enregistrement. */
-export function AddPlayerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function AddPlayerDialog({
+  open,
+  onOpenChange,
+  onAjoute,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Que faire du nouveau Joueur ; par défaut, ouvrir sa fiche. */
+  onAjoute?: (playerId: number) => void;
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <AddPlayerForm onCancel={() => onOpenChange(false)} onSaved={() => onOpenChange(false)} />
+        <AddPlayerForm onCancel={() => onOpenChange(false)} onSaved={() => onOpenChange(false)} onAjoute={onAjoute} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function AddPlayerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: () => void }) {
+function AddPlayerForm({ onCancel, onSaved, onAjoute }: { onCancel: () => void; onSaved: () => void; onAjoute?: (playerId: number) => void }) {
   const [prenom, setPrenom] = useState("");
   const [riotId, setRiotId] = useState("");
   // Le RiotId vérifié : modifier le champ ensuite masque le résultat.
@@ -42,7 +51,8 @@ function AddPlayerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ["get", "/players"] });
       onSaved();
-      await navigate({ to: "/joueurs/$playerId", params: { playerId: String(created.id) } });
+      if (onAjoute) onAjoute(created.id);
+      else await navigate({ to: "/joueurs/$playerId", params: { playerId: String(created.id) } });
     },
   });
 

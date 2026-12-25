@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Shameless.Api.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Shameless.Application.Services;
 using Shameless.Application.Votes;
@@ -18,6 +20,7 @@ public sealed class HallDeLaHonteController : ControllerBase
     /// titré ; les ex æquo partagent le même rang (1, 1, 3).
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<HallDeLaHonte>(StatusCodes.Status200OK)]
     public async Task<ActionResult<HallDeLaHonte>> Get() => await _hall.GetAsync();
 }

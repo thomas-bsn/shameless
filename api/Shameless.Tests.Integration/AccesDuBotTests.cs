@@ -68,7 +68,7 @@ public class AccesDuBotTests(ApiFactory factory) : IntegrationTest(factory)
     {
         var bot = Factory.CreateBotClient();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await bot.GetAsync("/players", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await bot.GetAsync("/games/1", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await bot.GetAsync("/players/me", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await bot.GetAsync("/games/pending", Ct)).StatusCode);
     }
 }

@@ -53,7 +53,7 @@ export function BoutonDiscord({ retour, court = false }: { retour: string; court
     <Button asChild size={court ? "default" : "lg"} className="bg-discord text-[#fff] hover:brightness-110">
       <a href={loginUrl(retour)}>
         <img src="/logos/discord.svg" alt="" className={court ? "size-6" : "size-7"} />
-        {court ? "Se connecter" : "Se connecter avec Discord"}
+        {court ? <span className="max-sm:sr-only">Se connecter</span> : "Se connecter avec Discord"}
       </a>
     </Button>
   );

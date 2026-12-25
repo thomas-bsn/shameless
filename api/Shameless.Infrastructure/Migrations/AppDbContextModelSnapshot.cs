@@ -1185,9 +1185,17 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("fermeture_soiree_minutes");
 
+                    b.Property<bool?>("FondEnClips")
+                        .HasColumnType("boolean")
+                        .HasColumnName("fond_en_clips");
+
                     b.Property<string>("FuseauHoraire")
                         .HasColumnType("text")
                         .HasColumnName("fuseau_horaire");
+
+                    b.Property<bool?>("SitePublic")
+                        .HasColumnType("boolean")
+                        .HasColumnName("site_public");
 
                     b.Property<int?>("TailleMaxClipMo")
                         .HasColumnType("integer")

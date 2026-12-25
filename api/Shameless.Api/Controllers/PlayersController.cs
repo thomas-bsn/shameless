@@ -27,6 +27,7 @@ public sealed class PlayersController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<List<PlayerDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPlayers()
     {
@@ -35,6 +36,7 @@ public sealed class PlayersController : ControllerBase
     }
 
     [HttpGet("{playerId:int}")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<PlayerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetPlayer(int playerId)
@@ -50,6 +52,7 @@ public sealed class PlayersController : ControllerBase
     /// soirée, jour) et filtrent (rôle, série, champion, résultat) la liste seulement.
     /// </summary>
     [HttpGet("{playerId:int}/fiche")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<FicheJoueur>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetFiche(
@@ -193,6 +196,7 @@ public sealed class PlayersController : ControllerBase
 
     /// <summary>Le cost du Joueur pour le mois en cours, avec le détail de son calcul (ADR 0012).</summary>
     [HttpGet("{playerId:int}/cost")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<PlayerCostResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetPlayerCost(int playerId)
@@ -203,6 +207,7 @@ public sealed class PlayersController : ControllerBase
 
     /// <summary>Le cost de chaque mois du Joueur conservé dans l'historique, du plus ancien au plus récent.</summary>
     [HttpGet("{playerId:int}/cost/historique")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<PlayerCostHistoryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetPlayerCostHistory(int playerId)

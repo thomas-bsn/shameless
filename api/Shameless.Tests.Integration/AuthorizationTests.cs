@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Shameless.Api.Auth;
@@ -17,6 +18,7 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
         "GET health",
         "GET champions",
         "GET catalogue",
+        "GET instance",
         "GET companion/administrateurs",
         "POST liaison-bot"
     ];
@@ -30,12 +32,13 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
     ];
 
     /// <summary>Comment une route s'ouvre sans session.</summary>
-    private enum Ouverture { Session, Lien, CodeCompanion, Bot }
+    private enum Ouverture { Session, Lecture, Lien, CodeCompanion, Bot }
 
     private static Ouverture OuvertureDe(RouteEndpoint e) =>
         e.Metadata.GetMetadata<AccesParLienAttribute>() != null ? Ouverture.Lien
         : e.Metadata.GetMetadata<AccesParCodeCompanionAttribute>() != null ? Ouverture.CodeCompanion
         : e.Metadata.GetMetadata<AccesParBotAttribute>() != null ? Ouverture.Bot
+        : e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => a.Policy == Policies.Lecture) ? Ouverture.Lecture
         : Ouverture.Session;
 
     /// <summary>
@@ -80,6 +83,41 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
             Assert.True(response.StatusCode == HttpStatusCode.Unauthorized,
                 $"{method} {route} returned {(int)response.StatusCode} without a session");
         }
+    }
+
+    /// <summary>La liste est écrite ici : ouvrir une route de plus aux visiteurs doit se voir dans ce test.</summary>
+    [Fact]
+    public async Task Un_visiteur_lit_ces_routes_seulement_et_seulement_quand_le_site_est_public()
+    {
+        var client = Factory.CreateAnonymousClient();
+        var endpoints = Endpoints(Ouverture.Lecture);
+        Assert.Equal(
+            [
+                "GET classements/5v5", "GET classements/soloq", "GET clips", "GET clips/fond", "GET clips/{id:int}/fichier",
+                "GET games/history/{year}/{month}", "GET games/{gameId:int}/clips", "GET games/{gameId:int}/draft-champions",
+                "GET games/{id:int}", "GET games/{id:int}/pronostics", "GET games/{id:int}/replay", "GET games/{id:int}/votes",
+                "GET hall-de-la-honte", "GET players", "GET players/{playerId:int}", "GET players/{playerId:int}/cost",
+                "GET players/{playerId:int}/cost/historique", "GET players/{playerId:int}/fiche", "GET series/active",
+                "GET series/{id:int}", "GET soirees/open", "GET soirees/{id:int}/series"
+            ],
+            endpoints.Select(e => $"{e.Method} {e.Route}").Order(StringComparer.Ordinal));
+
+        async Task<List<HttpStatusCode>> StatutsAsync()
+        {
+            var statuts = new List<HttpStatusCode>();
+            foreach (var (method, route) in endpoints)
+                statuts.Add((await client.SendAsync(AnyRequest(method, route), Ct)).StatusCode);
+            return statuts;
+        }
+
+        Assert.DoesNotContain(HttpStatusCode.Unauthorized, await StatutsAsync());
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/instance", Ct)).GetProperty("sitePublic").GetBoolean());
+
+        await FermerLeSiteAsync();
+
+        Assert.All(await StatutsAsync(), statut => Assert.Equal(HttpStatusCode.Unauthorized, statut));
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/instance", Ct)).GetProperty("sitePublic").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await Factory.CreateSignedInClient().GetAsync("/players", Ct)).StatusCode);
     }
 
     [Fact]

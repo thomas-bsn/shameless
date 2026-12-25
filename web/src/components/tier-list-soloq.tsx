@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { anime } from "@/lib/anime";
 import { matchesPlayerOrRole } from "@/lib/players";
 import { rankLabel, tierName } from "@/lib/ranks";
-import { displayRank, groupBySoloQTier, rankScore, soloQLevel } from "@/lib/soloq";
+import { displayRank, groupBySoloQTier, type Rank, rankScore, soloQLevel } from "@/lib/soloq";
 import { useLargeur } from "@/lib/use-largeur";
 
 type Joueur = Schemas["PlayerDto"];
@@ -41,6 +41,7 @@ export function TierListSoloQ({ joueurs, recherche }: { joueurs: Joueur[]; reche
       {rangs.map(({ tier, players }) => (
         <Rang key={tier} tier={tier} joueurs={players} place={place} mediane={players.some((j) => j.id === repere?.avant) ? repere : undefined} />
       ))}
+      {mediane && <PostItMediane {...mediane} />}
     </div>
   );
 }
@@ -113,6 +114,20 @@ function Rang({ tier, joueurs, place, mediane }: { tier: string; joueurs: Joueur
         </ul>
       </div>
     </section>
+  );
+}
+
+/** Collé au bord de l'écran, il suit le défilement : le rang médian, et ce qu'il veut dire. */
+function PostItMediane({ tier, division, lp }: Rank) {
+  return (
+    <aside aria-label="Médiane du groupe" className="fixed right-3 bottom-3 z-20 flex max-w-60 rotate-2 items-center gap-3 rounded-sm border-t-4 border-or bg-plan2 px-4 py-3 shadow-2xl max-sm:gap-2 max-sm:px-3 max-sm:py-2 sm:right-6 sm:bottom-6">
+      <RankIcon tier={tier} className="size-11 shrink-0 max-sm:size-8" />
+      <div>
+        <p className="text-xs text-doux">Médiane du groupe</p>
+        <p className="titre text-2xl text-or max-sm:text-xl">{rankLabel(tier, division, lp)}</p>
+        <p className="mt-1 text-xs text-zinc-300 max-sm:hidden">La moitié des joueurs classés est au-dessus.</p>
+      </div>
+    </aside>
   );
 }
 

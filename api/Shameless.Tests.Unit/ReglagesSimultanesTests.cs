@@ -35,7 +35,7 @@ public class ReglagesSimultanesTests
             Options.Create(new FermetureAutomatiqueSoireeOptions()), votes, Options.Create(new ClipsOptions()), Options.Create(new InstanceOptions()));
         var base_ = new ReglagesEnMemoire();
         ReglagesInstanceService Service() => new(base_, enService, null!, new EphemeralDataProtectionProvider(), NullLogger<ReglagesInstanceService>.Instance);
-        Task Voter(int minutes) => Service().ModifierAsync(new ReglagesVoulus(null, null, null, minutes, null, null));
+        Task Voter(int minutes) => Service().ModifierAsync(new ReglagesVoulus(null, null, null, minutes, null, null, null, null));
 
         await CroiserAsync(base_.Pause, () => Voter(5), () => Voter(7));
 

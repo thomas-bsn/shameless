@@ -63,8 +63,10 @@ public static class AuthenticationExtensions
             });
 
         services.AddScoped<IAuthorizationHandler, AdminHandler>();
+        services.AddSingleton<IAuthorizationHandler, LectureHandler>();
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(Policies.Lecture, policy => policy.AddRequirements(new LectureRequirement()))
             .AddPolicy(Policies.Admin, policy => policy.RequireAuthenticatedUser().AddRequirements(new AdminRequirement()))
             .AddPolicy(Policies.Superadmin, policy => policy.RequireAuthenticatedUser().AddRequirements(new AdminRequirement(SuperadminSeulement: true)));
 

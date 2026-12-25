@@ -4,6 +4,7 @@ import { CalendarDaysIcon, CircleHelpIcon, ClapperboardIcon, MonitorDownIcon, Sh
 import type { ReactNode } from "react";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { SessionMenu } from "@/components/session-menu";
+import { instanceQuery } from "@/lib/instance";
 import { sessionQuery } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -32,16 +33,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { total: aTraiter } = useATraiter({ enabled: session.data?.isAdmin === true });
   const chemin = useRouterState({ select: (state) => state.location.pathname });
   const ici = (to: string, aussi: readonly string[]) => [to, ...aussi].some((p) => chemin === p || chemin.startsWith(`${p}/`));
-  // Sans compte, l'accueil et la connexion prennent tout l'écran ; seules l'aide et la page du Companion gardent l'en-tête.
+  const instance = useQuery(instanceQuery);
   const visiteur = session.data === null;
-  if (visiteur && !ici("/tutoriel", ["/companion"])) return <main>{children}</main>;
+  // Sur un site privé, un visiteur n'a que l'aide et la page du Companion : pas de navigation.
+  const ferme = visiteur && !instance.data?.sitePublic;
+  if (visiteur && (ici("/connexion", []) || (ferme && !ici("/tutoriel", ["/companion"])))) return <main>{children}</main>;
 
   return (
     <>
       <header className="sticky top-0 z-40 flex h-16 items-center gap-1 bg-fond px-3 sm:gap-6 sm:px-6">
         <Marque />
         <nav aria-label="Navigation principale" className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-          {!visiteur &&
+          {!ferme &&
             navigation.map(({ to, label, icone: Icone, aussi }) => {
               const actif = ici(to, aussi);
               const aide = to === "/tutoriel";

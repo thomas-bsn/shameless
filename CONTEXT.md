@@ -13,6 +13,9 @@ mots, avec ce sens-là. Un terme nouveau ou qui change de sens est ajouté ici.
 - **Utilisateur** : une personne connectée avec son compte Discord. Seul moyen de  
 connexion. Entité `User` (DiscordId, DiscordUsername, AvatarUrl, bannière, rôle), créée à  
 la première connexion.
+- **Visiteur** : une personne sans session. Quand le site est **public** (réglage de l'Instance, par  
+défaut), il lit tout, sauf l'administration et les liens d'une Série ; agir demande toujours une  
+session. Quand il est **privé**, il ne voit que l'aide et la page du Companion (ADR 0027).
 - **Compte Discord** : ce qu'un Utilisateur présente de lui : pseudo, photo, bannière.  
 Ils sont relus depuis Discord à chaque connexion, et à la demande depuis le Profil.
 Sans choix de sa part, sa photo est l'icône du Compte Riot de son Joueur, à défaut celle de

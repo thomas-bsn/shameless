@@ -25,8 +25,10 @@ import {
 import { outcomeLabel, pendingGame, replacementCandidates, sideLabel } from "@/lib/series";
 import { sideTextClass } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
+import { exigerSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_connecte/series/$seriesId_/organisateur")({
+  beforeLoad: exigerSession,
   component: EspaceOrganisateurPage,
 });
 

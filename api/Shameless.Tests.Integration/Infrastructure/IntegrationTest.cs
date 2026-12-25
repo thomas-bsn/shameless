@@ -38,6 +38,10 @@ public abstract class IntegrationTest(ApiFactory factory) : IAsyncLifetime
         await ReadJsonAsync(await Factory.CreateSignedInClient(discordId)
             .PostAsJsonAsync("/players/link", new { playerId }, Ct));
 
+    /// <summary>Passe le site en privé (ADR 0027) : sans session, plus aucune lecture.</summary>
+    protected async Task FermerLeSiteAsync() =>
+        await ReadJsonAsync(await Factory.CreateAdminClient().PutAsJsonAsync("/administration/reglages", new { sitePublic = false }, Ct));
+
     /// <summary>Ouvre une Soirée et renvoie son id.</summary>
     protected async Task<int> OpenSoireeAsync(HttpClient client)
     {

@@ -33,13 +33,15 @@ public sealed class ReglagesEnService(
     public string? Cle => string.IsNullOrWhiteSpace(riot.Value.ApiKey) ? null : riot.Value.ApiKey;
 
     /// <summary>Les replis, dans les unités de l'écran.</summary>
-    public (bool Active, int Heures, int FermetureMinutes, int VoteMinutes, int ClipMo, string Fuseau) Replis { get; } = (
+    public (bool Active, int Heures, int FermetureMinutes, int VoteMinutes, int ClipMo, string Fuseau, bool SitePublic, bool FondEnClips) Replis { get; } = (
         actualisation.Value.Active,
         (int)actualisation.Value.Intervalle.TotalHours,
         (int)soiree.Value.AutoCloseAfter.TotalMinutes,
         (int)votes.Value.Duree.TotalMinutes,
         (int)(clips.Value.MaxFileSizeBytes / Mo),
-        instance.Value.TimeZone);
+        instance.Value.TimeZone,
+        instance.Value.SitePublic,
+        instance.Value.FondEnClips);
 
     public void Appliquer(ReglagesInstance reglages, string? cle)
     {
@@ -50,5 +52,7 @@ public sealed class ReglagesEnService(
         votes.Value.Duree = TimeSpan.FromMinutes(reglages.DureeDuVoteMinutes ?? Replis.VoteMinutes);
         clips.Value.MaxFileSizeBytes = reglages.TailleMaxClipMo is { } mo ? (long)mo * Mo : _octetsParDefaut;
         instance.Value.TimeZone = reglages.FuseauHoraire ?? Replis.Fuseau;
+        instance.Value.SitePublic = reglages.SitePublic ?? Replis.SitePublic;
+        instance.Value.FondEnClips = reglages.FondEnClips ?? Replis.FondEnClips;
     }
 }

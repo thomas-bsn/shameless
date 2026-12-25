@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Shameless.Api.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Shameless.Application.Services;
 using Shameless.Application.Votes;
@@ -18,6 +20,7 @@ public sealed class VotesController : ControllerBase
     /// fois les votes clos, 10 minutes après la fin de la Game.
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<ResultatsDesVotes>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<ResultatsDesVotes>> GetResultats(int id) =>

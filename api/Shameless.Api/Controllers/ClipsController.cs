@@ -21,6 +21,7 @@ public sealed class ClipsController : ControllerBase
 
     /// <summary>Les clips rattachés à une game, du plus ancien au plus récent publié.</summary>
     [HttpGet("games/{gameId:int}/clips")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<List<ClipResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<List<ClipResponse>>> GetDeLaGame(int gameId) =>
@@ -34,6 +35,7 @@ public sealed class ClipsController : ControllerBase
     /// <c>sansGame</c> et <c>masques</c> (masqués du Fond ou non).
     /// </summary>
     [HttpGet("clips")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<ClipsPage>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<ClipsPage>> Lister(
@@ -60,6 +62,7 @@ public sealed class ClipsController : ControllerBase
     /// Les clips du Fond : au plus 30 clips non masqués du Fond, tirés au hasard côté serveur.
     /// </summary>
     [HttpGet("clips/fond")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<List<ClipDuFond>>(StatusCodes.Status200OK)]
     public async Task<List<ClipDuFond>> GetDuFond() => await _clips.GetDuFondAsync();
 
@@ -139,6 +142,7 @@ public sealed class ClipsController : ControllerBase
     /// La vidéo d'un clip, avec les requêtes de plage (<c>Range</c>) pour se déplacer dans la lecture.
     /// </summary>
     [HttpGet("clips/{id:int}/fichier")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<FileResult>(StatusCodes.Status200OK, "video/mp4", "video/webm", "video/quicktime")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetFichier(int id) =>

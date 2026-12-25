@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { AddPlayerDialog } from "@/components/add-player-dialog";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { Page } from "@/components/page";
 import { DraftDesJoueurs, PileOuFace } from "@/components/picker-draft";
@@ -25,9 +26,11 @@ import { matchesPlayer } from "@/lib/players";
 import { roleDeJeu } from "@/lib/ranks";
 import { costTierTexte } from "@/lib/tier-styles";
 import { cn } from "@/lib/utils";
+import { exigerSession } from "@/lib/session";
 
 // « soiree_ » : la page n'est pas imbriquée dans le layout de l'écran Soirée.
 export const Route = createFileRoute("/_connecte/soiree_/picker")({
+  beforeLoad: exigerSession,
   component: PickerPage,
 });
 
@@ -143,6 +146,7 @@ function Selection({ picker, onDone, onCancel }: { picker: Picker | null; onDone
   const [selected, setSelected] = useState<number[]>(picker?.players.map((p) => p.playerId) ?? []);
   const [search, setSearch] = useState("");
   const [tous, setTous] = useState(false);
+  const [ajout, setAjout] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
   const refresh = usePickerRefresh();
   const select = $api.useMutation("put", "/soirees/open/picker/selection", {
@@ -203,6 +207,10 @@ function Selection({ picker, onDone, onCancel }: { picker: Picker | null; onDone
             <HeadphonesIcon />
             Ajouter ceux en vocal
           </Button>
+          <Button variant="outline" onClick={() => setAjout(true)}>
+            <UserPlusIcon />
+            Nouveau joueur
+          </Button>
           <div className="relative">
             <SearchIcon aria-hidden className="pointer-events-none absolute top-3 left-3.5 size-5 text-doux" />
             <Input
@@ -221,6 +229,8 @@ function Selection({ picker, onDone, onCancel }: { picker: Picker | null; onDone
           </div>
         </div>
       </div>
+      {/* Le nouveau venu est coché d'office, s'il reste une place. */}
+      <AddPlayerDialog open={ajout} onOpenChange={setAjout} onAjoute={(id) => setSelected((current) => ajouterCandidats(current, [id], SELECTION_SIZE))} />
       {vocal.isError && <ErrorAlert error={vocal.error} />}
       {vocal.data && <CandidatsVocauxAjoutes candidats={vocal.data} />}
       {players.isPending ? (

@@ -34,5 +34,11 @@ public sealed class InstanceOptions
     /// <summary>Fuseau IANA de l'Instance (<c>SHAMELESS_TIMEZONE</c>), <c>Europe/Paris</c> par défaut.</summary>
     public string TimeZone { get; set; } = "Europe/Paris";
 
+    /// <summary>Tout le monde lit le site ; false : il faut se connecter avec Discord. Agir demande toujours une session.</summary>
+    public bool SitePublic { get; set; } = true;
+
+    /// <summary>Les Clips passent en fond de « Ce soir » ; false : des illustrations de champions au hasard.</summary>
+    public bool FondEnClips { get; set; } = true;
+
     public TimeZoneInfo Fuseau() => TimeZoneInfo.FindSystemTimeZoneById(TimeZone);
 }

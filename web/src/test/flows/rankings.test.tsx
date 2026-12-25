@@ -93,6 +93,7 @@ describe("Joueurs en escalier", () => {
     expect(repere).toHaveTextContent("Médiane du groupe : Gold III · 50 LP");
     // Posé juste avant le premier joueur sous la médiane.
     expect(within(repere.closest("li")!).getByRole("link")).toHaveTextContent("Éva");
+    expect(screen.getByRole("complementary", { name: "Médiane du groupe" })).toHaveTextContent("Gold III · 50 LP");
 
     await userEvent.click(screen.getByRole("button", { name: "Cost" }));
     await waitFor(() => expect(router.state.location.search).toEqual({}));

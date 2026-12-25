@@ -81,7 +81,7 @@ public class LiensAccesTests(ApiFactory factory) : IntegrationTest(factory)
 
         Assert.Equal(HttpStatusCode.OK, resolu.StatusCode);
         Assert.False(resolu.Headers.Contains("Set-Cookie"));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await capitaine.GetAsync($"/series/{serie.SeriesId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await capitaine.GetAsync($"/series/{serie.SeriesId}/liens", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await capitaine.GetAsync($"/series/{serie.SeriesId}/liens?lien={lien}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await capitaine.GetAsync("/auth/me", Ct)).StatusCode);
     }

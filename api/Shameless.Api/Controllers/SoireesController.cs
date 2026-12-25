@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Shameless.Api.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Shameless.Api.Extensions;
 using Shameless.Api.Models.Responses.Soiree;
@@ -21,6 +23,7 @@ public sealed class SoireesController : ControllerBase
     }
 
     [HttpGet("open")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<OpenSoireeResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<OpenSoireeResponse>> GetOpen()
     {
@@ -32,6 +35,7 @@ public sealed class SoireesController : ControllerBase
 
     /// <summary>Les Séries d'une Soirée et leur issue, de la plus ancienne à la plus récente.</summary>
     [HttpGet("{id:int}/series")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<SoireeSeriesResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<SoireeSeriesResponse>> GetSeries(int id)

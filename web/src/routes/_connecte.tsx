@@ -1,12 +1,12 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { sessionQuery } from "@/lib/session";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { instanceQuery } from "@/lib/instance";
+import { exigerSession, sessionQuery } from "@/lib/session";
 
-/** Toutes les routes sous ce layout demandent une session ; sinon, direction la connexion. */
+/** Les pages du site : ouvertes à tous quand il est public (ADR 0027), sinon à une session. Celles qui agissent l'exigent toujours. */
 export const Route = createFileRoute("/_connecte")({
   beforeLoad: async ({ context, location }) => {
-    const user = await context.queryClient.ensureQueryData(sessionQuery);
-    if (!user) throw redirect({ to: "/connexion", search: { redirect: location.href } });
-    return { user };
+    if (await context.queryClient.ensureQueryData(sessionQuery)) return;
+    if (!(await context.queryClient.ensureQueryData(instanceQuery)).sitePublic) await exigerSession({ context, location });
   },
   component: Outlet,
 });

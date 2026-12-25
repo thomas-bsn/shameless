@@ -1,5 +1,6 @@
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { createRouter, type RouterHistory } from "@tanstack/react-router";
+import { instanceQuery } from "@/lib/instance";
 import { problemStatus } from "@/lib/problem";
 import { sessionQuery } from "@/lib/session";
 import { routeTree } from "./routeTree.gen";
@@ -12,6 +13,8 @@ export function createApp(history?: RouterHistory) {
       onError: (error, query) => {
         if (problemStatus(error) !== 401 || query.queryKey[0] === sessionQuery.queryKey[0]) return;
         queryClient.setQueryData(sessionQuery.queryKey, null);
+        // Le site a pu passer en privé pendant la visite.
+        queryClient.removeQueries({ queryKey: instanceQuery.queryKey });
         void router.invalidate();
       },
     }),

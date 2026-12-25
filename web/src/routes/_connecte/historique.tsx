@@ -266,7 +266,7 @@ function Soiree({
       </header>
 
       <Page className="flex flex-col gap-12 pt-6 pb-0">
-        {sansGame.map((c) => (
+        {session.data && sansGame.map((c) => (
           <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-or px-4 py-2 text-black">
             <span className="font-medium">Un clip de {c.auteurNom} cherche sa game. C'était laquelle ?</span>
             <span className="flex gap-2">

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CircleHelpIcon, DoorClosedIcon, PlayIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { BoutonDiscord } from "@/components/accueil-visiteur";
 import { Affiche, victoiresPourGagner } from "@/components/affiche";
 import { Confirmer } from "@/components/confirmer";
 import { useFond } from "@/components/fond";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { guideVu } from "@/lib/guide-vu";
 import { parRole, pickerProgress, pickerStep } from "@/lib/picker";
 import { avecRolesJoues, outcomeLabel } from "@/lib/series";
+import { useConnecte } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_connecte/soiree/")({
@@ -29,6 +31,7 @@ function SoireePage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["get", "/soirees/open"] });
   const fermer = $api.useMutation("post", "/soirees/{id}/close", { onSuccess: refresh });
   const [confirmation, setConfirmation] = useState(false);
+  const connecte = useConnecte();
 
   if (open.isPending) return <Page><LoadingRows /></Page>;
   if (open.isError) return <Page><ErrorAlert error={open.error} /></Page>;
@@ -40,12 +43,12 @@ function SoireePage() {
     <>
       <SoireeEnCours
         soiree={soiree}
-        action={
+        action={connecte && (
           <Button variant="ghost" className="text-rouge hover:text-rouge" disabled={fermer.isPending} onClick={() => setConfirmation(true)}>
             <DoorClosedIcon />
             <span className="max-sm:sr-only">Fermer la soirée</span>
           </Button>
-        }
+        )}
       />
       {fermer.isError && <Page><ErrorAlert error={fermer.error} /></Page>}
       {confirmation && (
@@ -67,6 +70,7 @@ function SoireePage() {
 /** Personne ne joue encore : l'invitation à ouvrir la soirée, sur les Clips de l'Instance. */
 function SoireeFermee({ onOuverte }: { onOuverte: () => Promise<void> }) {
   const { fond, carte } = useFond();
+  const connecte = useConnecte();
   const ouvrir = $api.useMutation("post", "/soirees", { onSuccess: onOuverte });
 
   return (
@@ -82,10 +86,14 @@ function SoireeFermee({ onOuverte }: { onOuverte: () => Promise<void> }) {
           </h1>
           {ouvrir.isError && <ErrorAlert error={ouvrir.error} />}
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" disabled={ouvrir.isPending} onClick={() => ouvrir.mutate({})}>
-              <PlayIcon className="fill-current" />
-              Ouvrir une soirée
-            </Button>
+            {connecte ? (
+              <Button size="lg" disabled={ouvrir.isPending} onClick={() => ouvrir.mutate({})}>
+                <PlayIcon className="fill-current" />
+                Ouvrir une soirée
+              </Button>
+            ) : (
+              <BoutonDiscord retour="/soiree" />
+            )}
             {!guideVu() && (
               <Button asChild size="lg" variant="outline">
                 <Link to="/tutoriel">
@@ -95,7 +103,7 @@ function SoireeFermee({ onOuverte }: { onOuverte: () => Promise<void> }) {
               </Button>
             )}
           </div>
-          <p className="text-zinc-200">Elle se ferme à la main, ou toute seule après un moment sans game.</p>
+          <p className="text-zinc-200">{connecte ? "Elle se ferme à la main, ou toute seule après un moment sans game." : "Connecte-toi pour ouvrir une soirée."}</p>
         </div>
         {carte}
       </div>
@@ -141,6 +149,7 @@ function SoireeEnCours({ soiree, action }: { soiree: Schemas["SoireeResponse"]; 
 function SerieEnCours({ series, index }: { series: Series; index: number }) {
   const gameIndex = series.games.findIndex((g) => g.status === "pending");
   const pending = series.games[gameIndex];
+  const connecte = useConnecte();
   const params = { seriesId: String(series.seriesId) };
   const lames = (equipe: "A" | "B") =>
     parRole(avecRolesJoues(equipe === "A" ? series.teamA : series.teamB, series.games, equipe)).map((p) => ({
@@ -175,16 +184,20 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 pt-5 sm:px-6">
         <p className="titre text-3xl">{pending ? `Game ${gameIndex + 1} en cours` : `La game ${series.games.length + 1} se prépare`}</p>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link to="/series/$seriesId/organisateur" params={params}>Piloter la série</Link>
-          </Button>
-          <Button asChild>
-            {pending ? (
-              <Link to="/games/$gameId" params={{ gameId: String(pending.id) }}>Voir la game {gameIndex + 1}</Link>
-            ) : (
-              <Link to="/series/$seriesId/preparation" params={params}>Liens et code</Link>
-            )}
-          </Button>
+          {connecte && (
+            <Button asChild variant="outline">
+              <Link to="/series/$seriesId/organisateur" params={params}>Piloter la série</Link>
+            </Button>
+          )}
+          {(pending || connecte) && (
+            <Button asChild>
+              {pending ? (
+                <Link to="/games/$gameId" params={{ gameId: String(pending.id) }}>Voir la game {gameIndex + 1}</Link>
+              ) : (
+                <Link to="/series/$seriesId/preparation" params={params}>Liens et code</Link>
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </section>
@@ -193,18 +206,19 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
 
 /** Former les Équipes de la Série suivante, ou reprendre là où on en était. */
 function ProchaineSerie({ picker, seule }: { picker: Schemas["PickerResponse"] | null; seule: boolean }) {
+  const connecte = useConnecte();
   return (
     <section aria-label="Prochaine série" className={cn("flex flex-wrap items-end justify-between gap-5", !seule && "rounded-xl bg-plan p-5")}>
       <div>
         <h1 className={cn("titre", seule ? "text-[clamp(56px,8vw,110px)]" : "text-4xl")}>{seule ? "Qui joue ?" : "La série d'après"}</h1>
-        <p className="mt-2 text-lg text-zinc-300">{picker ? `Déjà commencé : ${pickerProgress(picker)}.` : "Choisis dix joueurs, puis fais les équipes."}</p>
+        <p className="mt-2 text-lg text-zinc-300">{picker ? `Déjà commencé : ${pickerProgress(picker)}.` : connecte ? "Choisis dix joueurs, puis fais les équipes." : "Les équipes ne sont pas encore faites."}</p>
       </div>
-      <Button asChild size={seule ? "lg" : "default"}>
+      {connecte && <Button asChild size={seule ? "lg" : "default"}>
         <Link to="/soiree/picker">
           <UsersIcon />
           {picker ? "Reprendre les équipes" : "Former les équipes"}
         </Link>
-      </Button>
+      </Button>}
     </section>
   );
 }

@@ -48,8 +48,9 @@ public class ClipsListeTests(ApiFactory factory) : IntegrationTest(factory)
         page.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToList();
 
     [Fact]
-    public async Task La_liste_exige_une_session()
+    public async Task La_liste_exige_une_session_quand_le_site_est_prive()
     {
+        await FermerLeSiteAsync();
         var reponse = await Factory.CreateClient().GetAsync("/clips", Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, reponse.StatusCode);

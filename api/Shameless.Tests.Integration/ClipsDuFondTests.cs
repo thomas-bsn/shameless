@@ -99,8 +99,9 @@ public class ClipsDuFondTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Le_fond_exige_une_session()
+    public async Task Le_fond_exige_une_session_quand_le_site_est_prive()
     {
+        await FermerLeSiteAsync();
         var reponse = await Factory.CreateClient().GetAsync("/clips/fond", Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, reponse.StatusCode);

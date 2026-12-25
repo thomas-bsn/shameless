@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { instanceQuery } from "@/lib/instance";
 
 type Reglages = Schemas["ReglagesDeLInstance"];
 type Voulus = Schemas["ReglagesVoulus"];
@@ -30,7 +31,7 @@ export function ReglagesAdmin({ superadmin }: { superadmin: boolean }) {
   );
 }
 
-/** Garde la réponse d'une commande, et relit ce qui dépend de la clé Riot. */
+/** Garde la réponse d'une commande, et relit ce qui dépend des réglages. */
 function useGarder() {
   const queryClient = useQueryClient();
   return async (reglages: Reglages) => {
@@ -38,6 +39,7 @@ function useGarder() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["get", "/administration/reglages/cle-riot/sante"] }),
       queryClient.invalidateQueries({ queryKey: ["get", "/admin/riot"] }),
+      queryClient.invalidateQueries({ queryKey: instanceQuery.queryKey }),
     ]);
   };
 }
@@ -154,6 +156,12 @@ function CleRiot({ cle, superadmin }: { cle: Reglages["cleRiot"]; superadmin: bo
   );
 }
 
+const INTERRUPTEURS = [
+  { champ: "sitePublic", nom: "Site public", aide: "Tout le monde peut tout regarder sans compte. Coupé, il faut se connecter avec Discord. Ajouter un joueur ou lancer une soirée demande toujours un compte." },
+  { champ: "fondEnClips", nom: "Clips en fond de « Ce soir »", aide: "Coupé, des illustrations de champions défilent au hasard, tous skins confondus." },
+  { champ: "actualisationActive", nom: "Actualiser les joueurs tout seul", aide: "Coupé, il reste le bouton « Tout actualiser » de l'onglet Joueurs. Il faut une clé Riot." },
+] as const;
+
 const NOMBRES = [
   { champ: "actualisationHeures", nom: "Actualiser les joueurs toutes les", unite: "heures", aide: "Rangs et pseudos Riot à chaque passage, rôles une fois par semaine." },
   { champ: "fermetureSoireeMinutes", nom: "Fermer une soirée sans game après", unite: "minutes", aide: "La soirée ouverte se ferme toute seule." },
@@ -162,13 +170,14 @@ const NOMBRES = [
 ] as const;
 
 type Champ = (typeof NOMBRES)[number]["champ"];
+type Interrupteur = (typeof INTERRUPTEURS)[number]["champ"];
 /** Ce qui est réglé ici ; un champ absent laisse la valeur par défaut. Les nombres restent en texte pendant la saisie. */
-type Brouillon = Partial<Record<Champ | "fuseauHoraire", string> & { actualisationActive: boolean }>;
+type Brouillon = Partial<Record<Champ | "fuseauHoraire", string> & Record<Interrupteur, boolean>>;
 
 const brouillonDe = (r: Reglages): Brouillon => ({
   ...Object.fromEntries(NOMBRES.filter(({ champ }) => r[champ].personnalise).map(({ champ }) => [champ, String(r[champ].valeur)])),
   ...(r.fuseauHoraire.personnalise && { fuseauHoraire: r.fuseauHoraire.valeur ?? "" }),
-  ...(r.actualisationActive.personnalise && { actualisationActive: r.actualisationActive.valeur }),
+  ...Object.fromEntries(INTERRUPTEURS.filter(({ champ }) => r[champ].personnalise).map(({ champ }) => [champ, r[champ].valeur])),
 });
 
 const nombre = (texte: string | undefined) => (texte === undefined ? null : Number(texte));
@@ -179,6 +188,8 @@ const voulus = (b: Brouillon): Voulus => ({
   dureeDuVoteMinutes: nombre(b.dureeDuVoteMinutes),
   tailleMaxClipMo: nombre(b.tailleMaxClipMo),
   fuseauHoraire: b.fuseauHoraire?.trim() ?? null,
+  sitePublic: b.sitePublic ?? null,
+  fondEnClips: b.fondEnClips ?? null,
 });
 
 function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire: () => Promise<Reglages | undefined>; superadmin: boolean }) {
@@ -198,7 +209,6 @@ function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire:
     enregistrer.reset();
     setSaisie({ ...saisie, ...valeurs });
   };
-  const active = brouillon.actualisationActive ?? reglages.actualisationActive.repli;
 
   const envoyer = async (e: FormEvent) => {
     e.preventDefault();
@@ -213,14 +223,19 @@ function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire:
         L'Instance
       </h2>
       <ul className="grid gap-2 lg:grid-cols-2">
-        <Ligne id="actualisationActive" nom="Actualiser les joueurs tout seul" aide="Coupé, il reste le bouton « Tout actualiser » de l'onglet Joueurs. Il faut une clé Riot.">
-          <Switch
-            id="actualisationActive"
-            disabled={!superadmin}
-            checked={active}
-            onCheckedChange={(coche) => regler({ actualisationActive: coche === reglages.actualisationActive.repli ? undefined : coche })}
-          />
-        </Ligne>
+        {INTERRUPTEURS.map(({ champ, nom, aide }) => {
+          const { repli } = reglages[champ];
+          return (
+            <Ligne key={champ} id={champ} nom={nom} aide={aide}>
+              <Switch
+                id={champ}
+                disabled={!superadmin}
+                checked={brouillon[champ] ?? repli}
+                onCheckedChange={(coche) => regler({ [champ]: coche === repli ? undefined : coche })}
+              />
+            </Ligne>
+          );
+        })}
         {NOMBRES.map(({ champ, nom, unite, aide }) => {
           const { repli, min, max } = reglages[champ];
           const regle = brouillon[champ] !== undefined;

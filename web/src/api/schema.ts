@@ -4191,6 +4191,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstanceResponse"];
+                        "application/json": components["schemas"]["InstanceResponse"];
+                        "text/json": components["schemas"]["InstanceResponse"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/liaison-bot": {
         parameters: {
             query?: never;
@@ -8671,6 +8717,10 @@ export interface components {
             detail: string;
             ecarts: string[];
         };
+        InstanceResponse: {
+            sitePublic: boolean;
+            fondEnClips: boolean;
+        };
         JouerDraftChampionsRequest: {
             /** Format: int32 */
             tour: number;
@@ -9250,6 +9300,8 @@ export interface components {
             dureeDuVoteMinutes: components["schemas"]["ReglageBorne"];
             tailleMaxClipMo: components["schemas"]["ReglageBorne"];
             fuseauHoraire: components["schemas"]["ReglageOfstring"];
+            sitePublic: components["schemas"]["ReglageOfboolean"];
+            fondEnClips: components["schemas"]["ReglageOfboolean"];
         };
         ReglagesVoulus: {
             actualisationActive: null | boolean;
@@ -9262,6 +9314,8 @@ export interface components {
             /** Format: int32 */
             tailleMaxClipMo: null | number;
             fuseauHoraire: null | string;
+            sitePublic: null | boolean;
+            fondEnClips: null | boolean;
         };
         /** @enum {unknown} */
         Regroupement: "Plat" | "Soiree" | "Jour";

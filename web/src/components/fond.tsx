@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ClapperboardIcon, SkipForwardIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -6,7 +6,8 @@ import { $api } from "@/api/client";
 import { clipVideoUrl } from "@/components/clip-video";
 import { Button } from "@/components/ui/button";
 import { splashUrl } from "@/lib/images-de-champion";
-import { sessionQuery } from "@/lib/session";
+import { instanceQuery } from "@/lib/instance";
+import { skinsQuery } from "@/lib/skins";
 
 /** Écran étroit : sous le point de rupture `md` de Tailwind. Pas de vidéo sur la connexion d'un téléphone. */
 const ECRAN_ETROIT = "(max-width: 767px)";
@@ -24,13 +25,14 @@ function useMediaQuery(query: string): boolean {
 /**
  * Le Fond de « Ce soir » : des Clips de l'Instance qui s'enchaînent. Une seule vidéo est chargée, nette dans la carte et
  * recopiée floue derrière la page, donc toujours synchronisée. Une image fixe prend le relais sans Clip, sur écran
- * étroit, avec la réduction des animations, ou quand aucun clip ne se lit.
+ * étroit, avec la réduction des animations, ou quand aucun clip ne se lit. Un réglage remplace les Clips par des illustrations.
  */
 export function useFond(): { fond: ReactNode; carte: ReactNode } {
-  const session = useQuery(sessionQuery);
+  const instance = useQuery(instanceQuery);
+  const enIllustrations = instance.data?.fondEnClips === false;
   const etroit = useMediaQuery(ECRAN_ETROIT);
   const mouvementReduit = useMediaQuery(MOINS_D_ANIMATIONS);
-  const actif = !!session.data && !etroit && !mouvementReduit;
+  const actif = instance.data?.fondEnClips === true && !etroit && !mouvementReduit;
 
   const clips = $api.useQuery("get", "/clips/fond", {}, { enabled: actif, staleTime: Infinity, refetchOnWindowFocus: false });
   const [illisibles, setIllisibles] = useState<number[]>([]);
@@ -86,6 +88,7 @@ export function useFond(): { fond: ReactNode; carte: ReactNode } {
 
   const suivant = () => setRang((r) => r + 1);
 
+  if (enIllustrations) return { fond: <Illustrations fixe={mouvementReduit} />, carte: null };
   return {
     fond: (
       <div aria-hidden className="absolute inset-0 overflow-hidden">
@@ -142,4 +145,50 @@ export function useFond(): { fond: ReactNode; carte: ReactNode } {
       </div>
     ),
   };
+}
+
+const DUREE_D_UNE_ILLUSTRATION = 15_000;
+const auHasard = <T,>(liste: T[]) => liste[Math.floor(Math.random() * liste.length)]!;
+
+/** Un champion au hasard, dans un de ses skins ; un autre prend sa place toutes les quinze secondes. */
+function Illustrations({ fixe }: { fixe: boolean }) {
+  const queryClient = useQueryClient();
+  const champions = $api.useQuery("get", "/champions", {}, { staleTime: Infinity }).data;
+  // La précédente reste dessous, le temps que la nouvelle apparaisse.
+  const [images, setImages] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!champions?.length) return;
+    let fini = false;
+    let minuteur: ReturnType<typeof setTimeout>;
+    const tirer = async () => {
+      try {
+        if (!document.hidden) {
+          const champion = auHasard(champions);
+          const url = splashUrl(champion.id, auHasard(await queryClient.fetchQuery(skinsQuery(champion))).num);
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          if (!fini) setImages((avant) => (avant.at(-1) === url ? avant : [...avant.slice(-1), url]));
+        }
+      } catch {
+        // Une illustration introuvable : l'image en place reste jusqu'au prochain tirage.
+      }
+      if (!fini && !fixe) minuteur = setTimeout(() => void tirer(), DUREE_D_UNE_ILLUSTRATION);
+    };
+    void tirer();
+    return () => {
+      fini = true;
+      clearTimeout(minuteur);
+    };
+  }, [champions, fixe, queryClient]);
+
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden">
+      {images.length === 0 && <img data-testid="fond-fixe" src={splashUrl("Caitlyn", 19)} alt="" className="absolute inset-0 size-full object-cover" />}
+      {images.map((url) => (
+        <img key={url} data-testid="illustration" src={url} alt="" className="croise absolute inset-0 size-full object-cover object-[50%_20%]" />
+      ))}
+    </div>
+  );
 }

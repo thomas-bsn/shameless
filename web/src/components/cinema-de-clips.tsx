@@ -20,6 +20,7 @@ import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
 import { grouperParJour, libelleDeGame } from "@/lib/clips";
 import { calendarCells, type Month, monthLabel } from "@/lib/history";
+import { useConnecte } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 type Clip = Schemas["ClipDeLaListe"];
@@ -99,6 +100,7 @@ function Salle({
   const salle = useRef<HTMLDivElement>(null);
   const [pleinEcran, basculerPleinEcran] = usePleinEcran(salle, video);
   const reveil = useRef(false);
+  const connecte = useConnecte();
 
   const clips = parJour.get(jour)!;
   const rang = Math.max(0, clips.findIndex((c) => c.id === clipId));
@@ -182,12 +184,14 @@ function Salle({
         <div className="pointer-events-auto absolute inset-x-3 top-3 flex items-start justify-between gap-3 sm:inset-x-6">
           <h1 className="titre text-4xl text-shadow-lg">{monthLabel(enMois(mois))}</h1>
           <div className="relative flex gap-2">
-            <Button asChild variant="outline" className={cn(pleinEcran && "hidden")}>
-              <Link to="/clips" search={{ vue: "soiree" }}>
-                <Settings2Icon />
-                Gérer
-              </Link>
-            </Button>
+            {connecte && (
+              <Button asChild variant="outline" className={cn(pleinEcran && "hidden")}>
+                <Link to="/clips" search={{ vue: "soiree" }}>
+                  <Settings2Icon />
+                  Gérer
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" aria-expanded={calendrier} onClick={() => setCalendrier(!calendrier)}>
               <CalendarDaysIcon />
               Calendrier
@@ -217,9 +221,11 @@ function Salle({
                   </Link>
                 </Button>
               )}
-              <Button variant="ghost" onClick={() => setRattacher(true)}>
-                {clip.gameId == null ? "Rattacher à une game" : "Changer de game"}
-              </Button>
+              {connecte && (
+                <Button variant="ghost" onClick={() => setRattacher(true)}>
+                  {clip.gameId == null ? "Rattacher à une game" : "Changer de game"}
+                </Button>
+              )}
             </div>
           </section>
 

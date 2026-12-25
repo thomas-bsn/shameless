@@ -335,12 +335,15 @@ public class ReplaysTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Le_replay_se_lit_connecte_comme_la_page_de_la_game()
+    public async Task Le_replay_se_lit_comme_la_page_de_la_game_sans_session_si_le_site_est_public()
     {
         var (_, _, gameId, code) = await GameTermineeAsync();
         await EnvoyerAsync(code, Replay());
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await LireAsync(Factory.CreateAnonymousClient(), gameId)).StatusCode);
+        var visiteur = Factory.CreateAnonymousClient();
+        Assert.Equal(HttpStatusCode.OK, (await LireAsync(visiteur, gameId)).StatusCode);
+        await FermerLeSiteAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LireAsync(visiteur, gameId)).StatusCode);
     }
 
     [Fact]

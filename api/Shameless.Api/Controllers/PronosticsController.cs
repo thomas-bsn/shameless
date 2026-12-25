@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Shameless.Api.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Shameless.Application.Pronostics;
 using Shameless.Application.Services;
@@ -18,6 +20,7 @@ public sealed class PronosticsController : ControllerBase
     /// (vainqueur à la fin de la Game, DOFD à la clôture des votes). Ni points ni classement.
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<PronosticsDeLaGame>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<PronosticsDeLaGame>> GetDeLaGame(int id) =>

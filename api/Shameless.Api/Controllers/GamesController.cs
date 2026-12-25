@@ -166,6 +166,7 @@ public sealed class GamesController : ControllerBase
     /// et les stats du Companion. C'est le lien de récap posté par le bot.
     /// </summary>
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<GameRecapResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<GameRecapResponse>> GetGame(int id) =>
@@ -178,6 +179,7 @@ public sealed class GamesController : ControllerBase
     /// la game ; 404 si elle n'a pas de replay.
     /// </summary>
     [HttpGet("{id:int}/replay")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<ReplayDeGameResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<ReplayDeGameResponse>> GetReplay(int id) =>
@@ -208,6 +210,7 @@ public sealed class GamesController : ControllerBase
     }
 
     [HttpGet("history/{year}/{month}")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<GameHistoryListResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetHistory(int year, int month)
     {

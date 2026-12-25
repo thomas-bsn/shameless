@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { avecRolesJoues, outcomeLabel, sideLabel } from "@/lib/series";
 import { sideTextClass } from "@/lib/tier-styles";
+import { useConnecte } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_connecte/series/$seriesId")({
@@ -44,10 +45,10 @@ function SeriePage() {
 
 /**
  * La Page de la Série (ADR 0017) : un récap à lien stable, sans secret ni commande. Les commandes de
- * l'organisateur vivent dans l'Espace organisateur, dont le bouton n'est offert qu'à une session connectée
- * (toute la page l'est).
+ * l'organisateur vivent dans l'Espace organisateur, dont le bouton n'est offert qu'à une session connectée.
  */
 function SerieView({ series }: { series: Series }) {
+  const connecte = useConnecte();
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -59,12 +60,14 @@ function SerieView({ series }: { series: Series }) {
           <p className="mt-2 text-lg text-zinc-300">{outcomeLabel(series)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          <Button asChild variant="outline">
-            <Link to="/series/$seriesId/organisateur" params={{ seriesId: String(series.seriesId) }}>
-              <SlidersHorizontalIcon />
-              Espace organisateur
-            </Link>
-          </Button>
+          {connecte && (
+            <Button asChild variant="outline">
+              <Link to="/series/$seriesId/organisateur" params={{ seriesId: String(series.seriesId) }}>
+                <SlidersHorizontalIcon />
+                Espace organisateur
+              </Link>
+            </Button>
+          )}
           <p aria-label="Score" className="titre text-7xl">
             <span className={cn(series.winningTeam === "B" && "opacity-35")}>A {series.teamAWins}</span>
             <span className="mx-3 text-zinc-600">–</span>

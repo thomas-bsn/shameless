@@ -33,7 +33,7 @@ interface Etape {
   companion?: true;
 }
 
-const JOUER = { court: "Jouer", image: splashUrl("Hecarim", 4), ecran: "game", cible: [778, 150, 104, 300] } satisfies Partial<Etape>;
+const JOUER = { court: "Jouer", image: splashUrl("Hecarim", 4), ecran: "game", cible: [752, 205, 152, 288] } satisfies Partial<Etape>;
 
 const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etapes: Etape[] }> = {
   organisateur: {
@@ -42,7 +42,7 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
     image: splashUrl("Graves", 25),
     etapes: [
       { titre: "Ouvre la soirée", texte: "Un seul bouton, sur la page Ce soir.", court: "Ouvrir", image: splashUrl("Sona", 6), ecran: "ouvrir", cible: [104, 716, 239, 56] },
-      { titre: "Prends dix joueurs", texte: "Ceux du vocal s'ajoutent d'un clic.", court: "Joueurs", image: splashUrl("Samira", 35), ecran: "joueurs", cible: [889, 148, 214, 44] },
+      { titre: "Prends dix joueurs", texte: "Ceux du vocal s'ajoutent d'un clic.", court: "Joueurs", image: splashUrl("Samira", 35), ecran: "joueurs", cible: [709, 148, 214, 44] },
       { titre: "Fais les équipes", texte: "Au sort, ou par deux capitaines.", court: "Équipes", image: splashUrl("TwistedFate", 11), ecran: "equipes", cible: [1113, 717, 206, 56] },
       { titre: "Donne le code", texte: "Une seule personne le met dans le Companion, une petite app à installer sur son PC Windows.", court: "Code", image: splashUrl("Veigar", 8), ecran: "code", cible: [1062, 744, 108, 44], companion: true },
       { titre: "Jouez", texte: "Le score et les stats arrivent tout seuls.", ...JOUER },
@@ -55,7 +55,7 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
     etapes: [
       { titre: "Ouvre ton lien", texte: "Le bot te l'envoie en privé, sinon c'est l'organisateur. Garde-le pour toi.", court: "Lien", image: splashUrl("Blitzcrank", 6), ecran: "lien", cible: [130, 734, 225, 46] },
       { titre: "Mets-toi prêt", texte: "La draft démarre quand vous l'êtes tous les deux.", court: "Prêt", image: splashUrl("Garen", 13), ecran: "pret", cible: [637, 507, 164, 56] },
-      { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [298, 828, 558, 56] },
+      { titre: "Bannis, puis choisis", texte: "Décide avec ton équipe avant la fin du temps.", court: "Draft", image: splashUrl("Azir", 14), ecran: "capitaine", cible: [784, 676, 69, 69] },
       { titre: "Jouez", texte: "Reproduisez la draft dans le lobby, et c'est parti.", ...JOUER },
     ],
   },

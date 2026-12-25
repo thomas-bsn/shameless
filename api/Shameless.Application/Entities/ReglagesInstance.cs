@@ -18,4 +18,6 @@ public class ReglagesInstance
     public int? DureeDuVoteMinutes { get; set; }
     public int? TailleMaxClipMo { get; set; }
     public string? FuseauHoraire { get; set; }
+    public bool? SitePublic { get; set; }
+    public bool? FondEnClips { get; set; }
 }

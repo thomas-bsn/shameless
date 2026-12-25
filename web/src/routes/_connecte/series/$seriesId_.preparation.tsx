@@ -6,8 +6,10 @@ import { Page } from "@/components/page";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { ReperesDeSoiree } from "@/components/reperes-de-soiree";
 import { Button } from "@/components/ui/button";
+import { exigerSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_connecte/series/$seriesId_/preparation")({
+  beforeLoad: exigerSession,
   component: PreparationPage,
 });
 

@@ -5,6 +5,7 @@ import { ClipsTous, FilDeClips } from "@/components/fil-de-clips";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { exigerSession } from "@/lib/session";
 
 type Vue = "soiree" | "tous";
 
@@ -18,6 +19,10 @@ export const Route = createFileRoute("/_connecte/clips")({
         : Number.isInteger(search.clip)
           ? { clip: search.clip as number }
           : {},
+  // Gérer les clips, c'est agir.
+  beforeLoad: async ({ search, context, location }) => {
+    if (search.vue) await exigerSession({ context, location });
+  },
   component: Clips,
 });
 

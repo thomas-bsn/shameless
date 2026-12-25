@@ -154,4 +154,24 @@ describe("Fond", () => {
     expect(video()).toBeNull();
     expect(fetchMock.mock.calls.some(([req]) => new URL(req.url).pathname === "/api/clips/fond")).toBe(false);
   });
+
+  it("montre des illustrations au hasard quand le réglage coupe les clips", async () => {
+    vi.stubGlobal("Image", class { src = ""; decode = () => Promise.resolve(); addEventListener() {} removeEventListener() {} });
+    const api = mockApi({
+      "GET /auth/me": user(),
+      "GET /instance": { sitePublic: true, fondEnClips: false },
+      "GET /clips/fond": clips,
+      "GET /champions": [{ id: "Zed", key: "238", name: "Zed", imageUrl: "https://ddragon.leagueoflegends.com/cdn/15.1.1/img/champion/Zed.png", voies: ["Mid"] }],
+      ...page,
+    });
+    // Data Dragon est lu par `fetch(adresse)`, pas par le client de l'API.
+    vi.stubGlobal("fetch", (entree: Request | string) =>
+      typeof entree === "string" ? Promise.resolve(Response.json({ data: { Zed: { skins: [{ num: 3, name: "Zed néon" }] } } })) : api(entree),
+    );
+    renderApp("/");
+
+    expect((await screen.findByTestId("illustration")).getAttribute("src")).toContain("Zed_3.jpg");
+    expect(video()).toBeNull();
+    expect(api.mock.calls.some(([req]) => new URL(req.url).pathname === "/api/clips/fond")).toBe(false);
+  });
 });

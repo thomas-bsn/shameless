@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ListIcon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { $api } from "@/api/client";
@@ -14,6 +14,7 @@ import { TierListSoloQ } from "@/components/tier-list-soloq";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { anime } from "@/lib/anime";
+import { useConnecte } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const VUES = ["cost", "soloq", "victoires", "honte", "liste"] as const;
@@ -37,6 +38,7 @@ function Joueurs() {
   const [recherche, setRecherche] = useState("");
   const [ajout, setAjout] = useState(false);
   const [palier, setPalier] = useState("");
+  const connecte = useConnecte();
 
   const victoires = useMemo(
     () => new Map((classement.data?.joueurs ?? []).flatMap((l) => (l.winrate === null ? [] : [[l.playerId, l.winrate] as const]))),
@@ -92,10 +94,19 @@ function Joueurs() {
               />
             </div>
           )}
-          <Button variant="outline" onClick={() => setAjout(true)}>
-            <UserPlusIcon />
-            Ajouter un joueur
-          </Button>
+          {connecte ? (
+            <Button variant="outline" onClick={() => setAjout(true)}>
+              <UserPlusIcon />
+              Ajouter un joueur
+            </Button>
+          ) : (
+            <Button variant="outline" asChild>
+              <Link to="/connexion" search={{ redirect: "/joueurs" }}>
+                <UserPlusIcon />
+                Ajouter un joueur
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
       {source.isPending ? (

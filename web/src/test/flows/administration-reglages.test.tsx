@@ -16,6 +16,8 @@ const reglages = (overrides: Partial<Reglages> = {}): Reglages => ({
   dureeDuVoteMinutes: borne(10, 1, 120),
   tailleMaxClipMo: borne(500, 1, 2048),
   fuseauHoraire: { valeur: "Europe/Paris", repli: "Europe/Paris", personnalise: false },
+  sitePublic: { valeur: true, repli: true, personnalise: false },
+  fondEnClips: { valeur: true, repli: true, personnalise: false },
   ...overrides,
 });
 const avecCle = reglages({ cleRiot: { enPlace: true, source: "Reglages", variableDisponible: false } });
@@ -126,6 +128,8 @@ describe("Administration : onglet Réglages", () => {
         dureeDuVoteMinutes: null,
         tailleMaxClipMo: null,
         fuseauHoraire: null,
+        sitePublic: null,
+        fondEnClips: null,
       },
     ]);
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
@@ -185,6 +189,25 @@ describe("Administration : onglet Réglages", () => {
     await waitFor(() =>
       expect(recu).toMatchObject({ dureeDuVoteMinutes: 5, fermetureSoireeMinutes: 90, fuseauHoraire: "America/Montreal" }),
     );
+  });
+
+  it("passe le site en privé et remplace les clips du fond par des illustrations", async () => {
+    let recu: unknown;
+    mockApi({
+      ...base,
+      "GET /administration/reglages": reglages(),
+      "PUT /administration/reglages": async (r) => {
+        recu = await r.json();
+        return json(reglages());
+      },
+    });
+    renderApp("/administration?onglet=reglages");
+
+    await userEvent.click(await screen.findByRole("switch", { name: "Site public" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Clips en fond de « Ce soir »" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => expect(recu).toMatchObject({ sitePublic: false, fondEnClips: false, actualisationActive: null }));
   });
 
   it("laisse un Administrateur lire sans rien changer", async () => {

@@ -179,8 +179,9 @@ public class SoireeTests(ApiFactory factory) : IntegrationTest(factory)
     [InlineData("GET", "/soirees/open")]
     [InlineData("POST", "/soirees/1/close")]
     [InlineData("GET", "/soirees/1/series")]
-    public async Task Un_visiteur_non_connecte_est_refuse(string method, string url)
+    public async Task Un_visiteur_non_connecte_est_refuse_quand_le_site_est_prive(string method, string url)
     {
+        await FermerLeSiteAsync();
         var response = await Factory.CreateAnonymousClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), url), Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

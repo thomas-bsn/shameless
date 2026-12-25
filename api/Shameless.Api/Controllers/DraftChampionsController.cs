@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shameless.Api.Auth;
 using Shameless.Api.Extensions;
@@ -112,6 +113,7 @@ public sealed class DraftChampionsController : ControllerBase
 
     /// <summary>La Draft de champions d'une game, en cours ou terminée.</summary>
     [HttpGet("games/{gameId:int}/draft-champions")]
+    [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<DraftChampionsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<DraftChampionsResponse>> Get(int gameId)

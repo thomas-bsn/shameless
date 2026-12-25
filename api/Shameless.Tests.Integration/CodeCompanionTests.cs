@@ -146,7 +146,7 @@ public class CodeCompanionTests(ApiFactory factory) : IntegrationTest(factory)
         var companion = Factory.CreateAnonymousClient();
         companion.DefaultRequestHeaders.Authorization = new("Bearer", code);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await companion.GetAsync($"/series/{serie.SeriesId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await companion.GetAsync($"/series/{serie.SeriesId}/liens", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await companion.GetAsync($"/series/{serie.SeriesId}/code-companion?code={code}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,

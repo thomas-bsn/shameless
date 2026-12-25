@@ -33,7 +33,7 @@ public class OperationsTests(ApiFactory factory) : IntegrationTest(factory)
     [Fact]
     public async Task A_missing_session_is_reported_as_problem_details()
     {
-        var response = await Factory.CreateAnonymousClient().GetAsync("/players", Ct);
+        var response = await Factory.CreateAnonymousClient().GetAsync("/players/me", Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

@@ -19,11 +19,11 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
     private const string Cle = "RGAPI-00000000-test-0000-0000-000000000000";
 
     /// <summary>Un corps complet : ce qui n'est pas donné revient à son repli.</summary>
-    private static object Corps(bool? active = null, int? heures = null, int? fermeture = null, int? vote = null, int? clip = null, string? fuseau = null) =>
+    private static object Corps(bool? active = null, int? heures = null, int? fermeture = null, int? vote = null, int? clip = null, string? fuseau = null, bool? prive = null, bool? artworks = null) =>
         new
         {
             actualisationActive = active, actualisationHeures = heures, fermetureSoireeMinutes = fermeture,
-            dureeDuVoteMinutes = vote, tailleMaxClipMo = clip, fuseauHoraire = fuseau
+            dureeDuVoteMinutes = vote, tailleMaxClipMo = clip, fuseauHoraire = fuseau, sitePublic = !prive, fondEnClips = !artworks
         };
 
     private static async Task<JsonElement> ReglerAsync(HttpClient admin, object corps) =>
@@ -62,7 +62,7 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
         var admin = Factory.CreateAdminClient();
         T Options<T>(IServiceProvider services) where T : class => services.GetRequiredService<IOptions<T>>().Value;
 
-        var regles = await ReglerAsync(admin, Corps(false, 6, 90, 5, 2, "America/Montreal"));
+        var regles = await ReglerAsync(admin, Corps(false, 6, 90, 5, 2, "America/Montreal", prive: true, artworks: true));
 
         Assert.Equal(90, regles.GetProperty("fermetureSoireeMinutes").GetProperty("valeur").GetInt32());
         Assert.Equal(180, regles.GetProperty("fermetureSoireeMinutes").GetProperty("repli").GetInt32());
@@ -75,6 +75,8 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
             Assert.Equal(TimeSpan.FromMinutes(90), Options<FermetureAutomatiqueSoireeOptions>(services).AutoCloseAfter);
             Assert.Equal(2 * 1024 * 1024, Options<ClipsOptions>(services).MaxFileSizeBytes);
             Assert.Equal("America/Montreal", Options<InstanceOptions>(services).TimeZone);
+            Assert.False(Options<InstanceOptions>(services).SitePublic);
+            Assert.False(Options<InstanceOptions>(services).FondEnClips);
         }
 
         await ReglerAsync(admin, Corps());
@@ -83,6 +85,8 @@ public class ReglagesDeLInstanceTests(ApiFactory factory) : IntegrationTest(fact
         Assert.Equal(TimeSpan.FromHours(3), Options<FermetureAutomatiqueSoireeOptions>(Factory.Services).AutoCloseAfter);
         Assert.Equal(ApiFactory.TailleMaxDesClips, Options<ClipsOptions>(Factory.Services).MaxFileSizeBytes);
         Assert.Equal("Europe/Paris", Options<InstanceOptions>(Factory.Services).TimeZone);
+        Assert.True(Options<InstanceOptions>(Factory.Services).SitePublic);
+        Assert.True(Options<InstanceOptions>(Factory.Services).FondEnClips);
     }
 
     public static TheoryData<string, object> HorsBornes() => new()
