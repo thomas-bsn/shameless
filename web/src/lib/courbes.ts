@@ -137,13 +137,19 @@ export function plafondRond(valeur: number): number {
   return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map((k) => k * dizaine).find((v) => v >= valeur - 1e-9)!;
 }
 
-/** Range des repères triés par x sur le moins de rangées possible, sans que deux se touchent sur la même. */
-export function ranger(xs: number[], ecartMin: number): number[] {
-  const fins: number[] = [];
-  return xs.map((x) => {
-    const libre = fins.findIndex((fin) => x - fin >= ecartMin);
-    const rangee = libre === -1 ? fins.length : libre;
-    fins[rangee] = x;
-    return rangee;
+/**
+ * Range des repères triés par x sur deux rangées au plus, sans que deux se touchent. Un repère sans place rejoint le
+ * groupe qui le précède : chaque groupe donne les indices de ses repères et reste au x du premier.
+ */
+export function regrouper(xs: number[], ecartMin: number): { rangee: number; indices: number[] }[] {
+  const groupes: { rangee: number; indices: number[] }[] = [];
+  xs.forEach((x, i) => {
+    const rangee = [0, 1].find((r) => {
+      const voisin = groupes.findLast((g) => g.rangee === r);
+      return !voisin || x - xs[voisin.indices[0]!]! >= ecartMin;
+    });
+    if (rangee === undefined) groupes.at(-1)!.indices.push(i);
+    else groupes.push({ rangee, indices: [i] });
   });
+  return groupes;
 }

@@ -1,4 +1,4 @@
-import { hauteurSurLeTrace, plafondRond, ranger } from "@/lib/courbes";
+import { hauteurSurLeTrace, plafondRond, regrouper } from "@/lib/courbes";
 
 describe("plafondRond", () => {
   it.each([[1, 1], [1.3, 1.5], [7, 8], [1849, 2000], [2100, 3000], [9900, 10000]])("%d monte à %d", (v, attendu) => {
@@ -16,9 +16,14 @@ describe("hauteurSurLeTrace", () => {
   });
 });
 
-describe("ranger", () => {
-  it("n'ouvre une rangée que si deux repères se toucheraient", () => {
-    expect(ranger([0, 10, 30, 35, 100], 24)).toEqual([0, 1, 0, 1, 0]);
-    expect(ranger([], 24)).toEqual([]);
+describe("regrouper", () => {
+  it("ouvre une seconde rangée, puis regroupe ce qui ne tient plus", () => {
+    expect(regrouper([0, 10, 15, 20, 30, 100], 24)).toEqual([
+      { rangee: 0, indices: [0] },
+      { rangee: 1, indices: [1, 2, 3] },
+      { rangee: 0, indices: [4] },
+      { rangee: 0, indices: [5] },
+    ]);
+    expect(regrouper([], 24)).toEqual([]);
   });
 });

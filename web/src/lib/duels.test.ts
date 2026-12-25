@@ -1,5 +1,5 @@
 import { STATS_VIDES } from "@/test/fixtures";
-import { departager } from "@/lib/duels";
+import { departager, perdantDuDuel } from "@/lib/duels";
 
 const stats = (s: Partial<typeof STATS_VIDES>) => ({ ...STATS_VIDES, ...s });
 
@@ -20,5 +20,18 @@ describe("departager", () => {
     expect(d.mesures).toEqual([{ id: "vision", nom: "Vision", a: { valeur: 30, texte: "30" }, b: { valeur: null, texte: "–" } }]);
     expect([d.gagneesParA, d.gagneesParB]).toEqual([0, 0]);
     expect(departager(null, null).mesures).toEqual([]);
+  });
+});
+
+describe("perdantDuDuel", () => {
+  const joueur = (note: number | null, goldEarned: number) => ({ performance: note == null ? null : { note }, stats: stats({ goldEarned }) });
+
+  it("ne désigne un perdant que s'il perd la note et les mesures", () => {
+    expect(perdantDuDuel(joueur(40, 8000), joueur(70, 9000))).toBe("a");
+    expect(perdantDuDuel(joueur(70, 9000), joueur(40, 8000))).toBe("b");
+    // La note dit l'un, les mesures disent l'autre.
+    expect(perdantDuDuel(joueur(69, 8000), joueur(68, 9000))).toBeNull();
+    expect(perdantDuDuel(joueur(70, 9000), joueur(40, 9000))).toBeNull();
+    expect(perdantDuDuel(joueur(null, 8000), joueur(70, 9000))).toBeNull();
   });
 });

@@ -21,7 +21,7 @@ import {
   NATURE_LABEL,
   natureDe,
   plafondRond,
-  ranger,
+  regrouper,
   signeLabel,
   traceLisse,
 } from "@/lib/courbes";
@@ -103,13 +103,15 @@ function useLargeur() {
   return [largeur, mesurer] as const;
 }
 
+/** Du plus important au moins important : c'est lui qui passe devant dans un groupe. */
 const OBJECTIFS: Record<string, { nom: string; objectif: Objectif }> = {
-  dragon: { nom: "Dragon", objectif: "dragon" },
-  herald: { nom: "Héraut", objectif: "heraut" },
   baron: { nom: "Baron", objectif: "baron" },
-  turret: { nom: "Tourelle", objectif: "tourelle" },
+  dragon: { nom: "Dragon", objectif: "dragon" },
   inhibitor: { nom: "Inhibiteur", objectif: "inhibiteur" },
+  herald: { nom: "Héraut", objectif: "heraut" },
+  turret: { nom: "Tourelle", objectif: "tourelle" },
 };
+const IMPORTANCE = Object.values(OBJECTIFS).map((o) => o.objectif);
 
 const COTE_LABEL: Record<Side, string> = { blue: "bleu", red: "rouge" };
 const COTE_EQUIPE: Record<Side, string> = { blue: "bleue", red: "rouge" };
@@ -128,86 +130,132 @@ function Infobulle({ id, texte, cx, haut, largeurGraphe }: { id: string; texte: 
   );
 }
 
-interface Marqueur {
-  cle: string;
+interface Prise {
   t: number;
-  cote: Side;
   nom: string;
   objectif: Objectif;
 }
 
-/** La place d'un marqueur : plus petit sur téléphone, où une game entière tient en 260 px. */
-const tailleDeMarqueur = (largeur: number) => (largeur < 500 ? 19 : 24);
+/** Un ou plusieurs objectifs pris par un camp à quelques instants d'écart. */
+interface Marqueur {
+  cote: Side;
+  rangee: number;
+  prises: Prise[];
+}
 
-/** Les objectifs pris par un camp, triés par heure. */
-const objectifsDe = (evenements: Chronologie["evenements"], cote: Side, tMax: number): Marqueur[] =>
-  evenements
+/** La place d'un marqueur : plus petit sur téléphone, où une game entière tient en 260 px. */
+const tailleDeMarqueur = (largeur: number) => (largeur < 500 ? 25 : 30);
+
+/** Les objectifs d'un camp par heure, regroupés quand ils se toucheraient. */
+function marqueursDe(evenements: Chronologie["evenements"], cote: Side, tMax: number, x: (t: number) => number, taille: number): Marqueur[] {
+  const prises = evenements
     .filter((e) => e.side === cote && e.t <= tMax && OBJECTIFS[e.type])
     .sort((a, b) => a.t - b.t)
-    .map((e, i) => ({ cle: `${e.type}-${e.t}-${cote}-${i}`, t: e.t, cote, ...OBJECTIFS[e.type]! }));
+    .map((e) => ({ t: e.t, ...OBJECTIFS[e.type]! }));
+  return regrouper(prises.map((p) => x(p.t)), taille).map(({ rangee, indices }) => ({ cote, rangee, prises: indices.map((i) => prises[i]!) }));
+}
+
+/** Ce que contient un marqueur, du plus important au moins important : « Baron, 2 × Tourelle ». */
+const contenu = (prises: Prise[]) =>
+  IMPORTANCE.flatMap((objectif) => {
+    const memes = prises.filter((p) => p.objectif === objectif);
+    return memes.length === 0 ? [] : [memes.length === 1 ? memes[0]!.nom : `${memes.length} × ${memes[0]!.nom}`];
+  }).join(", ");
 
 /** Les objectifs : ceux des bleus au-dessus du tracé, ceux des rouges en dessous. Chacun se pose quand la courbe l'atteint. */
 function Marqueurs({
   marqueurs,
-  rangees,
+  taille,
   tDessine,
   tVise,
   cadre,
   x,
 }: {
-  marqueurs: Record<Side, Marqueur[]>;
-  rangees: Record<Side, number[]>;
+  marqueurs: Marqueur[];
+  taille: number;
   /** L'instant atteint par le tracé qui se dessine. */
   tDessine: number;
-  /** L'instant lu : les objectifs de la même minute ressortent. */
+  /** L'instant lu : les objectifs de la même minute grandissent. */
   tVise: number | null;
   cadre: Cadre;
   x: (t: number) => number;
 }) {
-  const idInfobulle = useId();
-  const taille = tailleDeMarqueur(cadre.largeur);
+  const id = useId();
+  const idInfobulle = `${id}bulle`;
+  const idEncre = `${id}encre`;
   const [actif, activer] = useState<string | null>(null);
   const bord = { blue: cadre.haut, red: cadre.hauteur - cadre.bas };
-  const places = (["blue", "red"] as const).flatMap((cote) =>
-    marqueurs[cote].map((m, i) => {
-      const ecartAuBord = (rangees[cote][i]! + 0.5) * taille + 4;
-      return { ...m, cx: x(m.t), cy: cote === "blue" ? bord.blue - ecartAuBord : bord.red + ecartAuBord };
-    }),
-  );
+  const places = marqueurs.map(({ cote, rangee, prises }) => {
+    const ecartAuBord = (rangee + 0.5) * taille + 4;
+    const debut = prises[0]!.t;
+    const fin = prises.at(-1)!.t;
+    const quoi = contenu(prises);
+    const quand = fin === debut ? horloge(debut) : `${horloge(debut)} – ${horloge(fin)}`;
+    return {
+      cle: `${cote}-${debut}-${rangee}`,
+      cote,
+      debut,
+      fin,
+      nombre: prises.length,
+      objectif: IMPORTANCE.find((o) => prises.some((p) => p.objectif === o))!,
+      nom: prises.length === 1 ? `${quoi} ${COTE_LABEL[cote]} à ${quand}` : `Équipe ${COTE_EQUIPE[cote]}, ${quand} : ${quoi}`,
+      // Un groupe est déjà long : la couleur du marqueur dit l'équipe.
+      infobulle: prises.length === 1 ? `${quoi} · équipe ${COTE_EQUIPE[cote]} · ${quand}` : `${quoi} · ${quand}`,
+      cx: x(debut),
+      cy: cote === "blue" ? bord.blue - ecartAuBord : bord.red + ecartAuBord,
+    };
+  });
   const survole = places.find((m) => m.cle === actif);
+  const r = taille / 2 - 2;
   return (
     <g>
+      {/* Les icônes de Riot sont foncées cernées de noir : on ne garde que leur dessin, à l'encre du fond. */}
+      <filter id={idEncre} colorInterpolationFilters="sRGB" className="text-fond">
+        <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2 2 2 0 -0.8" result="dessin" />
+        <feFlood floodColor="currentColor" />
+        <feComposite operator="in" in2="dessin" />
+        <feComposite operator="in" in2="SourceAlpha" />
+      </filter>
       {survole && <line x1={survole.cx} x2={survole.cx} y1={bord.blue} y2={bord.red} className={cn("pointer-events-none", TRAIT[survole.cote])} />}
-      {places.map(({ cle, t, cote, nom, objectif, cx, cy }) => (
+      {places.map(({ cle, cote, debut, fin, nombre, objectif, nom, cx, cy }) => (
         <g
           key={cle}
           role="img"
           tabIndex={0}
-          aria-label={`${nom} ${COTE_LABEL[cote]} à ${horloge(t)}`}
+          aria-label={nom}
           aria-describedby={cle === actif ? idInfobulle : undefined}
           onMouseEnter={() => activer(cle)}
           onMouseLeave={() => activer((a) => (a === cle ? null : a))}
           onFocus={() => activer(cle)}
           onBlur={() => activer((a) => (a === cle ? null : a))}
           className={cn(
-            "outline-none transition-opacity [&:focus-visible_circle]:stroke-[3]",
-            t > tDessine ? "opacity-0" : tVise !== null && Math.abs(t - tVise) > 45 && cle !== actif && "opacity-30",
+            "origin-center outline-none transition-transform [transform-box:fill-box] [&:focus-visible_circle]:stroke-white [&:focus-visible_circle]:stroke-2",
+            fin > tDessine && "opacity-0",
+            (cle === actif || (tVise !== null && tVise >= debut - 45 && tVise <= fin + 45)) && "scale-120",
           )}
         >
-          <g className={cn("origin-center [transform-box:fill-box]", t <= tDessine && "tampon")}>
-            <circle cx={cx} cy={cy} r={taille / 2 - 1} className={cn("fill-fond", TRAIT[cote])} />
-            <g aria-hidden>
-              <IconeObjectifSvg objectif={objectif} equipe={cote === "blue" ? 100 : 200} cx={cx} cy={cy} taille={taille - 4} />
+          <g className={cn("origin-center [transform-box:fill-box]", fin <= tDessine && "tampon")}>
+            <circle cx={cx} cy={cy} r={r} className={POINT[cote]} />
+            <g aria-hidden filter={`url(#${idEncre})`}>
+              <IconeObjectifSvg objectif={objectif} equipe={cote === "blue" ? 100 : 200} cx={cx} cy={cy} taille={r * 1.7} />
             </g>
+            {nombre > 1 && (
+              <g aria-hidden>
+                <circle cx={cx + r * 0.8} cy={cy - r * 0.75} r={7} className="fill-white" />
+                <text x={cx + r * 0.8} y={cy - r * 0.75 + 4} textAnchor="middle" className="fill-black text-[11px] font-bold">
+                  {nombre}
+                </text>
+              </g>
+            )}
           </g>
         </g>
       ))}
       {survole && (
         <Infobulle
           id={idInfobulle}
-          texte={`${survole.nom} · équipe ${COTE_EQUIPE[survole.cote]} · ${horloge(survole.t)}`}
+          texte={survole.infobulle}
           cx={survole.cx}
-          haut={survole.cote === "blue" ? survole.cy + 16 : survole.cy - 40}
+          haut={survole.cote === "blue" ? survole.cy + taille / 2 + 6 : survole.cy - taille / 2 - 32}
           largeurGraphe={cadre.largeur}
         />
       )}
@@ -328,16 +376,15 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
     ? `${titre} : ${finaleLabel} à ${horloge(finale?.t ?? 0)}`
     : `${titre} de l'équipe bleue sur la rouge : ${finaleLabel} à ${horloge(finale?.t ?? 0)}`;
 
-  const marqueurs = { blue: objectifsDe(chronologie.evenements, "blue", tMax), red: objectifsDe(chronologie.evenements, "red", tMax) };
   const { x } = repere({ largeur, hauteur: 0, gauche: 54, droite: 14, haut: 0, bas: 0 }, tMax, 0, 1);
   const taille = tailleDeMarqueur(largeur);
-  const rangees = {
-    blue: ranger(marqueurs.blue.map((e) => x(e.t)), taille),
-    red: ranger(marqueurs.red.map((e) => x(e.t)), taille),
+  const marqueurs = {
+    blue: marqueursDe(chronologie.evenements, "blue", tMax, x, taille),
+    red: marqueursDe(chronologie.evenements, "red", tMax, x, taille),
   };
-  const place = (r: number[]) => (r.length === 0 ? 0 : (Math.max(...r) + 1) * taille + 8);
-  const haut = 10 + place(rangees.blue);
-  const bas = 24 + place(rangees.red);
+  const place = (l: Marqueur[]) => (l.length === 0 ? 0 : (Math.max(...l.map((q) => q.rangee)) + 1) * taille + 8);
+  const haut = 10 + place(marqueurs.blue);
+  const bas = 24 + place(marqueurs.red);
   const cadre: Cadre = { largeur, hauteur: haut + HAUTEUR_DU_TRACE + bas, gauche: 54, droite: 14, haut, bas };
 
   const plafond = plafondRond(Math.max(1, ...points.map((p) => Math.abs(p.v))));
@@ -472,7 +519,7 @@ function GrandGraphe({ game, chronologie, tMax }: { game: Recap; chronologie: Ch
                 </g>
               )}
               <RepresDeTemps tMax={tMax} cadre={cadre} x={x} taille="text-[13px]" />
-              <Marqueurs marqueurs={marqueurs} rangees={rangees} tDessine={tDessine} tVise={vise === null ? null : (lu?.t ?? null)} cadre={cadre} x={x} />
+              <Marqueurs marqueurs={[...marqueurs.blue, ...marqueurs.red]} taille={taille} tDessine={tDessine} tVise={vise === null ? null : (lu?.t ?? null)} cadre={cadre} x={x} />
             </svg>
           </div>
         )}

@@ -411,7 +411,7 @@ describe("Onglet Face à face", () => {
           participant(3, "Chloé", { stats: stats({ position: "Adc" }) }),
         ],
         teamB: [
-          participant(2, "Bob", { stats: stats({ position: "Mid", goldEarned: 12000, damageToChampions: 8000 }), performance: note(40) }),
+          participant(2, "Bob", { stats: stats({ position: "Mid", goldEarned: 12000, damageToChampions: 8000, minionsKilled: 100 }), performance: note(40) }),
           participant(4, "Dan", { stats: stats({ position: "Adc" }) }),
         ],
       }),
@@ -419,11 +419,11 @@ describe("Onglet Face à face", () => {
     await userEvent.click(await screen.findByRole("tab", { name: "Face à face" }));
 
     const mid = within(screen.getByRole("region", { name: "Alice contre Bob" }));
-    expect(mid.getByLabelText("Mesures gagnées : 1 contre 1")).toBeInTheDocument();
+    expect(mid.getByLabelText("Mesures gagnées : 2 contre 1")).toBeInTheDocument();
     expect(mid.getByRole("group", { name: "Or" }).querySelector("[data-gagne]")).toHaveTextContent("12,0 k");
     expect(mid.getByRole("group", { name: "Dégâts" }).querySelector("[data-gagne]")).toHaveTextContent("21,0 k");
     // À égalité, personne ne gagne la mesure.
-    expect(mid.getByRole("group", { name: "CS" }).querySelector("[data-gagne]")).toBeNull();
+    expect(mid.getByRole("group", { name: "K/D/A" }).querySelector("[data-gagne]")).toBeNull();
     expect(mid.getByRole("link", { name: "Bob" }).closest("[data-perdu]")).not.toBeNull();
     expect(mid.getByRole("link", { name: "Alice" }).closest("[data-perdu]")).toBeNull();
 

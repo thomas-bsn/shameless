@@ -25,3 +25,15 @@ export function departager(a: Stats | null, b: Stats | null) {
     mesures.filter((m) => m[moi].valeur != null && m[lui].valeur != null && m[moi].valeur! > m[lui].valeur!).length;
   return { mesures, gagneesParA: gagnees("a", "b"), gagneesParB: gagnees("b", "a") };
 }
+
+type Duelliste = { stats: Stats | null; performance: { note: number } | null };
+
+/** Celui qui perd le duel perd à la fois la note et les mesures ; quand elles se contredisent, personne ne le perd. */
+export function perdantDuDuel(a: Duelliste, b: Duelliste): "a" | "b" | null {
+  if (!a.performance || !b.performance) return null;
+  const { gagneesParA, gagneesParB } = departager(a.stats, b.stats);
+  const note = a.performance.note - b.performance.note;
+  if (note < 0 && gagneesParA < gagneesParB) return "a";
+  if (note > 0 && gagneesParB < gagneesParA) return "b";
+  return null;
+}

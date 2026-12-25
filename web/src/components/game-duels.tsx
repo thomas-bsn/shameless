@@ -8,16 +8,12 @@ import { ICONES_DE_MESURE } from "@/components/icones-de-jeu/icones-de-mesure";
 import { IconeChampion } from "@/components/icones-de-jeu/icones-catalogue";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { useChampions } from "@/lib/draft-champions-queries";
-import { departager } from "@/lib/duels";
+import { departager, perdantDuDuel } from "@/lib/duels";
 import { posteLabel, roleJoue } from "@/lib/game";
 import { cn } from "@/lib/utils";
 
 type Participant = Schemas["GameHistoryParticipantDto"];
 const ROLES = ["Top", "Jungle", "Mid", "Adc", "Support"] as const;
-
-/** Vrai quand la note du joueur est sous celle d'en face ; sans les deux notes, personne n'est battu. */
-const battu = (moi: Participant, lui: Participant) =>
-  moi.performance != null && lui.performance != null && moi.performance.note < lui.performance.note;
 
 /** L'onglet Face à face : un rôle à la fois, les deux joueurs l'un contre l'autre et ce qui les départage. */
 export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
@@ -25,12 +21,12 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
   const duels = ROLES.flatMap((role) => {
     const a = game.teamA.find((p) => roleJoue(p) === role);
     const b = game.teamB.find((p) => roleJoue(p) === role);
-    return a && b ? [{ role, a, b }] : [];
+    return a && b ? [{ role, a, b, perdant: perdantDuDuel(a, b) }] : [];
   });
   const duel = duels.find((d) => d.role === choisi) ?? duels[0];
   if (!duel) return <p className="text-doux">Les rôles de cette game ne sont pas connus : pas de face à face.</p>;
 
-  const { role, a, b } = duel;
+  const { role, a, b, perdant } = duel;
   const sideA: Side = game.teamASide === "red" ? "red" : "blue";
   const sideB: Side = sideA === "red" ? "blue" : "red";
   const { mesures, gagneesParA, gagneesParB } = departager(a.stats, b.stats);
@@ -47,12 +43,12 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
             onClick={() => choisir(d.role)}
             className="group flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-lg py-2 transition-colors hover:bg-plan aria-pressed:bg-plan2 sm:flex-row sm:gap-3"
           >
-            <IconeChampion championId={d.a.championId} className={cn("hidden size-9 sm:block", battu(d.a, d.b) && "opacity-35 grayscale")} />
+            <IconeChampion championId={d.a.championId} className={cn("hidden size-9 sm:block", d.perdant === "a" && "opacity-35 grayscale")} />
             <IconeRole role={d.role} decoratif className="size-7 opacity-60 transition-opacity group-hover:opacity-100 group-aria-pressed:opacity-100" />
-            <IconeChampion championId={d.b.championId} className={cn("hidden size-9 sm:block", battu(d.b, d.a) && "opacity-35 grayscale")} />
+            <IconeChampion championId={d.b.championId} className={cn("hidden size-9 sm:block", d.perdant === "b" && "opacity-35 grayscale")} />
             <span className="flex gap-1 sm:hidden">
-              <IconeChampion championId={d.a.championId} className={cn("size-6", battu(d.a, d.b) && "opacity-35 grayscale")} />
-              <IconeChampion championId={d.b.championId} className={cn("size-6", battu(d.b, d.a) && "opacity-35 grayscale")} />
+              <IconeChampion championId={d.a.championId} className={cn("size-6", d.perdant === "a" && "opacity-35 grayscale")} />
+              <IconeChampion championId={d.b.championId} className={cn("size-6", d.perdant === "b" && "opacity-35 grayscale")} />
             </span>
           </button>
         ))}
@@ -60,7 +56,7 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
 
       <section aria-label={`${a.prenom} contre ${b.prenom}`} className="flex flex-col gap-6">
         <div className="duel scene">
-          <Duelliste key={a.playerId} joueur={a} side={sideA} perdu={battu(a, b)} />
+          <Duelliste key={a.playerId} joueur={a} side={sideA} perdu={perdant === "a"} />
           <div className="duel-centre">
             <IconeRole role={role} className="size-8 sm:size-10" />
             {mesures.length > 0 && (
@@ -72,7 +68,7 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
               </p>
             )}
           </div>
-          <Duelliste key={b.playerId} joueur={b} side={sideB} perdu={battu(b, a)} droite />
+          <Duelliste key={b.playerId} joueur={b} side={sideB} perdu={perdant === "b"} droite />
         </div>
         {mesures.length === 0 ? (
           <p className="text-doux">Pas de stats pour départager ces deux joueurs.</p>
@@ -94,7 +90,7 @@ export function OngletDuels({ game }: { game: Schemas["GameRecapResponse"] }) {
   );
 }
 
-/** Une moitié du duel : l'illustration du champion, le nom et la note. Celui qui perd s'éteint après l'impact. */
+/** Une moitié du duel : l'illustration du champion, le nom et la note. Celui qui perd le duel s'éteint après l'impact. */
 function Duelliste({ joueur, side, perdu, droite = false }: { joueur: Participant; side: Side; perdu: boolean; droite?: boolean }) {
   const champion = useChampions().data?.find((c) => c.id === joueur.championId);
   const note = joueur.performance?.note;

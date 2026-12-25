@@ -181,6 +181,16 @@ describe("Onglet Courbes", () => {
     );
   });
 
+  it("regroupe les objectifs pris coup sur coup, le plus important devant", async () => {
+    const evenements = [900, 905, 910, 915].map((t) => ({ t, type: "turret", side: "red" }));
+    await ouvrirCourbes(recap(chronologie({ evenements: [...evenements, { t: 920, type: "baron", side: "red" }] })));
+
+    const groupe = screen.getByRole("img", { name: "Équipe rouge, 15:05 – 15:20 : Baron, 3 × Tourelle" });
+    expect(groupe).toHaveTextContent("4");
+    expect(groupe.querySelector("image")?.getAttribute("href")).toMatch(/baron-200/);
+    expect(screen.getByRole("img", { name: "Tourelle rouge à 15:00" })).toBeInTheDocument();
+  });
+
   it("affiche une infobulle au survol d'un marqueur, puis la retire", async () => {
     await ouvrirCourbes(recap(chronologie()));
     const marqueur = screen.getByRole("img", { name: "Dragon bleu à 5:00" });
