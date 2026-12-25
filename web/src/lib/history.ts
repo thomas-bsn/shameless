@@ -59,12 +59,17 @@ export interface PlayedDay<S extends DatedSeries> {
   series: { series: S; games: S["games"] }[];
 }
 
-/** Jours joués d'un mois (jour local -> games), les games étant rangées sous leur Série. */
+/** Le jour de la soirée qui contient cet instant : avant 6 h, c'est la veille (même coupure que `JourDeSoiree` dans l'API). */
+export function jourDeSoiree(instant: Date): Date {
+  return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() - (instant.getHours() < 6 ? 1 : 0));
+}
+
+/** Jours joués d'un mois (jour de la soirée -> games), les games étant rangées sous leur Série. */
 export function daysPlayed<S extends DatedSeries>(series: S[]): Map<number, PlayedDay<S>> {
   const days = new Map<number, PlayedDay<S>>();
   for (const s of series) {
     for (const game of s.games) {
-      const day = new Date(game.playedAt).getDate();
+      const day = jourDeSoiree(new Date(game.playedAt)).getDate();
       const entry = days.get(day) ?? { count: 0, series: [] };
       entry.count += 1;
       const group = entry.series.find((x) => x.series === s);

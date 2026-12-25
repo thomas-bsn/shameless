@@ -104,8 +104,8 @@ public sealed class ClipsService
 
     /// <summary>
     /// Une page de tous les clips, du plus récent au plus ancien publié. <paramref name="soiree"/> est un
-    /// jour calendaire dans le fuseau de l'Instance : la soirée d'un clip est le jour de lancement de sa
-    /// Game, ou celui de sa publication sans Game.
+    /// jour du calendrier des soirées (<see cref="JourDeSoiree"/>) : celui du lancement de la Game du clip, ou
+    /// de sa publication sans Game.
     /// </summary>
     public async Task<CommandResult<ClipsPage>> ListerAsync(string? auteur, DateOnly? soiree, bool? sansGame, bool? masques, int page, int taille)
     {
@@ -116,9 +116,8 @@ public sealed class ClipsService
         DateTime? debut = null, fin = null;
         if (soiree is { } jour)
         {
-            // Midi du jour désigné : le jour calendaire qui le contient, dans le fuseau de l'Instance.
-            var midi = TimeZoneInfo.ConvertTimeToUtc(jour.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Unspecified), _fuseau);
-            (debut, fin) = GamePlausible.JourDePublication(midi, _fuseau);
+            debut = JourDeSoiree.Debut(jour, _fuseau);
+            fin = JourDeSoiree.Debut(jour.AddDays(1), _fuseau);
         }
 
         var (clips, total) = await _clips.ListerAsync(new FiltreDesClips(auteur, debut, fin, sansGame, masques), page, taille);

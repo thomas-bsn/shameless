@@ -27,7 +27,7 @@ public class HorlogeTests(ApiFactory factory) : IntegrationTest(factory)
     public async Task L_horloge_avance_a_la_demande()
     {
         var client = Factory.CreateSignedInClient();
-        Factory.Clock.SetUtcNow(new DateTimeOffset(2025, 3, 31, 23, 0, 0, TimeSpan.Zero));
+        Factory.Clock.SetUtcNow(new DateTimeOffset(2025, 4, 1, 8, 0, 0, TimeSpan.Zero));
         var serie = await CreateSerieAsync(client, format: 3);
         Factory.Clock.Advance(TimeSpan.FromHours(2));
 
@@ -35,7 +35,25 @@ public class HorlogeTests(ApiFactory factory) : IntegrationTest(factory)
 
         var history = await ReadJsonAsync(await client.GetAsync("/games/history/2025/4", Ct));
         var game = Assert.Single(Assert.Single(history.GetProperty("games").EnumerateArray()).GetProperty("games").EnumerateArray());
-        Assert.Equal(new DateTime(2025, 4, 1, 1, 0, 0), game.GetProperty("playedAt").GetDateTime());
+        Assert.Equal(new DateTime(2025, 4, 1, 10, 0, 0), game.GetProperty("playedAt").GetDateTime());
+    }
+
+    [Fact]
+    public async Task La_nuit_du_1er_du_mois_reste_dans_le_mois_de_sa_soiree_jusqu_a_6_h_heure_de_l_instance()
+    {
+        var client = Factory.CreateSignedInClient();
+        async Task<int> GamesDuMois(int mois) => (await ReadJsonAsync(await client.GetAsync($"/games/history/2025/{mois}", Ct)))
+            .GetProperty("games").EnumerateArray().Sum(s => s.GetProperty("games").GetArrayLength());
+
+        // 3 h 59 UTC = 5 h 59 à Paris le 1er avril : encore la soirée du 31 mars.
+        Factory.Clock.SetUtcNow(new DateTimeOffset(2025, 4, 1, 3, 59, 0, TimeSpan.Zero));
+        var serie = await CreateSerieAsync(client, format: 3);
+        await PlayAndWinAsync(client, serie.SeriesId, "A");
+        Assert.Equal((1, 0), (await GamesDuMois(3), await GamesDuMois(4)));
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        await PlayAndWinAsync(client, serie.SeriesId, "B");
+        Assert.Equal((1, 1), (await GamesDuMois(3), await GamesDuMois(4)));
     }
 
     [Fact]

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { anime } from "@/lib/anime";
 import { useChampions } from "@/lib/draft-champions-queries";
 import { dureeLabel, roleJoue, trierParRole } from "@/lib/game";
-import { calendarCells, daysPlayed, gameWinner, type Month, monthLabel, seriesScore, shiftMonth } from "@/lib/history";
+import { calendarCells, daysPlayed, gameWinner, jourDeSoiree, type Month, monthLabel, seriesScore, shiftMonth } from "@/lib/history";
 import { splashUrl } from "@/lib/images-de-champion";
 import { outcomeLabel } from "@/lib/series";
 import { sessionQuery } from "@/lib/session";
@@ -26,7 +26,7 @@ type Participant = Schemas["GameHistoryParticipantDto"];
 type Clip = Schemas["ClipDeLaListe"];
 
 const currentMonth = (): Month => {
-  const now = new Date();
+  const now = jourDeSoiree(new Date());
   return { year: now.getFullYear(), month: now.getMonth() + 1 };
 };
 
@@ -412,7 +412,7 @@ function JoueurDeGame({ joueur, honte }: { joueur: Participant; honte: boolean }
         {champion ? <img src={champion.imageUrl} alt={champion.name} className="size-full object-cover" /> : <PortraitJoueur playerId={joueur.playerId} prenom={joueur.prenom} />}
       </span>
       {role && (
-        <span className="absolute top-7 -right-0.5 rounded bg-fond p-0.5">
+        <span className="absolute top-7 -right-0.5 flex rounded bg-fond p-0.5">
           <IconeRole role={role} className="size-3.5" />
         </span>
       )}

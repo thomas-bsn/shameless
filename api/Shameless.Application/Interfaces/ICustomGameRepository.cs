@@ -85,7 +85,8 @@ public interface ICustomGameRepository
     Task<bool> TrySaveChangesAsync();
 
     Task<List<CustomGame>> GetPendingAsync();
-    Task<List<CustomGame>> GetByYearMonthAsync(int year, int month);
+    /// <summary>Les games terminées jouées dans [debut, fin[ (UTC), de la plus récente à la plus ancienne.</summary>
+    Task<List<CustomGame>> GetTermineesEntreAsync(DateTime debut, DateTime fin);
     Task<List<CustomGame>> GetBySeriesIdAsync(int seriesId);
 
     /// <summary>Marque la game pour suppression, avec ses participants ; effectif au prochain SaveChangesAsync.</summary>

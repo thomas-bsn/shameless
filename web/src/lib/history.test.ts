@@ -1,4 +1,4 @@
-import { calendarCells, daysPlayed, gameWinner, monthLabel, seriesScore, shiftMonth } from "./history";
+import { calendarCells, daysPlayed, gameWinner, jourDeSoiree, monthLabel, seriesScore, shiftMonth } from "./history";
 
 describe("calendarCells", () => {
   it("starts on Monday with empty cells before the 1st and lists every day", () => {
@@ -16,6 +16,14 @@ describe("calendarCells", () => {
   });
 });
 
+describe("jourDeSoiree", () => {
+  it("rattache la nuit à la veille jusqu'à 6 h, même d'un mois à l'autre", () => {
+    expect(jourDeSoiree(new Date("2026-11-01T00:34:00"))).toEqual(new Date(2026, 9, 31));
+    expect(jourDeSoiree(new Date("2026-10-25T05:59:00"))).toEqual(new Date(2026, 9, 24));
+    expect(jourDeSoiree(new Date("2026-10-25T06:00:00"))).toEqual(new Date(2026, 9, 25));
+  });
+});
+
 describe("daysPlayed", () => {
   const g = (id: number, playedAt: string) => ({ id, playedAt, winner: null });
   const series = [
@@ -29,6 +37,11 @@ describe("daysPlayed", () => {
     expect(days.get(3)?.count).toBe(2);
     expect(days.get(7)?.count).toBe(2);
     expect(days.get(4)).toBeUndefined();
+  });
+
+  it("garde dans la même soirée une série qui passe minuit", () => {
+    const nuit = [{ seriesId: 7, playedAt: "2026-10-03T23:00:00", games: [g(5, "2026-10-03T23:00:00"), g(6, "2026-10-04T00:34:00")] }];
+    expect([...daysPlayed(nuit)].map(([jour, d]) => [jour, d.count])).toEqual([[3, 2]]);
   });
 
   it("groups each day's games under their series", () => {

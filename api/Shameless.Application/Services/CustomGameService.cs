@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using Shameless.Application.Bot;
+using Shameless.Application.Clips;
 using Shameless.Application.DTOs.Match;
 using Shameless.Application.Entities;
 using Shameless.Application.Interfaces;
@@ -15,15 +17,18 @@ public class CustomGameService
     private readonly ICustomGameRepository _gameRepo;
     private readonly VotesService _votes;
     private readonly TimeProvider _clock;
+    private readonly TimeZoneInfo _fuseau;
 
     public CustomGameService(
         ICustomGameRepository gameRepo,
         VotesService votes,
-        TimeProvider clock)
+        TimeProvider clock,
+        IOptions<InstanceOptions> instance)
     {
         _gameRepo = gameRepo;
         _votes = votes;
         _clock = clock;
+        _fuseau = instance.Value.Fuseau();
     }
 
     public async Task<List<CustomGame>> GetCurrentMonthGames()
@@ -44,9 +49,13 @@ public class CustomGameService
     public async Task<GameDuBot?> GetPourLeBotAsync(int gameId) =>
         await _gameRepo.GetRecitAsync(gameId) is { } game ? GameDuBot.From(game) : null;
 
+    /// <summary>Les games terminées des soirées du mois (<see cref="JourDeSoiree"/>), rangées par Série.</summary>
     public async Task<List<SeriesHistoryResponse>> GetHistoryAsync(int year, int month)
     {
-        var games = await _gameRepo.GetByYearMonthAsync(year, month);
+        if (year is < 1 or > 9998 || month is < 1 or > 12) return [];
+        var premier = new DateOnly(year, month, 1);
+        var games = await _gameRepo.GetTermineesEntreAsync(
+            JourDeSoiree.Debut(premier, _fuseau), JourDeSoiree.Debut(premier.AddMonths(1), _fuseau));
         var votes = await _votes.GetResultatsDesGamesAsync(games);
 
         return games

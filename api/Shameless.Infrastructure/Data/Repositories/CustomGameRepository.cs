@@ -190,15 +190,15 @@ public class CustomGameRepository : ICustomGameRepository
                 (SELECT md5(string_agg(concat(id, main_role), ',' ORDER BY id)) FROM players)) AS "Value"
             """).SingleAsync();
 
-    public async Task<List<CustomGame>> GetByYearMonthAsync(int year, int month)
+    public async Task<List<CustomGame>> GetTermineesEntreAsync(DateTime debut, DateTime fin)
     {
         return await _db.CustomGames
             .Include(g => g.Participants)
             .ThenInclude(p => p.Player).ThenInclude(p => p.User)
             .Include(g => g.Series)
             .ThenInclude(s => s!.Players) // rôle de l'Autorole, repli de la note de performance
-            .Where(g => g.PlayedAt.Year == year
-                        && g.PlayedAt.Month == month
+            .Where(g => g.PlayedAt >= debut
+                        && g.PlayedAt < fin
                         && g.Status == GameStatuses.Completed)
             .OrderByDescending(g => g.PlayedAt)
             .ToListAsync();

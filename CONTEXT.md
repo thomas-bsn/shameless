@@ -93,8 +93,9 @@ joué dans les games suivantes de la série, par aucune des deux équipes. L'app
 les champions déjà joués, elle n'empêche rien.
 - **Soirée** : une session de jeu qui regroupe des séries. Toute série appartient à une  
 soirée. Une seule soirée ouverte à la fois par instance. Ouverte à la main, fermée à la  
-main ou automatiquement après une période sans game. Peut passer minuit. Son état est  
-sauvegardé côté API.
+main ou automatiquement après une période sans game. Peut passer minuit : dans le  
+calendrier, une game jouée avant 6 h (heure de l'Instance) compte pour la veille. Son  
+état est sauvegardé côté API.
 - **Récap** : le résumé d'une game terminée (vainqueur, stats des dix joueurs, votes),  
 affiché sur le site et posté par le bot.
 - **Page de la Série** : le récap d'une Série, à lien stable et joignable à tout moment :  

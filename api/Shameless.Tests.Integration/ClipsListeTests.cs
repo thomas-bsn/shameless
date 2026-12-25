@@ -112,7 +112,12 @@ public class ClipsListeTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal([lea], Ids(await ListerAsync(client, "?auteur=léa")));
         Assert.Equal([sam], Ids(await ListerAsync(client, "?soiree=2026-09-12")));
         Assert.Equal([lea], Ids(await ListerAsync(client, "?soiree=2026-09-07")));
-        Assert.Equal([lea], Ids(await ListerAsync(client, "?sansGame=true")));
+        // 22 h 30 UTC = 0 h 30 à Paris le 13 : la soirée du 12 a passé minuit. 4 h UTC = 6 h : c'est celle du 13.
+        var nuit = await DeposerAsync("1300000000000000313", Soir.AddHours(4.5), "Nuit");
+        var matin = await DeposerAsync("1300000000000000314", Soir.AddHours(10), "Matin");
+        Assert.Equal([nuit, sam], Ids(await ListerAsync(client, "?soiree=2026-09-12")));
+        Assert.Equal([matin], Ids(await ListerAsync(client, "?soiree=2026-09-13")));
+        Assert.Equal([matin, nuit, lea], Ids(await ListerAsync(client, "?sansGame=true")));
         Assert.Equal([sam], Ids(await ListerAsync(client, "?sansGame=false")));
     }
 
