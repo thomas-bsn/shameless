@@ -198,7 +198,7 @@ function SerieEnCours({ series, index }: { series: Series; index: number }) {
               {pending ? (
                 <Link to="/games/$gameId" params={{ gameId: String(pending.id) }}>Voir la game {gameIndex + 1}</Link>
               ) : (
-                <Link to="/series/$seriesId/preparation" params={params}>Liens et code</Link>
+                <Link to="/series/$seriesId/preparation" params={params}>Liens</Link>
               )}
             </Button>
           )}

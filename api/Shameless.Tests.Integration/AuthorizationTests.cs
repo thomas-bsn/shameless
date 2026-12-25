@@ -20,6 +20,11 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
         "GET catalogue",
         "GET instance",
         "GET companion/administrateurs",
+        // La connexion du Companion (ADR 0028) : un navigateur sans session, puis un jeton que ses propres tests vérifient.
+        "GET auth/companion",
+        "POST companion/jeton",
+        "POST companion/moi",
+        "DELETE companion/moi/lien",
         "POST liaison-bot"
     ];
 

@@ -104,7 +104,7 @@ describe("Espace organisateur", () => {
 
     await screen.findByRole("heading", { name: /Pilotage/ });
     expect(screen.queryByRole("button", { name: /Lancer la game/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Liens et code" })).toHaveAttribute("href", "/series/5/preparation");
+    expect(screen.getByRole("link", { name: "Liens" })).toHaveAttribute("href", "/series/5/preparation");
   });
 
   it("montre la game en cours avec ses Sides et la saisie manuelle de secours", async () => {
@@ -204,11 +204,11 @@ describe("Espace organisateur", () => {
     await waitFor(() => expect(appels(fetch, "POST", "/api/series/5/stop")).toHaveLength(1));
   });
 
-  it("rouvre l'Écran de préparation par « Liens et code »", async () => {
-    mockApi({ ...routes(), "GET /series/5/liens": {}, "GET /series/5/code-companion": {} });
+  it("rouvre l'Écran de préparation par « Liens »", async () => {
+    mockApi({ ...routes(), "GET /series/5/liens": {} });
     const { router } = renderApp("/series/5/organisateur");
 
-    await userEvent.click(await screen.findByRole("link", { name: "Liens et code" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Liens" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/series/5/preparation"));
   });
@@ -233,6 +233,6 @@ describe("Espace organisateur", () => {
     expect(within(revanche).getByRole("button", { name: "Lancer la revanche" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Lancer la game/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Arrêter la série" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Liens et code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Liens" })).not.toBeInTheDocument();
   });
 });

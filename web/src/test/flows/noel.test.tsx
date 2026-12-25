@@ -4,7 +4,7 @@ import { mockApi } from "@/test/api";
 import { user } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 
-const instance = (themeNoel: boolean) => ({ "GET /auth/me": user(), "GET /instance": { sitePublic: true, fondEnClips: true, themeNoel }, "GET /soirees/open": { soiree: null } });
+const instance = (noel: boolean) => ({ "GET /auth/me": user(), "GET /instance": { sitePublic: true, fondEnClips: true, theme: noel ? "Noel" : "Aucun" }, "GET /soirees/open": { soiree: null } });
 
 describe("Thème de Noël", () => {
   it("allumé, change l'accueil et sort les skins d'hiver", async () => {

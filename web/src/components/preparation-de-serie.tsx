@@ -1,9 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, CrownIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from "lucide-react";
+import { CheckIcon, CrownIcon, DownloadIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { victoiresPourGagner } from "@/components/affiche";
-import { CodeCompanionPanel } from "@/components/code-companion-panel";
 import { Confirmer } from "@/components/confirmer";
 import { CopyField } from "@/components/copy-field";
 import { EtatDuDm } from "@/components/etat-du-dm";
@@ -11,7 +10,7 @@ import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
-import { lienCapitaineUrl, lienSpectateurUrl } from "@/lib/liens";
+import { LIEN_DU_COMPANION, lienCapitaineUrl, lienSpectateurUrl } from "@/lib/liens";
 import { parRole } from "@/lib/picker";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +27,7 @@ const equipes = ["A", "B"] as const;
 
 /**
  * L'Écran de préparation (ADR 0017), réservé à l'organisateur : les deux Capitaines face à face et leur état, puis
- * leurs Liens, le Lien spectateur et le Code Companion. Les secrets ne se trouvent qu'ici.
+ * leurs Liens et le Lien spectateur. Les secrets ne se trouvent qu'ici.
  */
 export function PreparationDeSerie({ series }: { series: Series }) {
   const queryClient = useQueryClient();
@@ -49,10 +48,10 @@ export function PreparationDeSerie({ series }: { series: Series }) {
           <h1 className="titre text-5xl">Prépare la Série</h1>
           <p className="mt-2 text-lg text-zinc-300">La draft démarre toute seule dès que les deux capitaines sont prêts.</p>
         </div>
-        <section aria-labelledby="liens-et-code" className="flex flex-col gap-3">
+        <section aria-labelledby="liens" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="liens-et-code" className="titre text-4xl">
-              Liens et code
+            <h2 id="liens" className="titre text-4xl">
+              Liens
             </h2>
             <Button variant="outline" aria-pressed={cache} title="Pour partager son écran sans montrer les liens" onClick={() => setCache(!cache)}>
               {cache ? <EyeIcon /> : <EyeOffIcon />}
@@ -89,7 +88,20 @@ export function PreparationDeSerie({ series }: { series: Series }) {
                 <CopyField id="lien-spectateur" label="Lien spectateur" value={lienSpectateurUrl(liens.data.lienSpectateur)} />
                 <p className="text-sm text-doux">Pour tous les autres, en lecture seule.</p>
               </div>
-              <CodeCompanionPanel seriesId={series.seriesId} cache={cache} />
+              <section aria-labelledby="companion" className="flex flex-col gap-3 rounded-xl bg-plan p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 id="companion" className="titre text-3xl">
+                    Companion
+                  </h3>
+                  <Button asChild variant="outline">
+                    <a href={LIEN_DU_COMPANION}>
+                      <DownloadIcon />
+                      Télécharger (Windows)
+                    </a>
+                  </Button>
+                </div>
+                <p className="text-sm text-doux">Un seul joueur le lance sur son PC. Il trouve la série et envoie les stats tout seul.</p>
+              </section>
             </div>
           )}
           {renouveler.isError && <ErrorAlert error={renouveler.error} />}

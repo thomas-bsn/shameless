@@ -67,7 +67,6 @@ const routes = (series: Series = serie()) => ({
   "GET /auth/me": user(),
   "GET /series/5": series,
   "GET /series/5/liens": liens,
-  "GET /series/5/code-companion": { seriesId: 5, code: "code-companion-1" },
 });
 
 // jsdom n'implémente pas ces API, que le menu déroulant de Radix appelle.
@@ -193,33 +192,16 @@ describe("Écran de préparation", () => {
     expect(screen.queryByLabelText("DM du Capitaine de l'Équipe B")).not.toBeInTheDocument();
   });
 
-  it("montre le Code Companion, le copie et le renouvelle", async () => {
-    mockApi({
-      ...routes(),
-      "POST /series/5/code-companion/renouveler": json({ seriesId: 5, code: "code-companion-2" }),
-    });
-    renderApp("/series/5/preparation");
-
-    expect(await screen.findByLabelText("Code Companion")).toHaveValue("code-companion-1");
-    const ligne = screen.getByLabelText("Code Companion").closest("div")!.parentElement!;
-    await userEvent.click(within(ligne).getByRole("button", { name: "Renouveler" }));
-    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Renouveler" }));
-
-    expect(await screen.findByDisplayValue("code-companion-2")).toBeInTheDocument();
-  });
-
-  it("ne donne que le code à copier, et le téléchargement du Companion (Windows seulement)", async () => {
+  it("n'a aucun code à donner : juste le téléchargement du Companion (Windows seulement)", async () => {
     mockApi(routes());
     renderApp("/series/5/preparation");
 
-    await screen.findByLabelText("Code Companion");
-    const panneau = screen.getByRole("region", { name: "Companion" });
-    expect(within(panneau).getAllByRole("button", { name: "Copier" })).toHaveLength(1);
-    expect(within(panneau).getByRole("link", { name: /Télécharger le Companion/ })).toHaveAttribute(
+    const panneau = await screen.findByRole("region", { name: "Companion" });
+    expect(within(panneau).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(panneau).getByRole("link", { name: "Télécharger (Windows)" })).toHaveAttribute(
       "href",
       "https://github.com/thomas-bsn/shameless/releases/latest/download/shameless-companion.exe",
     );
-    expect(panneau).toHaveTextContent("Windows");
   });
 
   it("montre l'état de chaque Capitaine : pas encore rejoint, ou l'heure de sa première ouverture", async () => {
@@ -278,11 +260,11 @@ describe("Écran de préparation", () => {
 });
 
 describe("Espace organisateur : accès aux liens", () => {
-  it("renvoie vers l'Écran de préparation par « Liens et code »", async () => {
+  it("renvoie vers l'Écran de préparation par « Liens »", async () => {
     mockApi({ ...routes(), "GET /players": [] });
     renderApp("/series/5/organisateur");
 
-    const lien = await screen.findByRole("link", { name: "Liens et code" });
+    const lien = await screen.findByRole("link", { name: "Liens" });
     expect(lien).toHaveAttribute("href", "/series/5/preparation");
     expect(screen.queryByText("J'ai envoyé les Liens capitaine")).not.toBeInTheDocument();
   });

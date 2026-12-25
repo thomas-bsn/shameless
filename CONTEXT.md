@@ -103,7 +103,7 @@ format et options, score, les deux Équipes, la liste des Games avec leur vainqu
 ne montre ni Capitaine, ni lien, ni code, ni commande.
 - **Écran de préparation** : l'écran réservé à l'organisateur, affiché juste après la  
 création de la Série. Il montre les Équipes, affiche les Capitaines en lecture seule (ils se  
-désignent dans le Picker), donne les deux Liens capitaine, le Lien spectateur et le Code Companion, et montre pour chaque  
+désignent dans le Picker), donne les deux Liens capitaine, et le Lien spectateur, et montre pour chaque  
 Capitaine s'il a rejoint et s'il est prêt, relu régulièrement sans recharger. Il n'a aucun bouton  
 pour lancer la draft : elle démarre toute seule quand les deux Capitaines sont prêts. Il se rouvre  
 depuis l'Espace organisateur.
@@ -253,12 +253,13 @@ la fin, chaque équipe vote pour désigner son traître.
 - **API** : le backend Shameless (.NET). Source de vérité des données.
 - **Companion** : l'app PC qui lit les stats de fin de game dans le client LoL et les  
 envoie à l'API. Un seul joueur équipé par game suffit. L'exécutable publié ne connaît que son  
-Instance (ADR 0008) : le joueur n'y saisit que le Code Companion.
-- **Code Companion** : le secret long, propre à une Série, que le joueur saisit dans le  
-Companion pour lui associer cette Série, sans connexion. Il ne sert qu'à envoyer les  
+Instance (ADR 0008). Le joueur s'y connecte une seule fois avec Discord ; l'app le lie au Joueur de  
+son compte LoL et trouve seule la Série où il joue (ADR 0028). Rien d'autre à saisir.
+- **Code Companion** : le secret long, propre à une Série, que l'API donne au Companion  
+connecté du joueur (ADR 0028). Personne ne le voit ni ne le saisit. Il ne sert qu'à envoyer les  
 rapports de sa Série, tant qu'elle est en cours : il ne vaut ni Lien capitaine, ni Lien  
-spectateur, ni commande d'organisateur. L'organisateur le lit et le renouvelle sur la  
-page de la Série ; l'ancien est alors refusé. Porté par la Série (`BestOfSeries.CodeCompanion`).
+spectateur, ni commande d'organisateur. Renouvelé, l'ancien est  
+refusé. Porté par la Série (`BestOfSeries.CodeCompanion`).
 - **Rapport** : ce que le Companion envoie avec le Code Companion à la fin d'une game :  
 l'identifiant Riot stable de la partie et, pour les dix joueurs, leur PUUID, Side,  
 champion joué, victoire et stats brutes. La Série vient du code, jamais du rapport. Un  

@@ -33,7 +33,7 @@ public sealed class ReglagesEnService(
     public string? Cle => string.IsNullOrWhiteSpace(riot.Value.ApiKey) ? null : riot.Value.ApiKey;
 
     /// <summary>Les replis, dans les unités de l'écran.</summary>
-    public (bool Active, int Heures, int FermetureMinutes, int VoteMinutes, int ClipMo, string Fuseau, bool SitePublic, bool FondEnClips, bool ThemeNoel) Replis { get; } = (
+    public (bool Active, int Heures, int FermetureMinutes, int VoteMinutes, int ClipMo, string Fuseau, bool SitePublic, bool FondEnClips, ThemeDuSite Theme) Replis { get; } = (
         actualisation.Value.Active,
         (int)actualisation.Value.Intervalle.TotalHours,
         (int)soiree.Value.AutoCloseAfter.TotalMinutes,
@@ -42,7 +42,7 @@ public sealed class ReglagesEnService(
         instance.Value.TimeZone,
         instance.Value.SitePublic,
         instance.Value.FondEnClips,
-        instance.Value.ThemeNoel);
+        instance.Value.Theme);
 
     public void Appliquer(ReglagesInstance reglages, string? cle)
     {
@@ -55,6 +55,6 @@ public sealed class ReglagesEnService(
         instance.Value.TimeZone = reglages.FuseauHoraire ?? Replis.Fuseau;
         instance.Value.SitePublic = reglages.SitePublic ?? Replis.SitePublic;
         instance.Value.FondEnClips = reglages.FondEnClips ?? Replis.FondEnClips;
-        instance.Value.ThemeNoel = reglages.ThemeNoel ?? Replis.ThemeNoel;
+        instance.Value.Theme = reglages.Theme ?? Replis.Theme;
     }
 }

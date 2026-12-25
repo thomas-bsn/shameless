@@ -32,7 +32,7 @@ function RootLayout() {
   // Une relecture garde la réponse d'avant : la page ouverte ne se vide pas.
   const instance = useQuery({ ...instanceQuery, placeholderData: (avant) => avant });
   // Les pages ouvertes par un lien, dont la draft des champions, restent sans décor.
-  const noel = !parLien && instance.data?.themeNoel === true;
+  const noel = !parLien && instance.data?.theme === "Noel";
   reglerNoel(noel);
   const Shell = parLien ? MinimalShell : AppShell;
 

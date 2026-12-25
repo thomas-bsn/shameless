@@ -109,11 +109,11 @@ export const sujets: Sujet[] = [
               Informations complémentaires, puis sur Exécuter quand même.
             </li>
             <li>
-              Colle le Code Companion de la Série, à copier dans l'Écran de préparation, puis clique sur Enregistrer.
+              Clique sur Se connecter avec Discord : c'est à faire une seule fois. Il te relie à ta fiche grâce à ton compte LoL.
             </li>
             <li>
-              Quand tout est prêt, l'app affiche client LoL détecté et Série reconnue. Lance ensuite la game normalement : le rapport part tout
-              seul à la fin de la partie.
+              Ouvre LoL : l'app trouve toute seule la Série où tu joues et affiche Prêt. Lance la game normalement, le rapport part tout seul à
+              la fin de la partie. Pour les Séries suivantes, il n'y a rien à refaire.
             </li>
             <li>
               Si l'envoi échoue, l'app propose d'ouvrir un Fichier de Rapport. Donne-le à un Superadministrateur ou Administrateur (l'app affiche

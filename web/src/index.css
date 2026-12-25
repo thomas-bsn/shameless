@@ -442,11 +442,11 @@ html:has(.fiche-joueur) { scroll-padding-top: 184px; }
 .fenetre .textes { position: absolute; left: 14em; right: 2em; top: 0; height: 11em; display: flex; flex-direction: column; justify-content: center; gap: 0.5em; }
 .fenetre .titre { display: flex; align-items: center; gap: 0.28em; font-size: 2.63em; animation: surgit 0.45s var(--ease-sec); }
 .fenetre .titre i { width: 0.24em; height: 0.24em; border-radius: 50%; background: #3ecf8e; }
-.fenetre:is([data-etat="game"], [data-etat="envoi"]) .titre i { animation: pouls 1.1s infinite; } .fenetre[data-etat="envoi"] .titre i { background: #f2c14e; }
+.fenetre:is([data-etat="attente"], [data-etat="game"], [data-etat="envoi"]) .titre i { animation: pouls 1.1s infinite; } .fenetre:is([data-etat="attente"], [data-etat="envoi"]) .titre i { background: #f2c14e; }
 .fenetre p { color: #a6a6b0; }
-.fenetre .champ { display: flex; gap: 0.5em; } .fenetre .champ span { flex: 1; padding: 0.5em 0.9em; border-radius: 0.5em; background: #1f1f24; letter-spacing: 0.15em; } .fenetre .champ b { padding: 0.5em 1em; border-radius: 0.5em; background: #fff; color: #000; }
+.fenetre .discord { align-self: flex-start; padding: 0.6em 1em; border-radius: 0.5em; background: #5865f2; }
 .fenetre .jauge { position: absolute; inset: auto 0 0; height: 0.25em; background: #fff; transform-origin: 0 0; transform: scaleX(var(--avance, 0)); transition: transform 0.7s var(--ease-sec); }
-.fenetre[data-etat="pret"] { --avance: 0.45; } .fenetre[data-etat="game"] { --avance: 0.65; } .fenetre[data-etat="envoi"] { --avance: 0.85; } .fenetre[data-etat="fini"] { --avance: 1; }
+.fenetre[data-etat="attente"] { --avance: 0.35; } .fenetre[data-etat="pret"] { --avance: 0.45; } .fenetre[data-etat="game"] { --avance: 0.65; } .fenetre[data-etat="envoi"] { --avance: 0.85; } .fenetre[data-etat="fini"] { --avance: 1; }
 .objet .bas { position: absolute; inset-inline: 5vw; bottom: 6vh; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
 .objet .bas > p { max-width: 23em; font-size: clamp(20px, 1.9vw, 30px); text-shadow: 0 2px 14px #000; } .objet .note { margin-top: 10px; max-width: 22em; color: #d4d4d8; }
 .ecran-windows { display: flex; min-height: 360px; flex-direction: column; padding: 32px; background: #0067b8; color: #fff; }

@@ -42,19 +42,18 @@ const avecSerie = (isAdmin: boolean) => ({
   "GET /auth/me": user({ isAdmin }),
   "GET /series/active": { series: [serie()] },
   "GET /series/5/liens": liens,
-  "GET /series/5/code-companion": { seriesId: 5, code: "code-companion-1" },
 });
 
 describe("Administration : série en cours", () => {
-  it("montre à l'Administrateur le code, les liens et l'état des Capitaines", async () => {
+  it("montre à l'Administrateur les liens et l'état des Capitaines", async () => {
     mockApi(avecSerie(true));
     renderApp("/administration");
 
-    for (const nom of ["Code Companion", "Lien capitaine de l'Équipe A", "Lien capitaine de l'Équipe B", "Lien spectateur"]) {
+    for (const nom of ["Lien capitaine de l'Équipe A", "Lien capitaine de l'Équipe B", "Lien spectateur"]) {
       expect(await screen.findByRole("button", { name: nom })).toBeInTheDocument();
     }
     // Des secrets : on les copie, l'écran ne les montre pas.
-    expect(screen.queryByText(/secret-|code-companion-1/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/secret-/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("État du Capitaine de l'Équipe A")).toHaveTextContent(/rejoint à/i);
     expect(screen.getByLabelText("Prêt du Capitaine de l'Équipe A")).toHaveTextContent(/prêt à/i);
     expect(screen.getByLabelText("État du Capitaine de l'Équipe B")).toHaveTextContent(/pas encore rejoint/i);
@@ -81,12 +80,12 @@ describe("Administration : série en cours", () => {
     expect(await screen.findByText(/aucune série en cours/i)).toBeInTheDocument();
   });
 
-  it("ne demande ni code ni liens à un utilisateur non Administrateur", async () => {
+  it("ne demande pas les liens à un utilisateur non Administrateur", async () => {
     const api = mockApi(avecSerie(false));
     renderApp("/administration");
 
     expect(await screen.findByText(/réservée aux administrateurs/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Code Companion" })).not.toBeInTheDocument();
-    expect(api.mock.calls.some(([req]) => /liens|code-companion/.test((req as Request).url))).toBe(false);
+    expect(screen.queryByRole("button", { name: "Lien spectateur" })).not.toBeInTheDocument();
+    expect(api.mock.calls.some(([req]) => /liens/.test((req as Request).url))).toBe(false);
   });
 });

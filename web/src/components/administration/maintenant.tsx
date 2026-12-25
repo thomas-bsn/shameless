@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CheckIcon, CopyIcon, EyeIcon, Link2Icon, type LucideIcon, OctagonXIcon, RadioIcon } from "lucide-react";
+import { CheckIcon, EyeIcon, Link2Icon, type LucideIcon, OctagonXIcon, RadioIcon } from "lucide-react";
 import { useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { Confirmer } from "@/components/confirmer";
@@ -167,7 +167,6 @@ function SerieEnCours({ series }: { series: Series }) {
   const [demande, setDemande] = useState(false);
   const params = { params: { path: { id: series.seriesId } } };
   const liens = $api.useQuery("get", "/series/{id}/liens", params, { refetchInterval: POLLING_LIENS_MS });
-  const code = $api.useQuery("get", "/series/{id}/code-companion", params);
   const arret = $api.useMutation("post", "/series/{id}/stop", { onSuccess: relire });
 
   const capitaine = (equipe: "A" | "B") =>
@@ -216,14 +215,13 @@ function SerieEnCours({ series }: { series: Series }) {
             />
           ))}
         {liens.data && <BoutonCopier icone={EyeIcon} nom="Lien spectateur" valeur={lienSpectateurUrl(liens.data.lienSpectateur)} />}
-        {code.data && <BoutonCopier icone={CopyIcon} nom="Code Companion" valeur={code.data.code} />}
         {series.fearless && <Badge variant="outline">Fearless</Badge>}
         <Button variant="ghost" className="text-rouge lg:ml-auto" disabled={arret.isPending} onClick={() => setDemande(true)}>
           <OctagonXIcon />
           Interrompre la série
         </Button>
       </div>
-      {[liens, code, arret].map((q, i) => q.isError && <ErrorAlert key={i} error={q.error} />)}
+      {[liens, arret].map((q, i) => q.isError && <ErrorAlert key={i} error={q.error} />)}
       {demande && (
         <Confirmer
           titre={`Interrompre la série ${series.seriesId} ?`}

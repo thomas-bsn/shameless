@@ -73,7 +73,7 @@ describe("Page de la Série", () => {
 
     await screen.findByRole("heading", { name: /Série BO3/ });
     expect(screen.queryByLabelText("Capitaine")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Liens et code" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Liens" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Code Companion/)).not.toBeInTheDocument();
     for (const commande of [/Lancer la game/, /Victoire Équipe/, /Arrêter la série/, /Remplacer/, /Lancer la revanche/]) {
       expect(screen.queryByRole("button", { name: commande })).not.toBeInTheDocument();

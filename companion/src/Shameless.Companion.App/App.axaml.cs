@@ -33,11 +33,14 @@ public sealed class App : Application
             // Présence (#146) : un émetteur isolé, relié seulement à la détection du client et au Code stocké.
             var presence = new EmetteurPresence(client, stockage, http, journal);
             surveillance.ClientDetecteChange += presence.ClientDetecte;
+            // Le compte Discord (ADR 0028) : il trouve la Série tout seul, sans rien saisir.
+            var compte = new CompteDiscord(CreerSession(), http, client, journal);
+            surveillance.ClientDetecteChange += compte.ClientDetecte;
             FenetreViewModel? modele = null;
             void ReverifierCode() => modele?.ReverifierCode();
-            var envoi = BrancheEnvoi.Brancher(client, surveillance, connexion, ReverifierCode, stockage, http, journal, _arret.Token);
+            var envoi = BrancheEnvoi.Brancher(client, surveillance, connexion, ReverifierCode, stockage, compte, http, journal, _arret.Token);
             var diagnostic = new DiagnosticViewModel(journal, http, BrancheEnvoi.DossiersDesRapports, OuvreurFichier.Reveler);
-            modele = new FenetreViewModel(connexion, stockage, surveillance, envoi, diagnostic, journal);
+            modele = new FenetreViewModel(connexion, stockage, surveillance, envoi, diagnostic, journal, compte, _arret.Token);
             presence.CodeRefuse += ReverifierCode;
 
             _fenetre = new MainWindow { DataContext = modele };
@@ -60,6 +63,7 @@ public sealed class App : Application
             _ = modele.ChargerIllustrationsAsync(http);
             _ = surveillance.ExecuterAsync(_arret.Token);
             _ = presence.ExecuterAsync(_arret.Token);
+            _ = compte.ExecuterAsync(_arret.Token);
             _ = echantillonneur.ExecuterAsync(_arret.Token);
             bureau.Exit += (_, _) => _arret.Cancel();
         }
@@ -67,7 +71,10 @@ public sealed class App : Application
     }
 
     private static IStockageIdentifiants CreerStockage() =>
-        OperatingSystem.IsWindows() ? StockageDpapi.Par_defaut() : new StockageNonPris();
+        OperatingSystem.IsWindows() ? new StockageDpapi() : new StockageNonPris();
+
+    private static IStockageSession CreerSession() =>
+        OperatingSystem.IsWindows() ? new SessionDpapi() : new SessionNonPrise();
 
     private TrayIcon CreerIcone(IClassicDesktopStyleApplicationLifetime bureau)
     {
@@ -99,5 +106,14 @@ internal sealed class StockageNonPris : IStockageIdentifiants
     private IdentifiantsCompanion? _valeur;
     public IdentifiantsCompanion? Lire() => _valeur;
     public void Ecrire(IdentifiantsCompanion identifiants) => _valeur = identifiants;
+    public void Effacer() => _valeur = null;
+}
+
+/// <summary>Comme <see cref="StockageNonPris"/>, pour la connexion Discord.</summary>
+internal sealed class SessionNonPrise : IStockageSession
+{
+    private SessionDiscord? _valeur;
+    public SessionDiscord? Lire() => _valeur;
+    public void Ecrire(SessionDiscord session) => _valeur = session;
     public void Effacer() => _valeur = null;
 }

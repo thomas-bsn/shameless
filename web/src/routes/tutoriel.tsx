@@ -44,7 +44,7 @@ const GUIDES: Record<Role, { titre: string; phrase: string; image: string; etape
       { titre: "Ouvre la soirée", texte: "Un seul bouton, sur la page Ce soir.", court: "Ouvrir", image: splashUrl("Sona", 6), ecran: "ouvrir", cible: [104, 716, 239, 56] },
       { titre: "Prends dix joueurs", texte: "Ceux du vocal s'ajoutent d'un clic.", court: "Joueurs", image: splashUrl("Samira", 35), ecran: "joueurs", cible: [709, 148, 214, 44] },
       { titre: "Fais les équipes", texte: "Au sort, ou par deux capitaines.", court: "Équipes", image: splashUrl("TwistedFate", 11), ecran: "equipes", cible: [1113, 717, 206, 56] },
-      { titre: "Donne le code", texte: "Une seule personne le met dans le Companion, une petite app à installer sur son PC Windows.", court: "Code", image: splashUrl("Veigar", 8), ecran: "code", cible: [1062, 744, 108, 44], companion: true },
+      { titre: "Lance le Companion", texte: "Un seul joueur l'ouvre sur son PC Windows. Connecté une fois avec Discord, il trouve la série tout seul.", court: "Companion", image: splashUrl("Veigar", 8), ecran: "companion", cible: [1016, 732, 321, 56], companion: true },
       { titre: "Jouez", texte: "Le score et les stats arrivent tout seuls.", ...JOUER },
     ],
   },

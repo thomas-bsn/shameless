@@ -30,7 +30,7 @@ public sealed record ReglagesDeLInstance(
     Reglage<string> FuseauHoraire,
     Reglage<bool> SitePublic,
     Reglage<bool> FondEnClips,
-    Reglage<bool> ThemeNoel);
+    Reglage<ThemeDuSite> Theme);
 
 /// <summary>Les réglages voulus ; null : revenir au repli.</summary>
 public sealed record ReglagesVoulus(
@@ -42,7 +42,7 @@ public sealed record ReglagesVoulus(
     string? FuseauHoraire,
     bool? SitePublic,
     bool? FondEnClips,
-    bool? ThemeNoel);
+    ThemeDuSite? Theme);
 
 public enum EtatDeLaCleRiot
 {
@@ -87,7 +87,7 @@ public sealed partial class ReglagesInstanceService(
             new Reglage<string>(r.FuseauHoraire ?? replis.Fuseau, replis.Fuseau, r.FuseauHoraire is not null),
             new Reglage<bool>(r.SitePublic ?? replis.SitePublic, replis.SitePublic, r.SitePublic is not null),
             new Reglage<bool>(r.FondEnClips ?? replis.FondEnClips, replis.FondEnClips, r.FondEnClips is not null),
-            new Reglage<bool>(r.ThemeNoel ?? replis.ThemeNoel, replis.ThemeNoel, r.ThemeNoel is not null));
+            new Reglage<ThemeDuSite>(r.Theme ?? replis.Theme, replis.Theme, r.Theme is not null));
     }
 
     public async Task<CommandResult<ReglagesDeLInstance>> ModifierAsync(ReglagesVoulus voulus)
@@ -109,7 +109,7 @@ public sealed partial class ReglagesInstanceService(
             r.FuseauHoraire = voulus.FuseauHoraire;
             r.SitePublic = voulus.SitePublic;
             r.FondEnClips = voulus.FondEnClips;
-            r.ThemeNoel = voulus.ThemeNoel;
+            r.Theme = voulus.Theme;
         }));
     }
 

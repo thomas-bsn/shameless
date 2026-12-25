@@ -55,6 +55,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PickerService>();
         services.AddScoped<LiensAccesService>();
         services.AddScoped<CodeCompanionService>();
+        services.AddScoped<CompteCompanionService>();
+        services.AddSingleton<Auth.JetonsCompanion>();
         services.AddScoped<RapportsCompanionService>();
         services.AddScoped<ReplaysService>();
         services.AddScoped<DraftChampionsService>();

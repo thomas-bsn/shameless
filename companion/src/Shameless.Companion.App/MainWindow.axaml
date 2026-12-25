@@ -27,19 +27,17 @@
         </StackPanel>
         <TextBlock Classes="doux" Text="{Binding Detail}" TextWrapping="Wrap" />
         <!-- Version Debug seulement : l'exécutable officiel ne connaît que son Instance. -->
-        <TextBox Text="{Binding UrlInstance}" AutomationProperties.Name="Adresse de l'API (Debug)" Foreground="{StaticResource Or}" Padding="12,5">
-          <TextBox.IsVisible>
-            <MultiBinding Converter="{x:Static BoolConverters.And}">
-              <Binding Path="UrlModifiable" />
-              <Binding Path="FormulaireVisible" />
-            </MultiBinding>
-          </TextBox.IsVisible>
-        </TextBox>
-        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding FormulaireVisible}">
-          <TextBox Text="{Binding Code}" PasswordChar="•" Watermark="Code de la série" AutomationProperties.Name="Code de la série" />
-          <Button Grid.Column="1" Classes="principal" Margin="8,0,0,0" VerticalAlignment="Stretch" Content="Enregistrer"
-                  IsDefault="True" Click="OnConnecter" IsEnabled="{Binding PeutEnregistrer}" />
-        </Grid>
+        <TextBox Text="{Binding UrlInstance}" AutomationProperties.Name="Adresse de l'API (Debug)" Foreground="{StaticResource Or}" Padding="12,5" IsVisible="{Binding UrlVisible}" />
+        <Button Classes="discord" Content="Se connecter avec Discord" Click="OnConnecter" IsVisible="{Binding ConnexionVisible}" />
+        <Button Content="Annuler" Click="OnAnnuler" IsVisible="{Binding NavigateurVisible}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding LienVisible}">
+          <Button Classes="principal" Content="C'est bon" Click="OnGarderLien" />
+          <Button Content="Ce n'est pas moi" Click="OnRefuserLien" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ConfirmationVisible}">
+          <Button Classes="principal" Content="Oui, c'est moi" Click="OnConfirmerLien" />
+          <Button Content="Non" Click="OnRefuserLien" />
+        </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding EchecVisible}">
           <Button Classes="principal" Content="Réessayer" Click="OnReessayer" />
           <Button Content="Ouvrir le fichier" Click="OnOuvrirFichier" />
@@ -53,12 +51,10 @@
           <Path Data="M7 3.3h10L22 12l-5 8.7H7L2 12z M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0z" Width="21" Height="20" Stretch="Uniform"
                 Stroke="White" StrokeThickness="2" StrokeJoin="Round" />
         </Button>
-        <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Changer de code" Click="OnChanger" IsVisible="{Binding PeutChanger}" />
-        <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Garder l'ancien" Click="OnGarder" IsVisible="{Binding PeutGarder}" />
       </Panel>
     </Grid>
 
-    <!-- Où en est la game : du code à l'envoi. -->
+    <!-- Où en est la game : de la connexion à l'envoi. -->
     <Border Height="4" Background="{StaticResource Plan2}">
       <Border Background="White" HorizontalAlignment="Left" Width="{Binding Jauge}">
         <Border.Transitions>
@@ -71,6 +67,7 @@
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Classes="titre" Text="Diagnostic" FontSize="34" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Se déconnecter" Click="OnDeconnecter" IsVisible="{Binding PeutSeDeconnecter}" />
           <Button Content="Tester la connexion" Click="OnTester" />
           <Button Content="Copier la console" Click="OnCopier" />
         </StackPanel>

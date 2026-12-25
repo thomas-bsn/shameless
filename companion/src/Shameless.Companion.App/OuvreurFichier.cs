@@ -2,9 +2,23 @@ using System.Diagnostics;
 
 namespace Shameless.Companion.App;
 
-/// <summary>Ouvre le dossier du Fichier de Rapport avec le fichier sélectionné (Explorateur sous Windows, Finder sur macOS).</summary>
+/// <summary>Ouvre une page, ou le dossier du Fichier de Rapport avec le fichier sélectionné (Explorateur sous Windows, Finder sur macOS).</summary>
 internal static class OuvreurFichier
 {
+    /// <summary>Ouvre une page dans le navigateur par défaut.</summary>
+    /// <exception cref="InvalidOperationException">Aucun navigateur.</exception>
+    public static void OuvrirPage(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            throw new InvalidOperationException($"aucun navigateur ({e.Message})", e);
+        }
+    }
+
     public static void Reveler(string chemin)
     {
         var demarrage = new ProcessStartInfo { UseShellExecute = false };

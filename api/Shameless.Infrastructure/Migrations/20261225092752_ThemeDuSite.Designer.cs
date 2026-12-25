@@ -12,8 +12,8 @@ using Shameless.Infrastructure.Data;
 namespace Shameless.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261225090422_ThemeDeNoel")]
-    partial class ThemeDeNoel
+    [Migration("20261225092752_ThemeDuSite")]
+    partial class ThemeDuSite
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1204,9 +1204,10 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("taille_max_clip_mo");
 
-                    b.Property<bool?>("ThemeNoel")
-                        .HasColumnType("boolean")
-                        .HasColumnName("theme_noel");
+                    b.Property<string>("Theme")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("theme");
 
                     b.HasKey("Id")
                         .HasName("pk_reglages_instance");

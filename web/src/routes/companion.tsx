@@ -11,7 +11,8 @@ export const Route = createFileRoute("/companion")({ component: PageCompanion })
 
 /** Les états de l'app, avec ses textes et ses illustrations (companion/…/FenetreViewModel.cs). */
 const ETATS = [
-  { cle: "code", titre: "Entre ton code", texte: "Il est sur la page de la série, bouton Copier.", image: splashUrl("Veigar", 8) },
+  { cle: "connexion", titre: "Connecte-toi", texte: "Une seule fois. Après, tu lances juste LoL.", image: splashUrl("Veigar", 8) },
+  { cle: "attente", titre: "J'attends ta série", texte: "Dès qu'elle est lancée sur le site, je la trouve.", image: splashUrl("Blitzcrank", 11) },
   { cle: "pret", titre: "Prêt", texte: "Lance la game normalement.", image: splashUrl("Blitzcrank", 11) },
   { cle: "game", titre: "En game", texte: "Laisse le Companion ouvert jusqu'à l'écran des stats.", image: splashUrl("Ezreal", 9) },
   { cle: "envoi", titre: "Envoi…", texte: "La game est finie, les stats partent vers le site.", image: splashUrl("Sona", 6) },
@@ -49,22 +50,17 @@ function PageCompanion() {
           </div>
           <div className="textes">
             <span key={etat.cle} className="titre">
-              {etat.cle !== "code" && <i />}
+              {etat.cle !== "connexion" && <i />}
               {etat.titre}
             </span>
             <p>{etat.texte}</p>
-            {etat.cle === "code" && (
-              <div className="champ">
-                <span>••••••••</span>
-                <b>Enregistrer</b>
-              </div>
-            )}
+            {etat.cle === "connexion" && <b className="discord">Se connecter avec Discord</b>}
           </div>
           <div className="jauge" />
         </div>
       </div>
       <div className="bas">
-        <p>Il lit les stats de ta custom dans LoL et les envoie sur Shameless. Un seul joueur de la game l'installe.</p>
+        <p>Il lit les stats de ta custom dans LoL et les envoie sur Shameless. Un seul joueur de la game l'installe, se connecte une fois avec Discord, et c'est tout.</p>
         <div>
           <Button size="lg" asChild>
             <a href={LIEN_DU_COMPANION} onClick={() => setTelecharge(true)}>
@@ -93,7 +89,7 @@ function AvertissementDeWindows({ onFini }: { onFini: () => void }) {
         <DialogTitle className="text-6xl">{ouvert ? "Puis « Exécuter quand même »" : "Windows va râler, c'est normal"}</DialogTitle>
         <DialogDescription className="mt-4 text-lg text-zinc-300">
           {ouvert
-            ? "Le Companion s'ouvre. Il ne reste qu'à entrer le code de la série."
+            ? "Le Companion s'ouvre. Il ne reste qu'à te connecter avec Discord, une seule fois."
             : "Ouvre le fichier téléchargé, puis clique sur « Informations complémentaires ». L'app n'est pas signée, c'est tout."}
         </DialogDescription>
       </div>

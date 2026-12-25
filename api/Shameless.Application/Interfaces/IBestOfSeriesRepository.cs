@@ -27,6 +27,9 @@ public interface IBestOfSeriesRepository
     /// <summary>La Série de ce code Companion, avec sa composition courante et ses joueurs, ou null.</summary>
     Task<BestOfSeries?> GetByCodeCompanionAsync(string code);
 
+    /// <summary>Le code Companion de la Série en cours où ce Joueur a sa place (la plus récente), ou null.</summary>
+    Task<string?> GetCodeCompanionDuJoueurAsync(int playerId);
+
     /// <summary>Marque la Série pour suppression, avec sa composition ; effectif au prochain enregistrement.</summary>
     void Remove(BestOfSeries series);
 

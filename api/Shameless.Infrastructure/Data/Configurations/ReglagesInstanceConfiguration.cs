@@ -11,6 +11,7 @@ public sealed class ReglagesInstanceConfiguration : IEntityTypeConfiguration<Reg
     {
         entity.ToTable("reglages_instance", t => t.HasCheckConstraint("ck_reglages_instance_ligne_unique", "id = 1"));
         entity.Property(r => r.Id).ValueGeneratedNever();
+        entity.Property(r => r.Theme).HasConversion<string>().HasMaxLength(20);
         entity.HasData(new ReglagesInstance());
     }
 }

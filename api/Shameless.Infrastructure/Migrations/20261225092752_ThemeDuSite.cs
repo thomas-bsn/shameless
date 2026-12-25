@@ -5,22 +5,23 @@
 namespace Shameless.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class ThemeDeNoel : Migration
+    public partial class ThemeDuSite : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(
-                name: "theme_noel",
+            migrationBuilder.AddColumn<string>(
+                name: "theme",
                 table: "reglages_instance",
-                type: "boolean",
+                type: "character varying(20)",
+                maxLength: 20,
                 nullable: true);
 
             migrationBuilder.UpdateData(
                 table: "reglages_instance",
                 keyColumn: "id",
                 keyValue: 1,
-                column: "theme_noel",
+                column: "theme",
                 value: null);
         }
 
@@ -28,7 +29,7 @@ namespace Shameless.Infrastructure.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "theme_noel",
+                name: "theme",
                 table: "reglages_instance");
         }
     }

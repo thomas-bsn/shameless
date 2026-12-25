@@ -58,6 +58,13 @@
     <Style Selector="Button.principal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#D4D4D8" />
     </Style>
+    <Style Selector="Button.discord">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Background" Value="#5865F2" />
+    </Style>
+    <Style Selector="Button.discord:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#6C78F5" />
+    </Style>
     <Style Selector="Ellipse.point">
       <Setter Property="Width" Value="10" />
       <Setter Property="Height" Value="10" />

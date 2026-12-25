@@ -102,7 +102,7 @@ function EspaceOrganisateur({ series }: { series: Series }) {
             <Button asChild variant="outline">
               <Link to="/series/$seriesId/preparation" params={{ seriesId: String(series.seriesId) }}>
                 <Link2Icon />
-                Liens et code
+                Liens
               </Link>
             </Button>
             <StopPanel series={series} />

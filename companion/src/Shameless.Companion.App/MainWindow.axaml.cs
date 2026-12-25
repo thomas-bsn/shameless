@@ -20,8 +20,20 @@ public sealed partial class MainWindow : Window
         if (Modele is { } modele) await modele.ConnecterAsync();
     }
 
-    private void OnChanger(object? sender, RoutedEventArgs e) => Modele?.ChangerDeCode();
-    private void OnGarder(object? sender, RoutedEventArgs e) => Modele?.GarderLeCode();
+    private void OnAnnuler(object? sender, RoutedEventArgs e) => Modele?.AnnulerConnexion();
+    private void OnDeconnecter(object? sender, RoutedEventArgs e) => Modele?.SeDeconnecter();
+    private void OnGarderLien(object? sender, RoutedEventArgs e) => Modele?.GarderLeLien();
+
+    private async void OnConfirmerLien(object? sender, RoutedEventArgs e)
+    {
+        if (Modele is { } modele) await modele.ConfirmerLienAsync();
+    }
+
+    private async void OnRefuserLien(object? sender, RoutedEventArgs e)
+    {
+        if (Modele is { } modele) await modele.RefuserLienAsync();
+    }
+
     private void OnDiagnostic(object? sender, RoutedEventArgs e) => Modele?.BasculerDiagnostic();
     private void OnOuvrirFichier(object? sender, RoutedEventArgs e) => Modele?.Envoi.OuvrirFichier();
     private void OnCompris(object? sender, RoutedEventArgs e) => Modele?.Envoi.MasquerEchec();

@@ -6,23 +6,22 @@ using Shameless.Companion.Core;
 namespace Shameless.Companion.App;
 
 /// <summary>
-/// Identifiants chiffrés avec DPAPI (portée utilisateur Windows) dans %LOCALAPPDATA%\Shameless\Companion.
+/// Un secret chiffré avec DPAPI (portée utilisateur Windows) dans %LOCALAPPDATA%\Shameless\Companion.
 /// Windows seulement : compile partout, mais n'a pas été exécuté hors Windows.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class StockageDpapi(string chemin) : IStockageIdentifiants
+public abstract class FichierDpapi<T>(string nom) where T : class
 {
-    public static StockageDpapi Par_defaut() => new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Shameless", "Companion", "identifiants.bin"));
+    private readonly string _chemin = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shameless", "Companion", nom);
 
-    public IdentifiantsCompanion? Lire()
+    public T? Lire()
     {
         try
         {
-            if (!File.Exists(chemin)) return null;
-            var clair = ProtectedData.Unprotect(File.ReadAllBytes(chemin), null, DataProtectionScope.CurrentUser);
-            return JsonSerializer.Deserialize<IdentifiantsCompanion>(clair);
+            if (!File.Exists(_chemin)) return null;
+            var clair = ProtectedData.Unprotect(File.ReadAllBytes(_chemin), null, DataProtectionScope.CurrentUser);
+            return JsonSerializer.Deserialize<T>(clair);
         }
         catch (Exception e) when (e is CryptographicException or JsonException or IOException)
         {
@@ -31,15 +30,23 @@ public sealed class StockageDpapi(string chemin) : IStockageIdentifiants
         }
     }
 
-    public void Ecrire(IdentifiantsCompanion identifiants)
+    public void Ecrire(T valeur)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(chemin)!);
-        var clair = JsonSerializer.SerializeToUtf8Bytes(identifiants);
-        File.WriteAllBytes(chemin, ProtectedData.Protect(clair, null, DataProtectionScope.CurrentUser));
+        Directory.CreateDirectory(Path.GetDirectoryName(_chemin)!);
+        var clair = JsonSerializer.SerializeToUtf8Bytes(valeur);
+        File.WriteAllBytes(_chemin, ProtectedData.Protect(clair, null, DataProtectionScope.CurrentUser));
     }
 
     public void Effacer()
     {
-        if (File.Exists(chemin)) File.Delete(chemin);
+        if (File.Exists(_chemin)) File.Delete(_chemin);
     }
 }
+
+/// <summary>Le Code Companion de la Série.</summary>
+[SupportedOSPlatform("windows")]
+public sealed class StockageDpapi() : FichierDpapi<IdentifiantsCompanion>("identifiants.bin"), IStockageIdentifiants;
+
+/// <summary>La connexion Discord.</summary>
+[SupportedOSPlatform("windows")]
+public sealed class SessionDpapi() : FichierDpapi<SessionDiscord>("discord.bin"), IStockageSession;

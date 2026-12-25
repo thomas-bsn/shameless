@@ -40,6 +40,10 @@ public class BestOfSeriesRepository : IBestOfSeriesRepository
         _db.BestOfSeries.Include(s => s.Players).ThenInclude(p => p.Player).ThenInclude(p => p.User)
             .SingleOrDefaultAsync(s => s.CodeCompanion == code);
 
+    public Task<string?> GetCodeCompanionDuJoueurAsync(int playerId) =>
+        _db.BestOfSeries.Where(s => s.Outcome == SeriesOutcome.EnCours && s.Players.Any(p => p.PlayerId == playerId))
+            .OrderByDescending(s => s.Id).Select(s => (string?)s.CodeCompanion).FirstOrDefaultAsync();
+
     /// <summary>
     /// Les Séries avec leur composition courante, leurs liens et leurs games (participants et joueurs,
     /// Draft de champions, rapports du Companion mis en revue), games triées par id.

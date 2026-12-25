@@ -21,11 +21,11 @@ describe("Page du Companion", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("s'ouvre depuis l'étape du code de l'aide", async () => {
+  it("s'ouvre depuis l'étape du Companion de l'aide", async () => {
     mockApi({ "GET /auth/me": problem(401) });
     const { router } = renderApp("/tutoriel?role=organisateur");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Donne le code" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Lance le Companion" }));
     await userEvent.click(screen.getByRole("link", { name: "Télécharger le Companion" }));
     expect(router.state.location.pathname).toBe("/companion");
   });

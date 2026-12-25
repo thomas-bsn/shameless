@@ -2378,6 +2378,176 @@
         }
       }
     },
+    "/companion/jeton": {
+      "post": {
+        "tags": [
+          "CompteCompanion"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JetonCompanionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JetonCompanionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/JetonCompanionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JetonCompanionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JetonCompanionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JetonCompanionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companion/moi": {
+      "post": {
+        "tags": [
+          "CompteCompanion"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompteCompanionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompteCompanionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompteCompanionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteDuCompanion"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteDuCompanion"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteDuCompanion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companion/moi/lien": {
+      "delete": {
+        "tags": [
+          "CompteCompanion"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/liens/{lien}/draft-champions/messages": {
       "get": {
         "tags": [
@@ -9676,6 +9846,27 @@
           }
         }
       },
+      "CompteCompanionRequest": {
+        "required": [
+          "puuid",
+          "lier"
+        ],
+        "type": "object",
+        "properties": {
+          "puuid": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lier": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "CompteDiscordLie": {
         "required": [
           "discordId",
@@ -9712,6 +9903,38 @@
             ]
           },
           "bannerColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CompteDuCompanion": {
+        "required": [
+          "pseudo",
+          "joueur",
+          "lien",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "pseudo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "joueur": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lien": {
+            "$ref": "#/components/schemas/LienDuCompanion"
+          },
+          "code": {
             "type": [
               "null",
               "string"
@@ -12194,7 +12417,7 @@
         "required": [
           "sitePublic",
           "fondEnClips",
-          "themeNoel"
+          "theme"
         ],
         "type": "object",
         "properties": {
@@ -12204,8 +12427,34 @@
           "fondEnClips": {
             "type": "boolean"
           },
-          "themeNoel": {
-            "type": "boolean"
+          "theme": {
+            "$ref": "#/components/schemas/ThemeDuSite"
+          }
+        }
+      },
+      "JetonCompanionRequest": {
+        "required": [
+          "billet",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "billet": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "JetonCompanionResponse": {
+        "required": [
+          "jeton"
+        ],
+        "type": "object",
+        "properties": {
+          "jeton": {
+            "type": "string"
           }
         }
       },
@@ -12623,6 +12872,14 @@
             ]
           }
         }
+      },
+      "LienDuCompanion": {
+        "enum": [
+          "Aucun",
+          "Lie",
+          "VientDEtreLie",
+          "AConfirmer"
+        ]
       },
       "LiensSerieResponse": {
         "required": [
@@ -14407,6 +14664,25 @@
           }
         }
       },
+      "ReglageOfThemeDuSite": {
+        "required": [
+          "valeur",
+          "repli",
+          "personnalise"
+        ],
+        "type": "object",
+        "properties": {
+          "valeur": {
+            "$ref": "#/components/schemas/ThemeDuSite"
+          },
+          "repli": {
+            "$ref": "#/components/schemas/ThemeDuSite"
+          },
+          "personnalise": {
+            "type": "boolean"
+          }
+        }
+      },
       "ReglagesDeLInstance": {
         "required": [
           "cleRiot",
@@ -14418,7 +14694,7 @@
           "fuseauHoraire",
           "sitePublic",
           "fondEnClips",
-          "themeNoel"
+          "theme"
         ],
         "type": "object",
         "properties": {
@@ -14449,8 +14725,8 @@
           "fondEnClips": {
             "$ref": "#/components/schemas/ReglageOfboolean"
           },
-          "themeNoel": {
-            "$ref": "#/components/schemas/ReglageOfboolean"
+          "theme": {
+            "$ref": "#/components/schemas/ReglageOfThemeDuSite"
           }
         }
       },
@@ -14464,7 +14740,7 @@
           "fuseauHoraire",
           "sitePublic",
           "fondEnClips",
-          "themeNoel"
+          "theme"
         ],
         "type": "object",
         "properties": {
@@ -14520,10 +14796,14 @@
               "boolean"
             ]
           },
-          "themeNoel": {
-            "type": [
-              "null",
-              "boolean"
+          "theme": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ThemeDuSite"
+              }
             ]
           }
         }
@@ -16183,6 +16463,12 @@
           }
         }
       },
+      "ThemeDuSite": {
+        "enum": [
+          "Aucun",
+          "Noel"
+        ]
+      },
       "TirerRouletteRequest": {
         "required": [
           "variante"
@@ -16473,6 +16759,9 @@
     },
     {
       "name": "Companion"
+    },
+    {
+      "name": "CompteCompanion"
     },
     {
       "name": "DraftChampions"

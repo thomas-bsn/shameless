@@ -18,7 +18,7 @@ const reglages = (overrides: Partial<Reglages> = {}): Reglages => ({
   fuseauHoraire: { valeur: "Europe/Paris", repli: "Europe/Paris", personnalise: false },
   sitePublic: { valeur: true, repli: true, personnalise: false },
   fondEnClips: { valeur: true, repli: true, personnalise: false },
-  themeNoel: { valeur: false, repli: false, personnalise: false },
+  theme: { valeur: "Aucun", repli: "Aucun", personnalise: false },
   ...overrides,
 });
 const avecCle = reglages({ cleRiot: { enPlace: true, source: "Reglages", variableDisponible: false } });
@@ -131,10 +131,34 @@ describe("Administration : onglet Réglages", () => {
         fuseauHoraire: null,
         sitePublic: null,
         fondEnClips: null,
-        themeNoel: null,
+        theme: null,
       },
     ]);
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+  });
+
+  it("choisit un thème, un seul à la fois, et « Aucun » revient à la valeur par défaut", async () => {
+    const recus: Schemas["ReglagesVoulus"][] = [];
+    mockApi({
+      ...base,
+      "GET /administration/reglages": reglages(),
+      "PUT /administration/reglages": async (r) => {
+        recus.push((await r.json()) as Schemas["ReglagesVoulus"]);
+        return json(reglages({ theme: { valeur: "Noel", repli: "Aucun", personnalise: true } }));
+      },
+    });
+    renderApp("/administration?onglet=reglages");
+
+    const themes = await screen.findByRole("group", { name: "Thème" });
+    expect(within(themes).getByRole("radio", { name: "Aucun" })).toBeChecked();
+    await userEvent.click(within(themes).getByRole("radio", { name: "Noël" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Enregistré")).toBeInTheDocument();
+    expect(recus[0]!.theme).toBe("Noel");
+
+    await userEvent.click(within(themes).getByRole("radio", { name: "Aucun" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await vi.waitFor(() => expect(recus[1]?.theme).toBeNull());
   });
 
   it("enregistre même quand une valeur par défaut est hors bornes, mais borne ce qui est saisi", async () => {

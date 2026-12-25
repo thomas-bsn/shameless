@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { splashUrl } from "@/lib/images-de-champion";
 import { instanceQuery } from "@/lib/instance";
 
 type Reglages = Schemas["ReglagesDeLInstance"];
@@ -159,9 +160,14 @@ function CleRiot({ cle, superadmin }: { cle: Reglages["cleRiot"]; superadmin: bo
 const INTERRUPTEURS = [
   { champ: "sitePublic", nom: "Site public", aide: "Tout le monde peut tout regarder sans compte. Coupé, il faut se connecter avec Discord. Ajouter un joueur ou lancer une soirée demande toujours un compte." },
   { champ: "fondEnClips", nom: "Clips en fond de « Ce soir »", aide: "Coupé, des illustrations de champions défilent au hasard, tous skins confondus." },
-  { champ: "themeNoel", nom: "Thème de Noël", aide: "Une aurore boréale et de la neige sur tout le site, les champions en skins d'hiver, et des « Élus de l'hiver » à la place des clips en fond de « Ce soir ». La draft des champions ne change pas." },
   { champ: "actualisationActive", nom: "Actualiser les joueurs tout seul", aide: "Coupé, il reste le bouton « Tout actualiser » de l'onglet Joueurs. Il faut une clé Riot." },
 ] as const;
+
+/** Les tenues de saison, une seule à la fois. */
+const THEMES = [
+  { theme: "Aucun", nom: "Aucun", aide: "Le site de tous les jours.", image: splashUrl("Yasuo", 0) },
+  { theme: "Noel", nom: "Noël", aide: "Aurore boréale, neige et skins d'hiver sur tout le site, sauf la draft.", image: splashUrl("Lulu", 4) },
+] as const satisfies readonly { theme: Theme; nom: string; aide: string; image: string }[];
 
 const NOMBRES = [
   { champ: "actualisationHeures", nom: "Actualiser les joueurs toutes les", unite: "heures", aide: "Rangs et pseudos Riot à chaque passage, rôles une fois par semaine." },
@@ -170,14 +176,16 @@ const NOMBRES = [
   { champ: "tailleMaxClipMo", nom: "Taille maximale d'un clip", unite: "Mo", aide: "Uchuu suit cette limite." },
 ] as const;
 
+type Theme = Schemas["ThemeDuSite"];
 type Champ = (typeof NOMBRES)[number]["champ"];
 type Interrupteur = (typeof INTERRUPTEURS)[number]["champ"];
 /** Ce qui est réglé ici ; un champ absent laisse la valeur par défaut. Les nombres restent en texte pendant la saisie. */
-type Brouillon = Partial<Record<Champ | "fuseauHoraire", string> & Record<Interrupteur, boolean>>;
+type Brouillon = Partial<Record<Champ | "fuseauHoraire", string> & Record<Interrupteur, boolean> & { theme: Theme }>;
 
 const brouillonDe = (r: Reglages): Brouillon => ({
   ...Object.fromEntries(NOMBRES.filter(({ champ }) => r[champ].personnalise).map(({ champ }) => [champ, String(r[champ].valeur)])),
   ...(r.fuseauHoraire.personnalise && { fuseauHoraire: r.fuseauHoraire.valeur ?? "" }),
+  ...(r.theme.personnalise && { theme: r.theme.valeur }),
   ...Object.fromEntries(INTERRUPTEURS.filter(({ champ }) => r[champ].personnalise).map(({ champ }) => [champ, r[champ].valeur])),
 });
 
@@ -191,7 +199,7 @@ const voulus = (b: Brouillon): Voulus => ({
   fuseauHoraire: b.fuseauHoraire?.trim() ?? null,
   sitePublic: b.sitePublic ?? null,
   fondEnClips: b.fondEnClips ?? null,
-  themeNoel: b.themeNoel ?? null,
+  theme: b.theme ?? null,
 });
 
 function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire: () => Promise<Reglages | undefined>; superadmin: boolean }) {
@@ -221,6 +229,36 @@ function Valeurs({ reglages, relire, superadmin }: { reglages: Reglages; relire:
 
   return (
     <form aria-labelledby="valeurs" className="flex flex-col gap-3" onSubmit={envoyer}>
+      <fieldset disabled={!superadmin} className="mb-6">
+        <legend className="titre mb-3 text-4xl">Thème</legend>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {THEMES.map(({ theme, nom, aide, image }) => (
+            <label
+              key={theme}
+              className="group relative flex h-40 cursor-pointer flex-col justify-end overflow-hidden rounded-xl bg-plan p-4 outline-offset-2 has-checked:outline-2 has-checked:outline-white has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-default"
+            >
+              <img src={image} alt="" className="absolute inset-0 size-full object-cover opacity-45 group-has-checked:opacity-80" />
+              <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/90 to-transparent" />
+              <input
+                type="radio"
+                name="theme"
+                className="sr-only"
+                aria-label={nom}
+                aria-describedby={`theme-${theme}`}
+                checked={(brouillon.theme ?? reglages.theme.repli) === theme}
+                onChange={() => regler({ theme: theme === reglages.theme.repli ? undefined : theme })}
+              />
+              <span aria-hidden className="titre relative flex items-center gap-2 text-3xl">
+                {nom}
+                <CheckIcon className="hidden size-6 group-has-checked:block" />
+              </span>
+              <span id={`theme-${theme}`} className="relative text-sm text-zinc-200">
+                {aide}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <h2 id="valeurs" className="titre text-4xl">
         L'Instance
       </h2>

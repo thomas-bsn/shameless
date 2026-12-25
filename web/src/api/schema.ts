@@ -2273,6 +2273,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companion/jeton": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JetonCompanionRequest"];
+                    "text/json": components["schemas"]["JetonCompanionRequest"];
+                    "application/*+json": components["schemas"]["JetonCompanionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JetonCompanionResponse"];
+                        "application/json": components["schemas"]["JetonCompanionResponse"];
+                        "text/json": components["schemas"]["JetonCompanionResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companion/moi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompteCompanionRequest"];
+                    "text/json": components["schemas"]["CompteCompanionRequest"];
+                    "application/*+json": components["schemas"]["CompteCompanionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CompteDuCompanion"];
+                        "application/json": components["schemas"]["CompteDuCompanion"];
+                        "text/json": components["schemas"]["CompteDuCompanion"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companion/moi/lien": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/liens/{lien}/draft-champions/messages": {
         parameters: {
             query?: never;
@@ -8164,6 +8337,10 @@ export interface components {
             /** Format: double */
             poids: number;
         };
+        CompteCompanionRequest: {
+            puuid: null | string;
+            lier: null | boolean;
+        };
         CompteDiscordLie: {
             discordId: string;
             username: null | string;
@@ -8171,6 +8348,12 @@ export interface components {
             principal: boolean;
             bannerUrl: null | string;
             bannerColor: null | string;
+        };
+        CompteDuCompanion: {
+            pseudo: null | string;
+            joueur: null | string;
+            lien: components["schemas"]["LienDuCompanion"];
+            code: null | string;
         };
         CorrectGameRequest: {
             winner: null | string;
@@ -8720,7 +8903,14 @@ export interface components {
         InstanceResponse: {
             sitePublic: boolean;
             fondEnClips: boolean;
-            themeNoel: boolean;
+            theme: components["schemas"]["ThemeDuSite"];
+        };
+        JetonCompanionRequest: {
+            billet: string;
+            secret: string;
+        };
+        JetonCompanionResponse: {
+            jeton: string;
         };
         JouerDraftChampionsRequest: {
             /** Format: int32 */
@@ -8831,6 +9021,8 @@ export interface components {
             botToApiKey: string;
             webUrl: null | string;
         };
+        /** @enum {unknown} */
+        LienDuCompanion: "Aucun" | "Lie" | "VientDEtreLie" | "AConfirmer";
         LiensSerieResponse: {
             /** Format: int32 */
             seriesId: number;
@@ -9293,6 +9485,11 @@ export interface components {
             repli: null | string;
             personnalise: boolean;
         };
+        ReglageOfThemeDuSite: {
+            valeur: components["schemas"]["ThemeDuSite"];
+            repli: components["schemas"]["ThemeDuSite"];
+            personnalise: boolean;
+        };
         ReglagesDeLInstance: {
             cleRiot: components["schemas"]["CleRiotDeLInstance"];
             actualisationActive: components["schemas"]["ReglageOfboolean"];
@@ -9303,7 +9500,7 @@ export interface components {
             fuseauHoraire: components["schemas"]["ReglageOfstring"];
             sitePublic: components["schemas"]["ReglageOfboolean"];
             fondEnClips: components["schemas"]["ReglageOfboolean"];
-            themeNoel: components["schemas"]["ReglageOfboolean"];
+            theme: components["schemas"]["ReglageOfThemeDuSite"];
         };
         ReglagesVoulus: {
             actualisationActive: null | boolean;
@@ -9318,7 +9515,7 @@ export interface components {
             fuseauHoraire: null | string;
             sitePublic: null | boolean;
             fondEnClips: null | boolean;
-            themeNoel: null | boolean;
+            theme: null | components["schemas"]["ThemeDuSite"];
         };
         /** @enum {unknown} */
         Regroupement: "Plat" | "Soiree" | "Jour";
@@ -9733,6 +9930,8 @@ export interface components {
             value: null | string;
             hasValue: boolean;
         };
+        /** @enum {unknown} */
+        ThemeDuSite: "Aucun" | "Noel";
         TirerRouletteRequest: {
             variante: components["schemas"]["RouletteVariante"];
         };

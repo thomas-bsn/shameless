@@ -20,5 +20,8 @@ public class ReglagesInstance
     public string? FuseauHoraire { get; set; }
     public bool? SitePublic { get; set; }
     public bool? FondEnClips { get; set; }
-    public bool? ThemeNoel { get; set; }
+    public ThemeDuSite? Theme { get; set; }
 }
+
+/// <summary>La tenue de saison du site, une seule à la fois.</summary>
+public enum ThemeDuSite { Aucun, Noel }
