@@ -1,0 +1,34 @@
+/* Le thème Ramadan, « Lanternes » : la nuit sur la médina, éclairée par des fanous. Le bleu et le rouge des équipes ne bougent pas. */
+html.ramadan.dark {
+  --color-fond: #140a1c; --color-plan: #24132d; --color-plan2: #381e40; --color-trait: #66405c; --color-doux: #cdb2c0; --color-gris: #503052;
+  --color-zinc-200: #f5ebdd; --color-zinc-300: #e0d2c4; --color-or: #ffc163; }
+.ramadan header.sticky { background: #140a1cd1; backdrop-filter: blur(14px); box-shadow: 0 1px #ffc16366; }
+.ramadan main .bg-plan { background-color: #24132ddb; }
+.ramadan .bg-primary { background: var(--color-or); color: #1b1006; }
+.ramadan h1.titre { color: #fff4df; }
+.ciel-medina { position: fixed; inset: 0; z-index: -10; pointer-events: none; background: radial-gradient(60vw 50vh at 72% 28%, #a3482a66, transparent), radial-gradient(50vw 60vh at 20% 90%, #4f1d5266, transparent), linear-gradient(#170b22, #2a1026 70%, #1a0b1c); }
+/* Hors de l'accueil, le ciel baisse pour laisser lire. */
+.ramadan:not(:has(main .lanternes)) .ciel-medina { opacity: 0.42; }
+.ramadan .illustrations { mask-image: linear-gradient(100deg, transparent 26%, #000 66%); filter: brightness(0.68) sepia(0.3) saturate(1.1); }
+
+.lanternes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* --x : place, --c : corde, --l : largeur, --p : profondeur (0 devant, 1 au loin). Les trois premières sont aussi dans ramadan/index.tsx, pour le balancement. */
+.lanternes > div { position: absolute; top: 0; left: var(--x); width: var(--l); margin-left: calc(var(--l) / -2); transform-origin: 50% 0; filter: brightness(calc(1 - var(--p) * 0.4)) blur(calc(var(--p) * 1.5px)); }
+.lanternes > :nth-child(1) { --x: 36%; --c: 4vh; --l: 44px; --p: 1; --r: 0s; }
+.lanternes > :nth-child(2) { --x: 44%; --c: 21vh; --l: 74px; --p: 0.5; --r: -1.3s; }
+.lanternes > :nth-child(3) { --x: 53%; --c: 6vh; --l: 58px; --p: 0.8; --r: -2.6s; }
+.lanternes > :nth-child(4) { --x: 62%; --c: 30vh; --l: 124px; --p: 0; --r: -3.9s; z-index: 1; }
+.lanternes > :nth-child(5) { --x: 74%; --c: 8vh; --l: 82px; --p: 0.45; --r: -5.2s; }
+.lanternes > :nth-child(6) { --x: 82%; --c: 37vh; --l: 98px; --p: 0.15; --r: -6.5s; z-index: 1; }
+.lanternes > :nth-child(7) { --x: 92%; --c: 14vh; --l: 112px; --p: 0; --r: -7.8s; z-index: 1; }
+.lanternes .ambre { --feu: #f59a2d; } .lanternes .grenat { --feu: #e5533f; } .lanternes .emeraude { --feu: #2fb98a; } .lanternes .saphir { --feu: #4a7fe0; }
+.lanternes i { display: block; width: 2px; height: var(--c); margin: 0 auto -2px; background: linear-gradient(#5c3a14, #e2b565); }
+.lanternes span { position: absolute; left: 50%; bottom: 22%; width: 560%; aspect-ratio: 1; transform: translate(-50%, 42%); mix-blend-mode: screen; background: radial-gradient(closest-side, color-mix(in srgb, var(--feu) 53%, transparent), color-mix(in srgb, var(--feu) 13%, transparent) 45%, transparent); animation: flamme 3.1s var(--r) ease-in-out infinite; }
+.lanternes svg { position: relative; }
+@keyframes flamme { 0%, 100% { opacity: 0.86; } 22% { opacity: 1; } 41% { opacity: 0.78; } 63% { opacity: 0.96; } 80% { opacity: 0.82; } }
+@media (max-width: 800px) {
+  .ramadan .illustrations { mask-image: linear-gradient(#000 30%, transparent 75%); }
+  .lanternes > div { scale: 0.72; }
+  .lanternes > :nth-child(-n + 2) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lanternes span { animation: none; } }

@@ -2,8 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { CircleHelpIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Poudreuse } from "@/components/noel";
+import { Lanternes } from "@/components/ramadan";
 import { Button } from "@/components/ui/button";
-import { carreUrl, estNoel } from "@/lib/images-de-champion";
+import { carreUrl, estNoel, estRamadan } from "@/lib/images-de-champion";
 import { loginUrl } from "@/lib/session";
 
 const CHAMPIONS = [
@@ -67,6 +68,7 @@ export function AccueilVisiteur({ retour }: { retour: string }) {
       <MurDeDraft />
       {estNoel() && <Poudreuse />}
       <div className="absolute inset-0 bg-linear-to-t from-fond from-25% to-transparent sm:bg-linear-to-r sm:from-20% sm:via-fond/70 sm:via-48% sm:to-75%" />
+      {estRamadan() && <Lanternes />}
       <Link to="/tutoriel" className="absolute top-3 right-4 flex min-h-11 items-center gap-2 font-medium hover:underline">
         <CircleHelpIcon className="size-5" />
         Comment ça marche

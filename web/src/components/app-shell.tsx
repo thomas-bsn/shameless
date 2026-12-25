@@ -4,9 +4,10 @@ import { CalendarDaysIcon, CircleHelpIcon, ClapperboardIcon, MonitorDownIcon, Sh
 import type { ReactNode } from "react";
 import { useATraiter } from "@/components/administration/use-a-traiter";
 import { Decor } from "@/components/noel";
+import { Ciel } from "@/components/ramadan";
 import { PiedDePage } from "@/components/pied-de-page";
 import { SessionMenu } from "@/components/session-menu";
-import { estNoel } from "@/lib/images-de-champion";
+import { estNoel, estRamadan } from "@/lib/images-de-champion";
 import { instanceQuery } from "@/lib/instance";
 import { sessionQuery } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SessionMenu />
       </header>
       {estNoel() && <Decor />}
+      {estRamadan() && <Ciel />}
       <main key={chemin} className="min-h-[calc(100svh-4rem)]">{children}</main>
       <PiedDePage />
     </>

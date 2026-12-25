@@ -24,4 +24,4 @@ public class ReglagesInstance
 }
 
 /// <summary>La tenue de saison du site, une seule à la fois.</summary>
-public enum ThemeDuSite { Aucun, Noel }
+public enum ThemeDuSite { Aucun, Noel, Ramadan }

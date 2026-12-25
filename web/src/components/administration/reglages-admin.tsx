@@ -167,6 +167,7 @@ const INTERRUPTEURS = [
 const THEMES = [
   { theme: "Aucun", nom: "Aucun", aide: "Le site de tous les jours.", image: splashUrl("Yasuo", 0) },
   { theme: "Noel", nom: "Noël", aide: "Aurore boréale, neige et skins d'hiver sur tout le site, sauf la draft.", image: splashUrl("Lulu", 4) },
+  { theme: "Ramadan", nom: "Ramadan", aide: "La nuit sur la médina, des lanternes et les champions du désert, sauf la draft.", image: splashUrl("Azir", 0) },
 ] as const satisfies readonly { theme: Theme; nom: string; aide: string; image: string }[];
 
 const NOMBRES = [

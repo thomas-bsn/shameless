@@ -17,7 +17,8 @@ import { guideVu } from "@/lib/guide-vu";
 import { parRole, pickerProgress, pickerStep } from "@/lib/picker";
 import { avecRolesJoues, outcomeLabel } from "@/lib/series";
 import { Poro, Poudreuse } from "@/components/noel";
-import { estNoel } from "@/lib/images-de-champion";
+import { Lanternes } from "@/components/ramadan";
+import { estNoel, estRamadan } from "@/lib/images-de-champion";
 import { useConnecte } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -78,14 +79,14 @@ function SoireeFermee({ onOuverte }: { onOuverte: () => Promise<void> }) {
   return (
     <section className="scene relative flex min-h-[calc(100vh-64px)] flex-col justify-end overflow-hidden">
       {fond}
-      <div className="absolute inset-0 bg-linear-to-t from-fond to-transparent to-50%" />
+      {estRamadan() ? <Lanternes /> : <div className="absolute inset-0 bg-linear-to-t from-fond to-transparent to-50%" />}
       <div className="relative mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-10 px-4 pt-10 pb-20 sm:px-6">
         <div className="flex flex-col gap-6">
           {estNoel() && <Poudreuse />}
           <h1 data-neige className="titre text-[clamp(64px,10vw,150px)]">
-            {estNoel() ? "Une game" : "On joue"}
+            {estNoel() || estRamadan() ? "Une game" : "On joue"}
             <br />
-            {estNoel() ? "avant la bûche ?" : "ce soir ?"}
+            {estNoel() ? "avant la bûche ?" : estRamadan() ? "après l'iftar ?" : "ce soir ?"}
           </h1>
           {estNoel() && <Poro className="relative z-10 -mb-9 ml-52 w-24 max-sm:ml-40" />}
           {ouvrir.isError && <ErrorAlert error={ouvrir.error} />}

@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { Colline } from "@/components/noel";
+import { Medina } from "@/components/ramadan";
 import { Button } from "@/components/ui/button";
-import { estNoel } from "@/lib/images-de-champion";
+import { estNoel, estRamadan } from "@/lib/images-de-champion";
 
 const DISCORD = "gslastplayer";
-/** Discord n'ouvre un profil que par son identifiant numérique (https://discord.com/users/<id>) : sans lui, ses messages. */
-const LIEN_DISCORD = "https://discord.com/channels/@me";
+/** Discord n'ouvre un profil que par son identifiant numérique, pas par son pseudo. */
+const LIEN_DISCORD = "https://discord.com/users/188407821300137984";
 const DEPOT = "https://github.com/thomas-bsn/shameless";
 const lien = "text-zinc-300 underline-offset-4 hover:text-white hover:underline";
 
@@ -14,6 +15,7 @@ export function PiedDePage() {
   return (
     <footer className="mt-16">
       {estNoel() && <Colline />}
+      {estRamadan() && <Medina />}
       <div className="bg-plan">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:grid-cols-[2fr_1fr_1.4fr] sm:px-6">
           <div className="flex flex-col gap-3">

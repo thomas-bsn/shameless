@@ -9931,7 +9931,7 @@ export interface components {
             hasValue: boolean;
         };
         /** @enum {unknown} */
-        ThemeDuSite: "Aucun" | "Noel";
+        ThemeDuSite: "Aucun" | "Noel" | "Ramadan";
         TirerRouletteRequest: {
             variante: components["schemas"]["RouletteVariante"];
         };
