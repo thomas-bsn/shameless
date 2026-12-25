@@ -300,6 +300,13 @@ des objets et état mort ou vivant, et des événements d'objectifs datés (drag
 tourelle, inhibiteur, avec le side). Chaque série porte sa **nature** : réelle, **estimée**  
 (l'or : valeur des objets remise à l'échelle sur l'or total final, calculée par l'API) ou  
 indisponible (dégâts, XP). Une game sans chronologie reste valide (ADR 0022).
+- **Replay** : une game terminée remontrée sur la carte : positions, or et CS de chaque joueur,
+kills, objectifs et bâtiments. Il vient de la timeline du client LoL, que le Companion envoie après le
+Rapport, en arrière-plan et sans rien montrer ; l'API la garde brute et la convertit à la lecture.
+Avec une position par minute, les trajets sont **estimés**. Une game peut ne pas en avoir (ADR 0026).
+- **Saut** (du Replay) : un déplacement trop long pour avoir été fait à pied : réapparition, rappel,
+Téléportation ou ultime de voyage (Pantheon, Galio, Shen, etc.). La timeline ne le dit pas : il est déduit, et annoncé
+« probable ». Sans preuve suffisante, il est montré sans nom.
 - **Courbes** : l'onglet de la page d'une Game qui trace la Chronologie, une série à la fois (or,
 kills, CS, niveau, etc.), avec les objectifs en repères.
 - **Cible** (ou **Vue en cibles**) : la vue de l'onglet Performance d'une Game où les dix joueurs

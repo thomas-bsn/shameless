@@ -1204,6 +1204,47 @@ namespace Shameless.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shameless.Application.Entities.ReplayDeGame", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Contenu")
+                        .IsRequired()
+                        .HasColumnType("json")
+                        .HasColumnName("contenu");
+
+                    b.Property<int>("GameId")
+                        .HasColumnType("integer")
+                        .HasColumnName("game_id");
+
+                    b.Property<DateTime>("RecuLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("recu_le");
+
+                    b.Property<string>("RiotMatchId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("riot_match_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_replays");
+
+                    b.HasIndex("GameId")
+                        .HasDatabaseName("ix_replays_game_id");
+
+                    b.HasIndex("RiotMatchId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_replays_riot_match_id");
+
+                    b.ToTable("replays", (string)null);
+                });
+
             modelBuilder.Entity("Shameless.Application.Entities.SeriesPlayer", b =>
                 {
                     b.Property<int>("Id")
@@ -1612,6 +1653,16 @@ namespace Shameless.Infrastructure.Migrations
                         .HasConstraintName("fk_rapports_companion_custom_games_game_id");
 
                     b.Navigation("Game");
+                });
+
+            modelBuilder.Entity("Shameless.Application.Entities.ReplayDeGame", b =>
+                {
+                    b.HasOne("Shameless.Application.Entities.CustomGame", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_replays_custom_games_game_id");
                 });
 
             modelBuilder.Entity("Shameless.Application.Entities.SeriesPlayer", b =>

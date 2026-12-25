@@ -9,7 +9,7 @@ import { OngletRunes } from "@/components/game-runes";
 import { ResumeSansStats, ResumeScoreboard } from "@/components/game-resume";
 import { OngletDetails } from "@/components/game-stats-onglets";
 import { OngletDuels } from "@/components/game-duels";
-import { OngletTrajets } from "@/components/game-trajets";
+import { OngletReplay } from "@/components/game-replay";
 import { Page } from "@/components/page";
 import { EnteteDeGame } from "@/components/game-entete";
 import { GameClips } from "@/components/game-clips";
@@ -18,6 +18,7 @@ import { PronosticsDeLaGame } from "@/components/pronostics-de-la-game";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { VotesDeLaGame } from "@/components/votes-de-la-game";
 import { estSaisieAMain } from "@/lib/game";
+import { cn } from "@/lib/utils";
 
 /** La page d'une Game : c'est le lien de récap posté par le bot Discord. */
 export const Route = createFileRoute("/_connecte/games/$gameId")({
@@ -46,10 +47,13 @@ function Recit({ game }: { game: Recap }) {
     if (valeur === "cibles") choisirVue("cibles");
   };
 
+  // Le replay prend toute la largeur, les votes et les clips passent dessous.
+  const enLarge = onglet === "replay";
+
   return (
     <>
       <EnteteDeGame game={game} />
-      <Page className="grid gap-x-10 gap-y-9 pt-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <Page className={cn("grid gap-x-10 gap-y-9 pt-4", !enLarge && "lg:grid-cols-[minmax(0,1fr)_300px]")}>
         <Tabs value={onglet} onValueChange={changerOnglet} className="min-w-0 gap-4">
           <BarreDOngletsGame />
           <TabsContent value="general" className="flex flex-col gap-6">
@@ -64,8 +68,8 @@ function Recit({ game }: { game: Recap }) {
           </TabsContent>
           <TabsContent value="details">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}</TabsContent>
           <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
-          <TabsContent value="trajets">
-            <OngletTrajets game={game} />
+          <TabsContent value="replay">
+            <OngletReplay game={game} />
           </TabsContent>
         </Tabs>
         <aside className="flex min-w-0 flex-col gap-9">

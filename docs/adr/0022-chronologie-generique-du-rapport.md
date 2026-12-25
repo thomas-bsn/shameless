@@ -1,6 +1,6 @@
 # 0022 — Une chronologie générique dans le Rapport, l'or estimé par l'API
 
-Statut : acceptée — 2026-10-20
+Statut : acceptée — 2026-10-20 ; nuancée par l'ADR 0026 (le client LoL garde une timeline, lue pour le Replay)
 
 ## Contexte
 La page d'une game doit montrer des courbes dans le temps (spec #196). En custom, Riot ne

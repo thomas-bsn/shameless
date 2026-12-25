@@ -92,12 +92,6 @@ async function ouvrir(comparaison: string, game = recap()) {
   if (game.teamA[0]?.stats) await userEvent.click(screen.getByRole("button", { name: comparaison }));
 }
 
-async function ouvrirTrajets() {
-  mockApi({ "GET /auth/me": user(), "GET /games/42": recap() });
-  renderApp("/games/42");
-  await userEvent.click(await screen.findByRole("tab", { name: /Trajets/ }));
-}
-
 describe("Détails : comparaison Dégâts", () => {
   it("affiche les tuiles de totaux par équipe, cohérents avec les lignes des joueurs", async () => {
     await ouvrir("Dégâts");
@@ -179,17 +173,6 @@ describe("Détails : comparaison Vision", () => {
     expect(cellule(chloe, "Posées")).toHaveTextContent("20");
     expect(cellule(chloe, "Détruites")).toHaveTextContent("6");
     expect(cellule(chloe, "Contrôle")).toHaveTextContent("5");
-  });
-});
-
-describe("Onglet Replay", () => {
-  it("dit que les Trajets arrivent bientôt et ce qu'il leur manque", async () => {
-    await ouvrirTrajets();
-
-    expect(screen.getByRole("tab", { name: /Trajets/ })).toHaveAttribute("data-state", "active");
-    expect(screen.getByRole("heading", { name: "Qui était où, et quand" })).toBeInTheDocument();
-    expect(screen.getByText(/positions des joueurs/)).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });
 

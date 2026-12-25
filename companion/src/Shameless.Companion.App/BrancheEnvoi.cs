@@ -20,10 +20,14 @@ internal static class BrancheEnvoi
     public static IReadOnlyList<string> DossiersDesRapports { get; } = [Rapports, Path.Combine(Donnees, "Rapports")];
 
     public static EnvoiViewModel Brancher(
-        SurveillanceFinDeGame surveillance, ConnexionCompanion connexion, Action reverifierCode, IStockageIdentifiants identifiants, HttpClient http, IJournal journal, CancellationToken arret)
+        IClientLol client, SurveillanceFinDeGame surveillance, ConnexionCompanion connexion, Action reverifierCode, IStockageIdentifiants identifiants, HttpClient http, IJournal journal, CancellationToken arret)
     {
         var envoi = new EnvoiRapports(new StockageEnvoiDisque(Donnees, Rapports), identifiants, http, journal);
         surveillance.RapportConstruit += rapport => _ = envoi.SoumettreAsync(rapport, arret);
+        // Replay (ADR 0026) : lu dès la fin de la game, envoyé en arrière-plan une fois le Rapport reçu.
+        var replays = new EnvoiReplays(client, http, journal);
+        surveillance.RapportConstruit += rapport => replays.Preparer(rapport.RiotMatchId, arret);
+        envoi.RapportRecu += (riotMatchId, ids) => _ = replays.EnvoyerAsync(riotMatchId, ids, arret);
         envoi.CodeRefuse += reverifierCode;
         connexion.SerieReconnue += () => _ = envoi.DemarrerAsync(arret);
         _ = envoi.DemarrerAsync(arret);

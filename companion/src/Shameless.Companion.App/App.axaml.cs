@@ -35,7 +35,7 @@ public sealed class App : Application
             surveillance.ClientDetecteChange += presence.ClientDetecte;
             FenetreViewModel? modele = null;
             void ReverifierCode() => modele?.ReverifierCode();
-            var envoi = BrancheEnvoi.Brancher(surveillance, connexion, ReverifierCode, stockage, http, journal, _arret.Token);
+            var envoi = BrancheEnvoi.Brancher(client, surveillance, connexion, ReverifierCode, stockage, http, journal, _arret.Token);
             var diagnostic = new DiagnosticViewModel(journal, http, BrancheEnvoi.DossiersDesRapports, OuvreurFichier.Reveler);
             modele = new FenetreViewModel(connexion, stockage, surveillance, envoi, diagnostic, journal);
             presence.CodeRefuse += ReverifierCode;

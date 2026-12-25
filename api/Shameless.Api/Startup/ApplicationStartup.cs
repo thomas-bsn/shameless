@@ -6,7 +6,11 @@ public static class ApplicationStartup
     {
         // Hors développement : ProblemDetails générique, sans stack trace.
         if (!app.Environment.IsDevelopment())
-            app.UseExceptionHandler();
+            app.UseExceptionHandler(new ExceptionHandlerOptions
+            {
+                // Un corps refusé par Kestrel (trop lourd : 413) est l'erreur du client, pas une 500.
+                StatusCodeSelector = e => e is BadHttpRequestException refus ? refus.StatusCode : StatusCodes.Status500InternalServerError
+            });
         app.UseStatusCodePages();
 
         app.UseAuthentication();

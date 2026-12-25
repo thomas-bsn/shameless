@@ -67,6 +67,15 @@ public class CustomGameRepository : ICustomGameRepository
             .Include(g => g.Series)
             .SingleOrDefaultAsync(g => g.RiotMatchId == riotMatchId);
 
+    public async Task AjouterReplayAsync(ReplayDeGame replay)
+    {
+        if (!await _db.Replays.AnyAsync(r => r.RiotMatchId == replay.RiotMatchId))
+            await _db.TryAddAsync(replay);
+    }
+
+    public Task<string?> GetContenuDuReplayAsync(string riotMatchId) =>
+        _db.Replays.Where(r => r.RiotMatchId == riotMatchId).Select(r => r.Contenu).SingleOrDefaultAsync();
+
     public async Task<List<CustomGame>> GetByMonthAsync(DateTime month)
     {
         var startOfMonth = new DateTime(month.Year, month.Month, 1, 0, 0, 0, DateTimeKind.Utc);

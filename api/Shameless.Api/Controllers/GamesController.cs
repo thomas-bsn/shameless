@@ -27,10 +27,13 @@ public sealed class GamesController : ControllerBase
 
     private readonly RapportsCompanionService _rapports;
 
+    private readonly ReplaysService _replays;
+
     public GamesController(
         CustomGameService gameService, SeriesService seriesService, CorrectionDeGameService corrections,
-        CorrectionDeStatsService correctionsDeStats, RapportsCompanionService rapports)
+        CorrectionDeStatsService correctionsDeStats, RapportsCompanionService rapports, ReplaysService replays)
     {
+        _replays = replays;
         _rapports = rapports;
         _corrections = corrections;
         _correctionsDeStats = correctionsDeStats;
@@ -169,6 +172,18 @@ public sealed class GamesController : ControllerBase
         await _gameService.GetRecapAsync(id) is { } recap
             ? recap
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game n'existe pas.");
+
+    /// <summary>
+    /// Le Replay d'une game (ADR 0026) : joueurs, positions, or et CS, événements. Mêmes accès que la page de
+    /// la game ; 404 si elle n'a pas de replay.
+    /// </summary>
+    [HttpGet("{id:int}/replay")]
+    [ProducesResponseType<ReplayDeGameResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<ReplayDeGameResponse>> GetReplay(int id) =>
+        await _replays.GetAsync(id) is { } replay
+            ? replay
+            : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game n'a pas de replay.");
 
     [HttpGet("pending")]
     [ProducesResponseType<List<PendingGameResponse>>(StatusCodes.Status200OK)]

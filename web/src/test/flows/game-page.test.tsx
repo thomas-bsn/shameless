@@ -176,12 +176,12 @@ function ouvrirApp(game = recap(), routes: Record<string, object | Response> = {
 }
 
 describe("Page d'une game : onglets", () => {
-  it("propose Scores, Face à face, Performance, Courbes, Détails, Runes et Trajets, Scores d'abord, chacun avec une icône", async () => {
+  it("propose Scores, Face à face, Performance, Courbes, Détails, Runes et Replay, Scores d'abord, chacun avec une icône", async () => {
     ouvrirApp();
 
     const general = await screen.findByRole("tab", { name: "Scores" });
     expect(general).toHaveAttribute("data-state", "active");
-    const noms = ["Scores", "Face à face", "Performance", "Courbes", "Détails", "Runes", "TrajetsBientôt"];
+    const noms = ["Scores", "Face à face", "Performance", "Courbes", "Détails", "Runes", "Replay"];
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(noms);
     for (const onglet of screen.getAllByRole("tab")) {
       expect(onglet.querySelector("svg[aria-hidden='true']")).not.toBeNull();

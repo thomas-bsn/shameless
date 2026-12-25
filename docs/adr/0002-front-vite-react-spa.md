@@ -8,7 +8,7 @@ Le rendu serveur et les routes API de Next n'étaient pas utilisés : le backend
 
 ## Décision
 Le front est une SPA : Vite, React, TypeScript, TanStack Router, TanStack Query,
-Tailwind et shadcn/ui. Le replay 3D utilise react-three-fiber. Les appels à l'API passent
+Tailwind et shadcn/ui. Le replay 3D utilise three.js directement (ADR 0026). Les appels à l'API passent
 par un client TypeScript généré depuis la doc OpenAPI du backend.
 
 ## Conséquences

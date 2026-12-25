@@ -84,6 +84,9 @@ public sealed class EnvoiRapports(
     public event Action<ResultatEnvoi>? Resultat;
     public event Action<PseudosAdministrateurs>? PseudosChange;
 
+    /// <summary>L'API a reçu ce Rapport (accepté ou en revue), avec ces identifiants : son Replay peut suivre (ADR 0026).</summary>
+    public event Action<string, IdentifiantsCompanion>? RapportRecu;
+
     /// <summary>L'API a répondu 404 à un Rapport : elle ne reconnaît plus le Code.</summary>
     public event Action? CodeRefuse;
 
@@ -227,6 +230,7 @@ public sealed class EnvoiRapports(
                     _ => (IssueEnvoi.Rejete, $"Rapport {rapport.RiotMatchId} rejeté par l'API."),
                 };
                 Conclure(rapport, issue, message);
+                if (issue is IssueEnvoi.Accepte or IssueEnvoi.EnRevue) RapportRecu?.Invoke(rapport.RiotMatchId, ids);
                 await ActualiserPseudosAsync(ct);
             }
             else if (statut is >= 400 and < 500 and not (408 or 429))

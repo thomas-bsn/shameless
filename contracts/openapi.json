@@ -2166,6 +2166,98 @@
         }
       }
     },
+    "/companion/{code}/replays": {
+      "post": {
+        "tags": [
+          "Companion"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayDeGameRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayDeGameRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayDeGameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/companion/{code}/presence": {
       "post": {
         "tags": [
@@ -4018,6 +4110,66 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GameRecapResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games/{id}/replay": {
+      "get": {
+        "tags": [
+          "Games"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDeGameResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDeGameResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDeGameResponse"
                 }
               }
             }
@@ -10781,6 +10933,83 @@
           }
         }
       },
+      "EvenementDuReplay": {
+        "required": [
+          "t",
+          "type",
+          "x",
+          "y",
+          "side",
+          "detail",
+          "tueur",
+          "victime",
+          "assistants",
+          "element"
+        ],
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "x": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "y": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "side": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tueur": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "victime": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "assistants": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "element": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "FaceAFace": {
         "required": [
           "adversaireId",
@@ -12094,6 +12323,45 @@
           }
         }
       },
+      "JoueurDuReplay": {
+        "required": [
+          "joueur",
+          "playerId",
+          "prenom",
+          "championId",
+          "equipe",
+          "side"
+        ],
+        "type": "object",
+        "properties": {
+          "joueur": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playerId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "championId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "equipe": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          }
+        }
+      },
       "JoueurInattenduResponse": {
         "required": [
           "puuid",
@@ -12557,6 +12825,41 @@
             "items": {
               "$ref": "#/components/schemas/MessageDraftResponse"
             }
+          }
+        }
+      },
+      "MesureDuReplay": {
+        "required": [
+          "t",
+          "joueur",
+          "or",
+          "cs",
+          "niveau"
+        ],
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "joueur": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "or": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "niveau": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13497,6 +13800,33 @@
           "Spectateur"
         ]
       },
+      "PositionDuReplay": {
+        "required": [
+          "t",
+          "joueur",
+          "x",
+          "y"
+        ],
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "joueur": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PresenceRequest": {
         "required": [
           "puuid"
@@ -14094,6 +14424,78 @@
           "replacementPlayerId": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ReplayDeGameRequest": {
+        "required": [
+          "riotMatchId",
+          "timeline",
+          "participantIdentities",
+          "participants"
+        ],
+        "type": "object",
+        "properties": {
+          "riotMatchId": {
+            "type": "string"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "participantIdentities": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "participants": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "ReplayDeGameResponse": {
+        "required": [
+          "gameId",
+          "dureeMs",
+          "trajetsEstimes",
+          "joueurs",
+          "positions",
+          "mesures",
+          "evenements"
+        ],
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dureeMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trajetsEstimes": {
+            "type": "boolean"
+          },
+          "joueurs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoueurDuReplay"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionDuReplay"
+            }
+          },
+          "mesures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MesureDuReplay"
+            }
+          },
+          "evenements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvenementDuReplay"
+            }
           }
         }
       },

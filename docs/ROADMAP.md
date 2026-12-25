@@ -76,7 +76,7 @@ par les stats ; points, classement des pronostics et titre de Doyen (voix double
 ## Phase 3 — V3 : modes de jeu et replay
 - [ ] Undercover : un traître par équipe, révélé par MP, vote final, classement dédié
 - [ ] Mode Proxchat sur la série (proxchat reste un logiciel séparé)
-- [ ] Replay 3D react-three-fiber : déplacements, kills, objectifs
+- [x] Replay 3D (three.js) : déplacements estimés, kills, objectifs (ADR 0026) ; reste à vérifier sur une vraie custom à dix joueurs
 - [ ] Positions : proxchat + Companion ; timeline match-v5 si clé Production obtenue
 
 ## Refonte du front (hors phases 0 à 3)

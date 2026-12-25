@@ -41,6 +41,12 @@ public interface ICustomGameRepository
     /// les changements non enregistrés de la commande en cours), ou null.
     /// </summary>
     Task<CustomGame?> GetByRiotMatchIdAsync(string riotMatchId);
+
+    /// <summary>Enregistre ce replay ; sans effet si sa partie Riot en a déjà un, même reçu simultanément.</summary>
+    Task AjouterReplayAsync(ReplayDeGame replay);
+
+    /// <summary>Le JSON brut du replay de cette partie Riot, ou null.</summary>
+    Task<string?> GetContenuDuReplayAsync(string riotMatchId);
     Task<List<CustomGame>> GetByMonthAsync(DateTime month);
     /// <summary>
     /// Les games terminées du mois (selon la date de lancement) auxquelles le joueur a participé, avec

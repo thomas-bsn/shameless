@@ -19,14 +19,16 @@ public sealed class CompanionController : ControllerBase
 {
     private readonly CodeCompanionService _codes;
     private readonly RapportsCompanionService _rapports;
+    private readonly ReplaysService _replays;
 
     private readonly RolesService _roles;
     private readonly PresenceCompanionService _presence;
     private readonly IPlayerRepository _players;
 
     public CompanionController(CodeCompanionService codes, RapportsCompanionService rapports, RolesService roles,
-        PresenceCompanionService presence, IPlayerRepository players)
+        PresenceCompanionService presence, IPlayerRepository players, ReplaysService replays)
     {
+        _replays = replays;
         _presence = presence;
         _players = players;
         _roles = roles;
@@ -111,6 +113,28 @@ public sealed class CompanionController : ControllerBase
         if (!result.IsOk) return this.Refusal(result);
 
         return RapportTraiteResponse.From(result.Value!);
+    }
+
+    /// <summary>La timeline du client pèse environ 200 Ko pour 40 minutes : large marge, sans ouvrir la porte à tout.</summary>
+    private const int TailleMaxDuReplay = 4 * 1024 * 1024;
+
+    /// <summary>
+    /// Sans connexion : le replay d'une partie, après son Rapport (ADR 0026). La Série du code doit avoir reçu
+    /// ce Rapport, accepté ou en revue, sinon 404 ; elle peut être terminée. Partie d'une autre Série : 409.
+    /// Sans timeline ou sans participants : 400. Un replay déjà reçu répond 204 sans rien modifier.
+    /// </summary>
+    [HttpPost("companion/{code}/replays")]
+    [AccesParCodeCompanion(SerieTermineeAdmise = true)]
+    [RequestSizeLimit(TailleMaxDuReplay)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
+    public async Task<IActionResult> EnvoyerLeReplay(string code, ReplayDeGameRequest request)
+    {
+        var result = await _replays.RecevoirAsync(this.SerieDuCodeCompanion().Id, request.RiotMatchId, request.ToReplay());
+        return result.IsOk ? NoContent() : this.Refusal(result);
     }
 
     /// <summary>

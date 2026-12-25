@@ -1,0 +1,37 @@
+/* Les styles du replay, à charger avec lui. */
+.fond-de-carte { filter: grayscale(0.8) brightness(0.5); }
+.camera-replay { transform-origin: 0 0; transition: transform 0.7s var(--ease-sec); }
+.pion-replay .croix { display: none; }
+.pion-replay[data-absent] { display: none; }
+.pion-replay[data-mort] .taille-de-pion > :not(.croix) { opacity: 0.35; filter: grayscale(1); }
+.pion-replay[data-mort] .croix { display: inline; }
+.trace-replay { animation: trace-replay 0.7s ease-out both; }
+@keyframes trace-replay { from { transform: scale(0.3); } }
+
+/* La carte vive : bâtiments et traînées. */
+.taille-de-pion { transition: transform 0.7s var(--ease-sec); }
+.batiment-2d { transform-box: fill-box; transform-origin: center; transition: transform 0.6s var(--ease-sec), opacity 0.6s, fill 0.6s; }
+.batiment-2d[data-tombe] { transform: scale(0.6) rotate(60deg); opacity: 0.7; fill: var(--color-gris); }
+.eclat-2d { transform-box: fill-box; transform-origin: center; opacity: 0; }
+[data-tombe] + .eclat-2d { animation: eclat-2d 0.8s ease-out; }
+@keyframes eclat-2d { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+
+.victime { animation: victime 0.5s 0.15s ease-out backwards; }
+@keyframes victime { from { filter: none; transform: translateX(-10px); } }
+
+/* La barre de temps : le champ natif, invisible sauf son curseur en lame. */
+.barre-replay { appearance: none; background: none; cursor: pointer; width: calc(100% + 8px); height: 28px; }
+.barre-replay::-webkit-slider-thumb { appearance: none; width: 8px; height: 28px; border: 0; background: var(--color-white); transform: skewX(-7deg); box-shadow: 0 0 0 3px var(--color-fond); }
+.barre-replay::-moz-range-thumb { width: 8px; height: 28px; border: 0; border-radius: 0; background: var(--color-white); transform: skewX(-7deg); box-shadow: 0 0 0 3px var(--color-fond); }
+
+/* Les annonces : un bandeau qui glisse, un grand objectif en haut de l'image. */
+.glisse { animation: glisse 0.4s var(--ease-sec) backwards; }
+@keyframes glisse { from { opacity: 0; translate: -60px 0; } }
+
+.grande-entree { animation: grande-entree 1.9s var(--ease-sec) both; text-shadow: 0 0 60px currentColor, 0 2px 14px #000c; }
+@keyframes grande-entree { from { opacity: 0; scale: 1.5; } 25%, 70% { opacity: 0.95; scale: 1; } to { opacity: 0; scale: 0.96; } }
+
+/* Le point d'âme : la lame du prochain dragon respire. */
+.point-d-ame { animation: point-d-ame 1.4s ease-in-out infinite alternate; }
+@keyframes point-d-ame { from { background-color: #0008; } to { background-color: color-mix(in srgb, var(--color-or) 45%, transparent); } }
