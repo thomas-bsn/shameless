@@ -12390,7 +12390,8 @@
           "avatarUrl",
           "banniereUrl",
           "costEvolution",
-          "championFavori"
+          "championFavori",
+          "meilleursChampions"
         ],
         "type": "object",
         "properties": {
@@ -12507,6 +12508,12 @@
               "null",
               "string"
             ]
+          },
+          "meilleursChampions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

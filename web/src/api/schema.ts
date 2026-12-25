@@ -8135,6 +8135,7 @@ export interface components {
             /** Format: double */
             costEvolution: null | number;
             championFavori: null | string;
+            meilleursChampions: string[];
         };
         PlayerLinkResponse: {
             success: boolean;

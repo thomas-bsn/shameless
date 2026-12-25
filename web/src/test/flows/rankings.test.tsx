@@ -89,8 +89,10 @@ describe("Joueurs en escalier", () => {
     expect(parRang.get("Rang Platinum")).toEqual(["Chloé"]);
     expect(parRang.get("Rang Gold")).toEqual(["Bob", "Éva", "Alice"]);
     // Alice Gold IV, Éva Gold III, Bob Gold II et le peak Platinum de Chloé : entre Gold III et Gold II.
-    expect(screen.getByText("Médiane du groupe").parentElement).toHaveTextContent("Gold III · 50 LP");
-    expect(within(screen.getByRole("region", { name: "Rang Gold" })).getByText("Médiane")).toBeInTheDocument();
+    const repere = within(screen.getByRole("region", { name: "Rang Gold" })).getByText("Médiane");
+    expect(repere).toHaveTextContent("Médiane du groupe : Gold III · 50 LP");
+    // Posé juste avant le premier joueur sous la médiane.
+    expect(within(repere.closest("li")!).getByRole("link")).toHaveTextContent("Éva");
 
     await userEvent.click(screen.getByRole("button", { name: "Cost" }));
     await waitFor(() => expect(router.state.location.search).toEqual({}));
@@ -152,6 +154,23 @@ describe("Joueurs en escalier", () => {
     expect(fond()).toBe("https://img.test/banniere.jpg");
     await userEvent.hover(screen.getByRole("link", { name: "Bob" }));
     expect(fond()).toMatch(/centered\/Jinx_0\.jpg$/);
+  });
+
+  it("casse le fond en éclats, un par meilleur champion, avec le skin choisi en bannière", async () => {
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /players": [
+        player({ id: 1, prenom: "Alice", currentCost: 5, meilleursChampions: ["Ahri", "Zed", "Jinx"], banniereUrl: "https://img.test/centered/Zed_3.jpg" }),
+        player({ id: 2, prenom: "Bob", currentCost: 2, meilleursChampions: ["Lux"], banniereUrl: "https://img.test/banniere.jpg" }),
+      ],
+    });
+    renderApp("/joueurs");
+
+    await screen.findByRole("region", { name: "Joueur visé" });
+    const eclats = () => [...document.querySelectorAll(".eclats img")].map((i) => i.getAttribute("src")!.split("/").at(-1));
+    expect(eclats()).toEqual(["Ahri_0.jpg", "Zed_3.jpg", "Jinx_0.jpg"]);
+    await userEvent.hover(screen.getByRole("link", { name: "Bob" }));
+    expect(eclats()).toEqual(["Lux_0.jpg"]);
   });
 
   it("stays readable with 80 players: the crowded steps open the full list of their tier", async () => {
