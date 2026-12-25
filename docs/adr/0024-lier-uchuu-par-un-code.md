@@ -36,6 +36,10 @@ appelle `GET /bot/sante`. Un bot en panne est une réponse avec son problème en
 aucun secret n'y figure. Un Administrateur lit l'état et la santé ; lier et délier est réservé au
 Superadministrateur.
 
+**Le wizard ne parle plus du bot.** Il générait les trois secrets et affichait un bloc à recopier (ADR 0016) :
+il renvoie maintenant vers Admin > Bot une fois l'Instance prête. Une Instance installée avant garde ses
+variables dans `instance.env`.
+
 ## Conséquences
 - Changer les secrets ne demande plus de redémarrage : il suffit d'échanger un nouveau code.
 - Sauvegarder la base sans le volume `/keys` oblige à refaire la liaison.

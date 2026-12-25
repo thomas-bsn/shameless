@@ -11,8 +11,6 @@ function fauxServeur(initial: Json = { phase: "locked" }) {
     codeAttendu: "ABCD-EFGH-JKMN-PQRS",
     installations: [] as Json[],
     reponseInstall: null as null | { status: number; json: Json },
-    /** Récapitulatif Uchuu que le serveur renvoie à l'installation (construit côté serveur, testé là-bas). */
-    recap: null as null | Json,
     /** Compte Discord connecté par l'Opérateur (renvoyé par l'état une fois le callback traité côté serveur). */
     discord: null as null | { id: string; username: string },
     discordError: "",
@@ -20,11 +18,10 @@ function fauxServeur(initial: Json = { phase: "locked" }) {
     /** Fenêtre ouverte vers Discord (stub de window.open). */
     fenetre: { location: { href: "" }, close: vi.fn() },
     // Un champ est invalide s'il est vide ou commence par « bad ».
-    // Obligatoires : les champs Discord et l'adresse ; la clé Riot est facultative ; le bot n'est exigé que si Uchuu est activé.
+    // Obligatoires : les champs Discord et l'adresse ; la clé Riot est facultative.
     erreurs: (c: Record<string, unknown>) => {
       const invalides = ["publicUrl", "clientId", "clientSecret", "guildId"].filter((k) => !c[k] || String(c[k]).startsWith("bad"));
       if (String(c.riotKey ?? "").startsWith("bad")) invalides.push("riotKey");
-      if (c.uchuu === true && (!c.botUrl || String(c.botUrl).startsWith("bad"))) invalides.push("botUrl");
       return Object.fromEntries(invalides.map((k) => [k, `Erreur serveur sur ${k}.`]));
     },
   };
@@ -34,7 +31,6 @@ function fauxServeur(initial: Json = { phase: "locked" }) {
     vi.fn((url: string, init?: RequestInit) => {
       const route = url.replace("/_setup/api/", "");
       const corps = init?.body ? (JSON.parse(init.body as string) as Record<string, string>) : {};
-      const avertissements = String(corps.botUrl ?? "").startsWith("http://localhost") ? ["Adresse locale : injoignable depuis le conteneur de l'API."] : [];
       if (route === "state")
         return repondre(200, { ...s.etat, ...(s.discord ? { discord: s.discord } : {}), ...(s.discordError ? { discordError: s.discordError } : {}) });
       if (route === "discord/start") {
@@ -47,12 +43,12 @@ function fauxServeur(initial: Json = { phase: "locked" }) {
         return repondre(200, s.etat);
       }
       if (route === "validate")
-        return repondre(200, { errors: s.erreurs(corps), warnings: avertissements, callbackUrl: corps.publicUrl ? `${corps.publicUrl}/api/auth/discord/callback` : null, wizardRedirectUri: corps.publicUrl ? `${corps.publicUrl}/_setup/api/discord/callback` : null });
+        return repondre(200, { errors: s.erreurs(corps), callbackUrl: corps.publicUrl ? `${corps.publicUrl}/api/auth/discord/callback` : null, wizardRedirectUri: corps.publicUrl ? `${corps.publicUrl}/_setup/api/discord/callback` : null });
       if (route === "install") {
         s.installations.push(corps);
         if (s.reponseInstall) return repondre(s.reponseInstall.status, s.reponseInstall.json);
-        s.etat = { phase: "installing", publicUrl: corps.publicUrl, ...(s.recap ? { uchuu: s.recap } : {}) };
-        return repondre(202, { phase: "installing", warnings: [], ...(s.recap ? { uchuu: s.recap } : {}) });
+        s.etat = { phase: "installing", publicUrl: corps.publicUrl };
+        return repondre(202, { phase: "installing", warnings: [] });
       }
       return repondre(404, {});
     }),
@@ -99,27 +95,6 @@ async function parcourirJusquAuRecap(user: ReturnType<typeof userEvent.setup>, s
   await user.click(screen.getByRole("button", { name: "Continuer" }));
   // Étape « Options » : tout est facultatif, on continue sans rien toucher.
   await user.click(screen.getByRole("button", { name: "Continuer" }));
-}
-
-const RECAP_UCHUU = {
-  variables: [
-    { nom: "SHAMELESS_BOT_URL", composant: "Shameless", role: "Adresse publique du bot.", valeur: "https://bot.example.org" },
-    { nom: "SHAMELESS_BOT_API_KEY", composant: "Shameless", role: "Clé envoyée par l'API au bot.", valeur: "a".repeat(64) },
-    { nom: "SHAMELESS_BOT_API_KEY", composant: "Uchuu", role: "Clé envoyée par l'API au bot.", valeur: "a".repeat(64) },
-    { nom: "SHAMELESS_API_URL", composant: "Uchuu", role: "Adresse de l'API de Shameless.", valeur: "https://shameless.example.org/api" },
-  ],
-  envUchuu: "SHAMELESS_BOT_API_KEY=" + "a".repeat(64) + "\nSHAMELESS_API_URL=https://shameless.example.org/api\n",
-  aSaisirAMain: [
-    { nom: "SHAMELESS_TEAM1_VOICE_ID", facultatif: false, role: "Salon vocal de l'équipe 1." },
-    { nom: "SHAMELESS_CLIPS_CHANNEL_ID", facultatif: true, role: "Salon des clips." },
-  ],
-  docBot: "Les autres variables du bot sont décrites dans docs/shameless.md du dépôt thomas-bsn/harceleur_bot.",
-  verification: "curl -H \"Authorization: Bearer " + "a".repeat(64) + "\" https://bot.example.org/internal/shameless/voice-candidates",
-};
-
-async function activerUchuu(user: ReturnType<typeof userEvent.setup>, adresse = "https://bot.example.org") {
-  await user.click(screen.getByRole("switch", { name: /bot Discord/i }));
-  await user.type(await screen.findByLabelText("Adresse publique du bot"), adresse);
 }
 
 describe("wizard d'installation", () => {
@@ -270,7 +245,7 @@ describe("étape Options (#71)", () => {
     await screen.findByRole("heading", { name: "Options" });
   };
 
-  it("propose Europe/Paris, une clé Riot masquée et facultative, et le bot Discord désactivé", async () => {
+  it("propose Europe/Paris, une clé Riot masquée et facultative, sans rien demander pour le bot", async () => {
     const serveur = fauxServeur();
     const user = userEvent.setup();
     render(<WizardApp />);
@@ -278,21 +253,19 @@ describe("étape Options (#71)", () => {
     expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Options");
     expect(screen.getByLabelText("Fuseau horaire")).toHaveValue("Europe/Paris");
     expect(screen.getByLabelText("Clé de l'API Riot (facultatif)")).toHaveAttribute("type", "password");
-    expect(screen.getByRole("switch", { name: /bot Discord/i })).not.toBeChecked();
-    expect(screen.queryByLabelText("Adresse publique du bot")).not.toBeInTheDocument();
+    expect(screen.queryByText(/bot Discord/i)).not.toBeInTheDocument();
   });
 
-  it("permet de continuer avec toutes les options désactivées et le dit dans le récapitulatif", async () => {
+  it("permet de continuer sans aucune option et le dit dans le récapitulatif", async () => {
     const serveur = fauxServeur();
     const user = userEvent.setup();
     render(<WizardApp />);
     await parcourirJusquAuRecap(user, serveur);
     expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
     expect(screen.getByText(/Riot/)).toBeInTheDocument();
-    expect(screen.getByText(/Ignoré/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Installer" }));
     await waitFor(() => expect(serveur.installations).toHaveLength(1));
-    expect(serveur.installations[0]).toMatchObject({ riotKey: "", timezone: "Europe/Paris", uchuu: false });
+    expect(serveur.installations[0]).toMatchObject({ riotKey: "", timezone: "Europe/Paris" });
   });
 
   it("valide la clé Riot à la saisie avec le message du serveur, sans bloquer si elle est vide", async () => {
@@ -307,56 +280,10 @@ describe("étape Options (#71)", () => {
     expect(screen.getByRole("heading", { name: "Options" })).toBeInTheDocument();
   });
 
-  it("demande l'adresse du bot quand le bot Discord est activé, l'exige, et affiche l'avertissement d'une adresse locale", async () => {
-    const serveur = fauxServeur();
-    const user = userEvent.setup();
-    render(<WizardApp />);
-    await versOptions(user, serveur);
-    await user.click(screen.getByRole("switch", { name: /bot Discord/i }));
-    await user.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(await screen.findByText("Erreur serveur sur botUrl.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Options" })).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("Adresse publique du bot"), "http://localhost:9000");
-    await user.tab();
-    expect(await screen.findByText(/injoignable depuis le conteneur de l'API/)).toBeInTheDocument();
-  });
-
-  it("rappelle l'avertissement d'adresse locale du bot dans le récapitulatif, avant d'installer", async () => {
-    const serveur = fauxServeur();
-    const user = userEvent.setup();
-    render(<WizardApp />);
-    await versOptions(user, serveur);
-    await activerUchuu(user, "http://localhost:9000");
-    await user.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
-    expect(screen.getByText(/injoignable depuis le conteneur de l'API/)).toBeInTheDocument();
-  });
-
   it("explique quoi faire après un échec : corriger puis réessayer, sans commande à lancer", async () => {
     fauxServeur({ phase: "failed", publicUrl: "https://shameless.example.org", failure: "L'API n'a pas démarré." });
     render(<WizardApp />);
     expect(await screen.findByText(/relue automatiquement/)).toBeInTheDocument();
-  });
-
-  it("affiche à la fin un seul bloc Bot Discord, une ligne Copier par variable et la doc du bot", async () => {
-    const serveur = fauxServeur();
-    serveur.recap = RECAP_UCHUU;
-    const user = userEvent.setup();
-    render(<WizardApp />);
-    await versOptions(user, serveur);
-    await activerUchuu(user);
-    await user.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(await screen.findByText(/Activé/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Installer" }));
-
-    const bot = await screen.findByRole("region", { name: "Bot Discord" });
-    expect(within(bot).getByRole("button", { name: "Copier SHAMELESS_BOT_API_KEY" })).toBeInTheDocument();
-    expect(within(bot).getByRole("button", { name: "Copier SHAMELESS_API_URL" })).toBeInTheDocument();
-    expect(within(bot).getByText(/docs\/shameless\.md/)).toBeInTheDocument();
-    expect(within(bot).getAllByRole("button", { name: /Copier/ }).length).toBe(2);
-    expect(screen.queryByText("SHAMELESS_TEAM1_VOICE_ID")).not.toBeInTheDocument();
-    expect(screen.queryByText(/voice-candidates/)).not.toBeInTheDocument();
   });
 
   it("propose Sur internet ou Sur cette machine, et préremplit l'adresse locale sans saisie", async () => {
@@ -375,32 +302,22 @@ describe("étape Options (#71)", () => {
     expect(screen.getByLabelText("Adresse publique")).toHaveValue("");
   });
 
-  it("désigne le bot par le nom saisi, « Bot Discord » sinon", async () => {
-    const serveur = fauxServeur();
-    serveur.recap = RECAP_UCHUU;
-    const user = userEvent.setup();
-    render(<WizardApp />);
-    await versOptions(user, serveur);
-    await activerUchuu(user);
-    await user.type(screen.getByLabelText(/Nom du bot/), "Harceleur");
-    await user.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(await screen.findByText("Harceleur")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Installer" }));
-    expect(await screen.findByRole("region", { name: "Harceleur" })).toBeInTheDocument();
-  });
-
   it("garde la relecture des secrets repliée sur l'écran de fin", async () => {
-    fauxServeur({ phase: "done", publicUrl: "https://shameless.example.org", uchuu: RECAP_UCHUU });
+    fauxServeur({ phase: "done", publicUrl: "https://shameless.example.org" });
     render(<WizardApp />);
     expect(await screen.findByText("Relire les secrets plus tard")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copier la commande de relecture" })).toBeInTheDocument();
   });
 
-  it("n'affiche aucun bloc bot Discord quand l'intégration est ignorée", async () => {
+  it("mène à la fin vers ce qui se règle dans le site : réglages, bot, Companion", async () => {
     fauxServeur({ phase: "done", publicUrl: "https://shameless.example.org" });
     render(<WizardApp />);
-    expect(await screen.findByRole("link", { name: "Ouvrir Shameless" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Bot Discord" })).not.toBeInTheDocument();
+    const liens = within(await screen.findByRole("region", { name: "La suite" })).getAllByRole("link");
+    expect(liens.map((l) => l.getAttribute("href"))).toEqual([
+      "https://shameless.example.org/administration?onglet=reglages",
+      "https://shameless.example.org/administration?onglet=bot",
+      "https://shameless.example.org/companion",
+    ]);
   });
 });
 

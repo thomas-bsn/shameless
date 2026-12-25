@@ -4,7 +4,7 @@
 # (code d'accès lu dans les logs, saisie, confirmation), puis vérifie que le site s'ouvre, que la
 # connexion Discord est possible, que le wizard s'est arrêté, que rien de secret n'est dans les
 # logs et que l'Instance repart seule, avec ses données, après un redémarrage.
-# Deux parcours complets : toutes les options facultatives désactivées, puis Riot + fuseau + Uchuu ;
+# Deux parcours complets : toutes les options facultatives désactivées, puis Riot + fuseau (et une liaison du bot écrite par un ancien wizard) ;
 # un parcours derrière un proxy qui termine le HTTPS (Forgeyard), puis une reprise après échec : l'installation échoue, l'Opérateur corrige, la configuration corrigée est reprise.
 #
 # Usage : tests/compose/acceptance.sh        (Docker et Docker Compose v2 requis)
@@ -121,19 +121,17 @@ parcours() {
   expect_status 401 "$(post "$jar_a" unlock '{"code":"AAAA-AAAA-AAAA-AAAA"}')" "un mauvais code est refusé"
   expect_status 200 "$(post "$jar_a" unlock "{\"code\":\"$code\"}")" "le code affiché dans les logs ouvre une session"
   expect_status 401 "$(post "$jar_b" unlock "{\"code\":\"$code\"}")" "le code est à usage unique"
-  expect_status 422 "$(post "$jar_a" install "$(saisie '"riotKey":"","timezone":"","uchuu":false,"botUrl":""')")" "sans connexion Discord, l'installation est refusée"
+  expect_status 422 "$(post "$jar_a" install "$(saisie '"riotKey":"","timezone":""')")" "sans connexion Discord, l'installation est refusée"
   connecter_discord "$jar_a" "$BASE"
 
-  local invalide="{\"publicUrl\":\"$BASE\",\"clientId\":\"abc\",\"clientSecret\":\"x\",\"guildId\":\"1\",\"uchuu\":true,\"botUrl\":\"\",\"riotKey\":\"pas-une-cle\"}"
+  local invalide="{\"publicUrl\":\"$BASE\",\"clientId\":\"abc\",\"clientSecret\":\"x\",\"guildId\":\"1\",\"riotKey\":\"pas-une-cle\"}"
   expect_status 422 "$(post "$jar_a" install "$invalide")" "une saisie invalide est expliquée et refusée"
   grep -q '"clientId"' "$TMP/body" || fail "l'erreur ne nomme pas le champ clientId"
   grep -q '"riotKey"' "$TMP/body" || fail "l'erreur ne nomme pas le champ riotKey"
-  grep -q '"botUrl"' "$TMP/body" || fail "l'erreur ne nomme pas le champ botUrl"
   ! api_healthy || fail "l'API a démarré malgré l'erreur"
 
   echo "== Installation ($nom)"
   expect_status 202 "$(post "$jar_a" install "$(saisie "$options")")" "la saisie valide est acceptée"
-  cp "$TMP/body" "$TMP/$nom-install.json"
 
   wait_for 240 "l'API démarre seule et répond Healthy via le proxy" api_healthy
 
@@ -189,59 +187,38 @@ redemarrage() {
 }
 
 # --- B. Toutes les options facultatives désactivées -------------------------------------------
-parcours "sans-options" '"riotKey":"","timezone":"","uchuu":false,"botUrl":""'
-grep -q '"uchuu"' "$TMP/sans-options-install.json" && fail "un récapitulatif Uchuu est renvoyé alors que l'intégration est ignorée"
+parcours "sans-options" '"riotKey":"","timezone":""'
 [ "$(env_value RIOT_API_KEY)" = "" ] || fail "RIOT_API_KEY devrait être vide"
 [ "$(env_value SHAMELESS_TIMEZONE)" = "Europe/Paris" ] || fail "le fuseau par défaut devrait être Europe/Paris"
-[ -z "$(instance_env | grep -E '^SHAMELESS_(BOT|WEB|WEBHOOK)' || true)" ] || fail "des variables Uchuu sont écrites alors que l'intégration est ignorée"
+[ -z "$(instance_env | grep -E '^SHAMELESS_(BOT|WEB|WEBHOOK)' || true)" ] || fail "le wizard écrit des variables du bot : la liaison se fait depuis Admin > Bot"
 [ -z "$(process_value Bot__Url)" ] && [ -z "$(process_value Bot__OutboundApiKey)" ] && [ -z "$(process_value Auth__Riot__ApiKey)" ] || fail "l'API a reçu des valeurs Riot ou bot"
 [ "$(process_value Instance__TimeZone)" = "Europe/Paris" ] || fail "l'API n'a pas reçu le fuseau par défaut"
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/bot/games/1")" = "401" ] || fail "les routes /bot devraient répondre 401 sans intégration Uchuu"
-ok "intégration ignorée : les routes /bot répondent 401"
-ok "options désactivées : Riot vide, fuseau Europe/Paris, aucune variable Uchuu, API démarrée sans"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/bot/games/1")" = "401" ] || fail "les routes /bot devraient répondre 401 sans bot lié"
+ok "sans bot lié : les routes /bot répondent 401"
+ok "options désactivées : Riot vide, fuseau Europe/Paris, aucune variable du bot, API démarrée sans"
 SECRETS_A_CACHER+=("$PG_PASSWORD")
 verifier_logs
 redemarrage
 dc down -v --remove-orphans >/dev/null 2>&1
 
-# --- C. Riot, fuseau et intégration Uchuu ------------------------------------------------------
+# --- C. Riot, fuseau, et une Instance liée au bot par un ancien wizard ---------------------------
 SECRETS_A_CACHER=("$CLIENT_SECRET")
-parcours "uchuu" "\"riotKey\":\"$RIOT_KEY\",\"timezone\":\"europe/brussels\",\"uchuu\":true,\"botUrl\":\"$BOT_URL\""
-
-echo "== Variables Uchuu"
-for nom in SHAMELESS_BOT_URL SHAMELESS_WEB_URL SHAMELESS_BOT_API_KEY SHAMELESS_WEBHOOK_SECRET SHAMELESS_BOT_TO_API_KEY RIOT_API_KEY SHAMELESS_TIMEZONE; do
-  [ -n "$(env_value "$nom")" ] || fail "$nom absent d'instance.env"
-done
-ok "les sept variables sont écrites dans instance.env"
-[ "$(env_value SHAMELESS_BOT_URL)" = "$BOT_URL" ] || fail "SHAMELESS_BOT_URL incorrecte"
-[ "$(env_value SHAMELESS_WEB_URL)" = "$BASE" ] || fail "SHAMELESS_WEB_URL incorrecte"
+parcours "riot" "\"riotKey\":\"$RIOT_KEY\",\"timezone\":\"europe/brussels\""
 [ "$(env_value RIOT_API_KEY)" = "$RIOT_KEY" ] || fail "RIOT_API_KEY incorrecte"
 [ "$(env_value SHAMELESS_TIMEZONE)" = "Europe/Brussels" ] || fail "le fuseau n'est pas normalisé (Europe/Brussels)"
-K1=$(env_value SHAMELESS_BOT_API_KEY); K2=$(env_value SHAMELESS_WEBHOOK_SECRET); K3=$(env_value SHAMELESS_BOT_TO_API_KEY)
-for k in "$K1" "$K2" "$K3"; do [[ "$k" =~ ^[0-9a-f]{64}$ ]] || fail "un secret Uchuu n'est pas un hexadécimal de 32 octets"; done
-[ "$K1" != "$K2" ] && [ "$K1" != "$K3" ] && [ "$K2" != "$K3" ] || fail "les secrets Uchuu ne sont pas distincts"
-ok "trois secrets Uchuu distincts (32 octets hexadécimaux)"
-
-[ "$(process_value Bot__Url)" = "$BOT_URL" ] || fail "l'API n'a pas reçu Bot__Url"
-[ "$(process_value Bot__OutboundApiKey)" = "$K1" ] || fail "l'API n'a pas reçu SHAMELESS_BOT_API_KEY"
-[ "$(process_value Bot__WebhookSecret)" = "$K2" ] || fail "l'API n'a pas reçu SHAMELESS_WEBHOOK_SECRET"
-[ "$(process_value Bot__ApiKey)" = "$K3" ] || fail "l'API n'a pas reçu SHAMELESS_BOT_TO_API_KEY"
-[ "$(process_value Bot__WebUrl)" = "$BASE" ] || fail "l'API n'a pas reçu SHAMELESS_WEB_URL"
 [ "$(process_value Auth__Riot__ApiKey)" = "$RIOT_KEY" ] || fail "l'API n'a pas reçu la clé Riot"
 [ "$(process_value Instance__TimeZone)" = "Europe/Brussels" ] || fail "l'API n'a pas reçu le fuseau"
-ok "l'API démarre avec la clé Riot, le fuseau et les valeurs Uchuu"
+ok "l'API démarre avec la clé Riot et le fuseau"
 
-# Le récapitulatif renvoyé à la confirmation reprend les mêmes valeurs, plus SHAMELESS_API_URL du bot.
-for v in "$K1" "$K2" "$K3" "$BASE/api" "SHAMELESS_GUILD_ID" "$GUILD_ID" "SHAMELESS_TEAM1_VOICE_ID" "voice-candidates"; do
-  grep -qF -- "$v" "$TMP/uchuu-install.json" || fail "le récapitulatif Uchuu ne contient pas « ${v:0:24} »"
-done
-ok "le récapitulatif Uchuu reprend les valeurs écrites, SHAMELESS_API_URL et la liste des variables à saisir"
-
+# Le wizard n'écrit plus ces variables (ADR 0024), mais les Instances installées avant les ont : elles doivent marcher.
+K1=$(printf 'a%.0s' {1..64}); K2=$(printf 'b%.0s' {1..64}); K3=$(printf 'c%.0s' {1..64})
+dc run --rm --no-deps -T --entrypoint sh wizard -c "printf \"%s='%s'\\n\" SHAMELESS_BOT_URL $BOT_URL SHAMELESS_WEB_URL $BASE SHAMELESS_BOT_API_KEY $K1 SHAMELESS_WEBHOOK_SECRET $K2 SHAMELESS_BOT_TO_API_KEY $K3 >> /instance/instance.env" >/dev/null 2>&1 || fail "modification d'instance.env impossible"
 SECRETS_A_CACHER+=("$PG_PASSWORD" "$K1" "$K2" "$K3" "$RIOT_KEY")
-verifier_logs
 redemarrage
-[ "$(process_value Bot__ApiKey)" = "$K3" ] && [ "$(process_value Instance__TimeZone)" = "Europe/Brussels" ] || fail "les valeurs Uchuu ne sont pas conservées après redémarrage"
-ok "les valeurs Uchuu sont conservées après redémarrage"
+[ "$(process_value Bot__Url)" = "$BOT_URL" ] && [ "$(process_value Bot__OutboundApiKey)" = "$K1" ] && [ "$(process_value Bot__WebhookSecret)" = "$K2" ] &&
+  [ "$(process_value Bot__ApiKey)" = "$K3" ] && [ "$(process_value Bot__WebUrl)" = "$BASE" ] || fail "l'API n'a pas reçu la liaison écrite par un ancien wizard"
+[ "$(process_value Instance__TimeZone)" = "Europe/Brussels" ] || fail "le fuseau n'est pas conservé après redémarrage"
+ok "une liaison du bot écrite par un ancien wizard marche toujours"
 verifier_logs
 dc down -v --remove-orphans >/dev/null 2>&1
 
@@ -255,7 +232,7 @@ wait_for 60 "le wizard affiche son code dans les logs" has_code
 expect_status 200 "$(post "$JAR_D" unlock "{\"code\":\"$(code_from_logs)\"}")" "le code ouvre une session"
 connecter_discord "$JAR_D" "$BASE"
 dc stop postgres >/dev/null 2>&1
-expect_status 202 "$(post "$JAR_D" install "$(saisie '"riotKey":"","timezone":"Europe/Paris","uchuu":false,"botUrl":""')")" "la première saisie est acceptée"
+expect_status 202 "$(post "$JAR_D" install "$(saisie '"riotKey":"","timezone":"Europe/Paris"')")" "la première saisie est acceptée"
 phase_echec() { curl -s -b "$JAR_D" "$SETUP/state" | grep -q '"phase":"failed"'; }
 wait_for 90 "le wizard signale l'échec : l'API n'a pas démarré dans le délai" phase_echec
 curl -s -b "$JAR_D" "$SETUP/state" | grep -q 'docker compose logs' || fail "l'échec n'indique pas où lire les journaux"
@@ -266,7 +243,7 @@ echo "== Correction et nouvel essai"
 dc start postgres >/dev/null 2>&1
 pg_pret() { dc exec -T postgres pg_isready -U shameless -d shameless; }
 wait_for 90 "la base redémarre" pg_pret
-expect_status 202 "$(post "$JAR_D" install "$(saisie '"riotKey":"","timezone":"Europe/Brussels","uchuu":false,"botUrl":""')")" "la saisie corrigée est acceptée après l'échec"
+expect_status 202 "$(post "$JAR_D" install "$(saisie '"riotKey":"","timezone":"Europe/Brussels"')")" "la saisie corrigée est acceptée après l'échec"
 wait_for 240 "l'API démarre seule avec la configuration corrigée" api_healthy
 [ "$(process_value Instance__TimeZone)" = "Europe/Brussels" ] || fail "l'API n'a pas repris le fuseau corrigé"
 ok "l'API a pris en compte la configuration corrigée (fuseau Europe/Brussels), sans commande manuelle"
@@ -302,7 +279,7 @@ wait_for 60 "le wizard affiche son code dans les logs" has_code
 expect_status 200 "$(post "$JAR_E2" unlock "{\"code\":\"$(code_from_logs)\"}")" "le code ouvre une session"
 connecter_discord "$JAR_E2" "https://$DOMAINE"
 amont() { curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAINE" -H 'X-Forwarded-Proto: https' "$BASE/api/health"; }
-POST_HEADER='X-Forwarded-Proto: https' expect_status 202 "$(POST_HEADER='X-Forwarded-Proto: https' post "$JAR_E2" install "$(printf '{"publicUrl":"https://%s","clientId":"%s","clientSecret":"%s","guildId":"%s","riotKey":"","timezone":"","uchuu":false,"botUrl":""}' "$DOMAINE" "$CLIENT_ID" "$CLIENT_SECRET" "$GUILD_ID")")" "l'installation d'un domaine HTTPS est acceptée derrière un proxy"
+POST_HEADER='X-Forwarded-Proto: https' expect_status 202 "$(POST_HEADER='X-Forwarded-Proto: https' post "$JAR_E2" install "$(printf '{"publicUrl":"https://%s","clientId":"%s","clientSecret":"%s","guildId":"%s","riotKey":"","timezone":""}' "$DOMAINE" "$CLIENT_ID" "$CLIENT_SECRET" "$GUILD_ID")")" "l'installation d'un domaine HTTPS est acceptée derrière un proxy"
 grep -q 'proxy en amont' "$TMP/body" || fail "le wizard n'a pas signalé le HTTPS géré en amont"
 amont_sain() { [ "$(amont)" = "200" ]; }
 wait_for 240 "l'Instance répond en HTTP sur le port 80 sans redirection, pour le domaine public" amont_sain

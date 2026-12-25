@@ -1,15 +1,14 @@
 import { AlertTriangle, Check, Loader2, PartyPopper, UserCheck } from "lucide-react";
-import logo from "../../public/logo.png";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { MurDeDraft } from "@/components/mur-de-draft";
 import { cn } from "@/lib/utils";
-import { getState, install, startDiscord, unlock, validate, type FieldErrors, type Phase, type RecapUchuu, type Values, type WizardState } from "./api";
-import { BoiteACopier, Champ, LigneACopier } from "./champs";
+import { getState, install, startDiscord, unlock, validate, type FieldErrors, type Phase, type Values, type WizardState } from "./api";
+import { BoiteACopier, Champ } from "./champs";
 
 const ETAPES = [
   { cle: "intro", libelle: "Introduction" },
@@ -25,15 +24,14 @@ const CHAMPS_PAR_ETAPE: Record<Etape, (keyof Values)[]> = {
   intro: [],
   adresse: ["publicUrl"],
   discord: ["clientId", "clientSecret", "guildId"],
-  options: ["riotKey", "timezone", "botUrl"],
+  options: ["riotKey", "timezone"],
   recap: [],
   fin: [],
 };
 
-const VIDE: Values = { publicUrl: "", clientId: "", clientSecret: "", guildId: "", riotKey: "", timezone: "Europe/Paris", uchuu: false, botUrl: "", botName: "" };
+const VIDE: Values = { publicUrl: "", clientId: "", clientSecret: "", guildId: "", riotKey: "", timezone: "Europe/Paris" };
 /** Adresse de cette page si elle est locale (port compris), sinon localhost sur le port par défaut. */
 const adresseLocale = () => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) ? window.location.origin : "http://localhost:8080");
-const NOM_BOT_PAR_DEFAUT = "Bot Discord";
 const COMMANDE_RELECTURE = "docker compose exec api cat /instance/instance.env";
 const DONNEES_A_SAUVEGARDER =
   "Sauvegardez les volumes du projet (base, clips, clés) et instance-config, qui contient des secrets.";
@@ -46,7 +44,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
   const [etape, setEtape] = useState<Etape>("intro");
   const [valeurs, setValeurs] = useState<Values>(VIDE);
   const [hebergement, setHebergement] = useState<"internet" | "local">("internet");
-  const nomBot = valeurs.botName.trim() || NOM_BOT_PAR_DEFAUT;
   const [touches, setTouches] = useState<Set<keyof Values>>(new Set());
   const [erreurs, setErreurs] = useState<FieldErrors>({});
   const [callback, setCallback] = useState<string | null>(null);
@@ -55,8 +52,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
   const [erreurInstall, setErreurInstall] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [connexionCoupee, setConnexionCoupee] = useState(false);
-  const [avertissements, setAvertissements] = useState<string[]>([]);
-  const [recap, setRecap] = useState<RecapUchuu | null>(null);
   const [compte, setCompte] = useState<{ id: string; username: string } | null>(null);
   const [erreurDiscord, setErreurDiscord] = useState("");
   const [connexionDiscord, setConnexionDiscord] = useState(false);
@@ -64,7 +59,7 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
   const [compteRequis, setCompteRequis] = useState(false);
   const [redirectWizard, setRedirectWizard] = useState<string | null>(null);
 
-  const appliquer = useCallback((e: Pick<WizardState, "phase" | "publicUrl" | "failure" | "codeExpired" | "uchuu" | "discord" | "discordError">) => {
+  const appliquer = useCallback((e: Pick<WizardState, "phase" | "publicUrl" | "failure" | "codeExpired" | "discord" | "discordError">) => {
     setPhase(e.phase);
     setCompte(e.discord ?? null);
     setErreurDiscord(e.discordError ?? "");
@@ -72,7 +67,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
       setConnexionDiscord(false);
       setLienDiscord("");
     }
-    if (e.uchuu) setRecap(e.uchuu);
     setCodeExpire(!!e.codeExpired);
     if (e.publicUrl) setUrlPublique(e.publicUrl);
     setEchec(e.failure ?? "");
@@ -116,7 +110,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
     setRedirectWizard(r.body.wizardRedirectUri ?? null);
     setErreurs(r.body.errors ?? {});
     setCallback(r.body.callbackUrl ?? null);
-    setAvertissements(r.body.warnings ?? []);
     return r.body.errors ?? {};
   }, []);
 
@@ -171,7 +164,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
       const r = await install(valeurs);
       if (r.status === 202) {
         setUrlPublique(valeurs.publicUrl);
-        setRecap(r.body.uchuu ?? null);
         setPhase("installing");
         setEtape("fin");
       } else if (r.status === 422 && r.body.errors) {
@@ -222,7 +214,7 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
       {etape === "intro" && (
         <Card>
           <CardHeader>
-            <CardTitle role="heading" aria-level={2} className="text-xl">Bienvenue</CardTitle>
+            <CardTitle role="heading" aria-level={2}>Bienvenue</CardTitle>
             <CardDescription>Configurons votre Instance Shameless en quelques minutes, sans éditer de fichier .env.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -328,34 +320,14 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
         <Card>
           <CardHeader>
             <CardTitle role="heading" aria-level={2}>Options</CardTitle>
-            <CardDescription>Tout est facultatif : vous pouvez continuer sans rien remplir.</CardDescription>
+            <CardDescription>Tout est facultatif et se change ensuite dans l'administration du site : vous pouvez continuer sans rien remplir.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <Champ label="Clé de l'API Riot (facultatif)" secret value={valeurs.riotKey} onChange={(v) => modifier("riotKey", v)} onBlur={() => quitter("riotKey")} error={erreur("riotKey")}
               placeholder="RGAPI-…"
-              aide="Portail développeur Riot, « Personal API Key » (elle expire et se renouvelle). Sans clé, le rafraîchissement des rangs est désactivé et l'ajout de joueurs depuis Riot échoue : le reste du site fonctionne. Vous pourrez l'ajouter plus tard." />
+              aide="Portail développeur Riot, « Personal API Key » : elle n'expire pas, contrairement à la clé de développement (24 h). Sans clé, les rangs ne s'actualisent pas et l'ajout de joueurs échoue : le reste du site fonctionne." />
             <Champ label="Fuseau horaire" value={valeurs.timezone} onChange={(v) => modifier("timezone", v)} onBlur={() => quitter("timezone")} error={erreur("timezone")}
               aide="Nom IANA, par exemple Europe/Paris. Il découpe les jours de votre communauté (un clip est rattaché à la Game lancée le jour de sa publication)." />
-            <div className="space-y-3 rounded-lg border p-3">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="uchuu">Intégration du bot Discord</Label>
-                  <p className="text-xs text-muted-foreground">Annonces, votes, pronostics et clips dans Discord. Le wizard génère les clés et vous donne les valeurs à copier dans le bot ; il ne contacte ni ne modifie le bot.</p>
-                </div>
-                <Switch id="uchuu" checked={valeurs.uchuu} onCheckedChange={(v) => { modifier("uchuu", v); if (!v) setErreurs((e) => ({ ...e, botUrl: undefined })); }} />
-              </div>
-              {valeurs.uchuu && (
-                <>
-                  <Champ label="Nom du bot (facultatif)" placeholder={NOM_BOT_PAR_DEFAUT} value={valeurs.botName}
-                    onChange={(v) => modifier("botName", v.slice(0, 40))}
-                    aide="Le nom sous lequel le wizard désigne votre bot, par exemple celui qu'il porte sur votre serveur Discord." />
-                  <Champ label="Adresse publique du bot" placeholder="https://bot.example.org" value={valeurs.botUrl}
-                    onChange={(v) => modifier("botUrl", v)} onBlur={() => quitter("botUrl")} error={erreur("botUrl")}
-                    aide="L'adresse à laquelle l'API de Shameless joint le bot (son API interne derrière votre reverse proxy), en HTTPS, sans chemin." />
-                  {avertissements.map((a) => <p key={a} className="text-xs text-amber-600 dark:text-amber-400">{a}</p>)}
-                </>
-              )}
-            </div>
           </CardContent>
           <Navigation retour={() => aller("discord")} suite={() => void continuer()} />
         </Card>
@@ -388,8 +360,7 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
                 ["Superadministrateur", compte ? `${compte.username} (${compte.id})` : "—"],
                 ["Clé Riot", valeurs.riotKey ? masquer(valeurs.riotKey) : "Non renseignée (facultatif)"],
                 ["Fuseau horaire", valeurs.timezone],
-                [nomBot, valeurs.uchuu ? `Activé : ${valeurs.botUrl}` : "Ignoré"],
-                ["Clés internes", valeurs.uchuu ? "Générées automatiquement (base, bot)" : "Générées automatiquement"],
+                ["Clés internes", "Générées automatiquement"],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-2">
                   <dt className="text-muted-foreground">{k}</dt>
@@ -397,7 +368,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
                 </div>
               ))}
             </dl>
-            {avertissements.map((a) => <p key={a} className="text-xs text-amber-600 dark:text-amber-400">{a}</p>)}
             <p className="text-xs text-muted-foreground">{DONNEES_A_SAUVEGARDER}</p>
           </CardContent>
           <CardFooter className="justify-between">
@@ -412,7 +382,6 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
           <CardHeader>
             <CardTitle role="heading" aria-level={2}>{phase === "done" ? "Shameless est prêt" : phase === "failed" ? "L'installation a échoué" : "Installation en cours…"}</CardTitle>
           </CardHeader>
-          {recap && phase !== "failed" && <CardContent><RecapUchuuEcran recap={recap} nom={nomBot} /></CardContent>}
           <CardContent className="space-y-3 text-sm">
             {phase === "installing" && (
               <>
@@ -442,6 +411,7 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
             {phase === "done" && (
               <p className="flex items-center gap-2 rounded-md bg-emerald-500/10 p-3"><PartyPopper className="size-4" /> Votre Instance répond à {urlPublique}. Ce wizard s'arrête.</p>
             )}
+            {phase === "done" && <LaSuite site={urlPublique} />}
           </CardContent>
           {phase !== "failed" && (
             <CardContent className="space-y-3 border-t pt-4 text-xs text-muted-foreground">
@@ -462,29 +432,42 @@ export function WizardApp({ intervalleMs = 1500 }: { intervalleMs?: number }) {
   );
 }
 
-function RecapUchuuEcran({ recap, nom }: { recap: RecapUchuu; nom: string }) {
+/** Ce que le wizard ne demande pas : tout se règle dans le site, avec le compte Discord qui vient d'être connecté. */
+function LaSuite({ site }: { site: string }) {
   return (
-    <section aria-label={nom} className="space-y-2 text-sm">
-      <h3 className="font-medium">{nom}</h3>
-      <p className="text-xs text-muted-foreground">
-        Collez ces valeurs dans le .env du bot et redémarrez-le. Elles ne seront plus affichées une fois ce wizard arrêté. Complétez aussi le jeton
-        et les IDs de salons, voir <code>docs/shameless.md</code> du dépôt harceleur_bot.
-      </p>
-      <ul className="divide-y rounded-lg border">
-        {recap.variables.filter((v) => v.composant === "Uchuu").map((v) => <LigneACopier key={v.nom} nom={v.nom} valeur={v.valeur} />)}
-      </ul>
+    <section aria-label="La suite" className="space-y-3">
+      <h3 className="text-base font-semibold">La suite, avec votre compte Discord</h3>
+      <ol className="list-decimal space-y-3 pl-5 marker:text-muted-foreground">
+        {([
+          ["/administration?onglet=reglages", "Choisir qui voit le site", "Il est public d'office : tout le monde peut le regarder sans compte. La clé Riot et le thème se règlent au même endroit."],
+          ["/administration?onglet=bot", "Lier le bot Discord", "Facultatif : annonces, votes, pronostics et clips. Shameless donne un code à coller dans le bot, sans clé à recopier."],
+          ["/companion", "Installer le Companion", "Sur le PC Windows d'au moins un joueur de chaque game : il envoie les stats de fin de partie."],
+        ] as const).map(([chemin, titre, aide]) => (
+          <li key={chemin}>
+            <a className="font-medium underline underline-offset-4" href={site + chemin}>{titre}</a>
+            <p className="text-muted-foreground">{aide}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
+/** Le même décor que l'accueil du site : le mur de champions à droite, le formulaire à gauche. */
 function Cadre({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-full max-w-xl flex-col gap-6 px-4 py-8">
-      <div className="flex items-center gap-3">
-        <img src={logo} alt="" className="size-10 rounded-full object-cover" />
-        <h1 className="font-bold">Installation de Shameless</h1>
+    <div className="scene relative min-h-screen">
+      <div aria-hidden className="fixed inset-0 overflow-hidden">
+        <MurDeDraft />
+        <div className="absolute inset-0 bg-fond/90 lg:bg-transparent lg:bg-linear-to-r lg:from-fond lg:from-45% lg:to-transparent" />
       </div>
-      {children}
+      <div className="relative flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-[5vw] lg:max-w-[calc(36rem+5vw)] lg:pr-0">
+        <h1 aria-label="Installation de Shameless">
+          <span className="titre block text-[clamp(64px,9vw,120px)]">Shameless</span>
+          <span className="mt-2 block text-xl text-zinc-300">Installation</span>
+        </h1>
+        {children}
+      </div>
     </div>
   );
 }

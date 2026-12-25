@@ -1,6 +1,6 @@
 # 0016 — Contrat de configuration Shameless ↔ Uchuu
 
-Statut : acceptée — 2026-10-17 (complétée par l'ADR 0024 : le bot se lie aussi par un code depuis Admin > Bot, qui passe avant ces variables)
+Statut : acceptée — 2026-10-17 (complétée par l'ADR 0024 : le bot se lie aussi par un code depuis Admin > Bot, qui passe avant ces variables ; depuis le 2026-12-25, le wizard ne demande plus le bot et n'écrit plus ces variables, encore lues par l'API)
 
 ## Contexte
 L'ADR 0013 décrit les identités machine entre l'API et le bot Discord (Uchuu, dépôt
