@@ -31,6 +31,9 @@ public class RefreshRanksJob : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        if (!_services.GetRequiredService<ActualisationRiot>().Disponible)
+            _logger.LogWarning("No Riot API key configured: rank refresh disabled until one is set in Admin > Réglages");
+
         while (!ct.IsCancellationRequested)
         {
             await PasserAsync();

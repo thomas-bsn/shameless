@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PresenceCompanionService>();
         services.AddSingleton<ReglagesDuBot>();
         services.AddSingleton<ReglagesEnService>();
+        services.AddSingleton<CacheDesMeilleursChampions>();
         services.AddSingleton<IRandomSource, SharedRandomSource>();
         services.AddSingleton<IStockageDesClips, StockageDesClipsSurDisque>();
 

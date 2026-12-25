@@ -134,6 +134,30 @@ public class FicheJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Les_meilleurs_champions_gardes_en_memoire_suivent_une_nouvelle_game_et_une_correction()
+    {
+        var client = Factory.CreateAdminClient();
+        var serie = await CreateSerieAsync(client);
+        var code = await CodeCompanionAsync(client, serie.SeriesId);
+        async Task<string[]> ChampionsAsync() => (await ReadJsonAsync(await client.GetAsync("/players", Ct))).EnumerateArray()
+            .Single(j => j.GetProperty("id").GetInt32() == serie.TeamA[0])
+            .GetProperty("meilleursChampions").EnumerateArray().Select(c => c.GetString()!).ToArray();
+        Assert.Empty(await ChampionsAsync());
+
+        var game = await PlayGameAsync(client, serie.SeriesId, teamASide: "blue");
+        Assert.Empty(await ChampionsAsync());
+        await ReadJsonAsync(await EnvoyerRapportAsync(code, Rapport("EUW1_7200000001", "blue", "A")));
+        Assert.Equal(["Garen"], await ChampionsAsync());
+
+        (await client.PutAsJsonAsync($"/games/{game}/players/{serie.TeamA[0]}/corrections",
+            new { champion = "Teemo" }, Ct)).EnsureSuccessStatusCode();
+        Assert.Equal(["Teemo"], await ChampionsAsync());
+
+        (await client.DeleteAsync($"/games/{game}/players/{serie.TeamA[0]}/corrections/champion", Ct)).EnsureSuccessStatusCode();
+        Assert.Equal(["Garen"], await ChampionsAsync());
+    }
+
+    [Fact]
     public async Task Sans_custom_le_champion_favori_est_celui_de_la_soloq_et_une_custom_passe_devant()
     {
         Factory.CleRiotConfiguree = true;
