@@ -2,13 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { ChevronsDownUpIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import type { Schemas } from "@/api/client";
+import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
 import { RankIcon } from "@/components/rank";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { anime } from "@/lib/anime";
 import { matchesPlayerOrRole } from "@/lib/players";
-import { rankLabel, tierName } from "@/lib/ranks";
+import { rankLabel, roleDeJeu, tierName } from "@/lib/ranks";
 import { displayRank, groupBySoloQTier, type Rank, rankScore, soloQLevel } from "@/lib/soloq";
 import { useLargeur } from "@/lib/use-largeur";
 
@@ -144,6 +145,7 @@ function RepereMediane({ rang }: { rang: string }) {
 
 function Lame({ joueur }: { joueur: Joueur }) {
   const rang = displayRank(joueur);
+  const role = roleDeJeu(joueur.mainRole);
   // Le rang est déjà écrit en tête de ligne : restent la division et les LP.
   const detail = rankLabel(rang.tier, rang.division, rang.lp).replace(tierName(rang.tier), "").replace(/^[ ·]+/, "");
   return (
@@ -157,7 +159,10 @@ function Lame({ joueur }: { joueur: Joueur }) {
       </span>
       <span className="absolute inset-0 bg-linear-to-t from-black via-black/30 to-transparent" />
       <span className="absolute right-1 bottom-1.5 left-3 skew-x-[7deg]">
-        <span className="titre block truncate text-2xl">{joueur.prenom}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="titre truncate text-2xl">{joueur.prenom}</span>
+          {role && <IconeRole role={role} className="size-4.5 brightness-200 grayscale drop-shadow-[0_0_3px_#000]" />}
+        </span>
         {detail && <span className="block truncate text-xs text-zinc-300">{detail}</span>}
         {rang.isPeak && <span className="block truncate text-xs text-zinc-300">peak{joueur.peakSeason && ` ${joueur.peakSeason}`}</span>}
       </span>
