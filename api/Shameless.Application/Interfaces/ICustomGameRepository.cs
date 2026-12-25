@@ -69,6 +69,9 @@ public interface ICustomGameRepository
     /// </summary>
     Task<List<CustomGame>> GetCompletedGamesPourLesNotesAsync();
 
+    /// <summary>Une empreinte qui change dès que ce que lit <see cref="GetCompletedGamesPourLesNotesAsync"/> change en base.</summary>
+    Task<string> GetEmpreinteDesNotesAsync();
+
     /// <summary>
     /// Enregistre les changements en une transaction. Renvoie false si une commande simultanée a
     /// modifié une game ou sa Série entre-temps : rien n'est enregistré.
