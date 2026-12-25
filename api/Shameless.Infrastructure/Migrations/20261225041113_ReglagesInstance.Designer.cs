@@ -12,7 +12,7 @@ using Shameless.Infrastructure.Data;
 namespace Shameless.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261225040257_ReglagesInstance")]
+    [Migration("20261225041113_ReglagesInstance")]
     partial class ReglagesInstance
     {
         /// <inheritdoc />
@@ -664,6 +664,18 @@ namespace Shameless.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("DmEnvoyeLe")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("dm_envoye_le");
+
+                    b.Property<int?>("DmPlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("dm_player_id");
+
+                    b.Property<string>("DmSecret")
+                        .HasColumnType("text")
+                        .HasColumnName("dm_secret");
 
                     b.Property<DateTime?>("EchecDmLe")
                         .HasColumnType("timestamp without time zone")
