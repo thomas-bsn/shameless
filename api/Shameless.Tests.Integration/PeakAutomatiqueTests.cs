@@ -130,7 +130,7 @@ public class PeakAutomatiqueTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Monter_en_soloq_pendant_le_placement_ne_releve_ni_le_peak_ni_le_cost()
+    public async Task Pendant_le_placement_le_peak_se_remplit_sans_relever_le_cost()
     {
         var (client, _) = Clients(Mars);
         var serie = await CreateSerieAsync(client, format: 5);
@@ -146,7 +146,7 @@ public class PeakAutomatiqueTests(ApiFactory factory) : IntegrationTest(factory)
 
         var pendant = await JoueurAsync(client, a1);
         Assert.Equal("DIAMOND", pendant.GetProperty("rankTier").GetString());
-        Assert.Null(Peak(pendant).Tier);
+        Assert.Equal(("DIAMOND", 1, "S26", 50), Peak(pendant));
         Assert.Equal(avant.GetProperty("currentCost").GetDecimal(), pendant.GetProperty("currentCost").GetDecimal());
 
         // Placement fini : le Peak se relève pour l'affichage, le cost ne bouge plus.

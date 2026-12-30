@@ -8,7 +8,7 @@ const ONGLETS: { valeur: string; nom: string; Icone: LucideIcon }[] = [
   { valeur: "courbes", nom: "Courbes", Icone: ChartLineIcon },
   { valeur: "details", nom: "Détails", Icone: ChartNoAxesColumnIcon },
   { valeur: "runes", nom: "Runes", Icone: GemIcon },
-  { valeur: "replay", nom: "Replay", Icone: RouteIcon },
+  { valeur: "replay", nom: "Replay 3D", Icone: RouteIcon },
   { valeur: "heatmap", nom: "Heatmap", Icone: FlameIcon },
 ];
 

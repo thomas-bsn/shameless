@@ -384,7 +384,8 @@ public class PlayerService : IPlayerService
     /// un plus ancien, qui ne compte plus dans le cost d'un Joueur classé, l'est toujours. OP.GG est relu sur demande, ou
     /// tant que le Joueur n'a pas de Peak récent. Son échec ne compte pas comme un échec de Riot : la prochaine
     /// actualisation réessaie.
-    /// De la première Game notée à la fin du placement, rien ne bouge : monter en SoloQ relèverait le cost sans jouer.
+    /// De la première Game notée à la fin du placement, le Peak se relève sans toucher au cost : monter en SoloQ le
+    /// relèverait sans jouer.
     /// </summary>
     /// <param name="rangLu">Faux si le rang enregistré ne vient pas d'être relu : il peut être celui d'un ancien Compte Riot.</param>
     /// <param name="autreCompte">Le Joueur vient de changer de Compte Riot : son Peak effacé est relu même en plein placement.</param>
@@ -393,7 +394,7 @@ public class PlayerService : IPlayerService
         try
         {
             if (await _players.GetDtoByIdAsync(playerId) is not { } player) return;
-            if (!autreCompte && await _players.GetByIdAsync(playerId) is { IsPlacement: true, CostDeDepart: not null }) return;
+            var costFige = !autreCompte && await _players.GetByIdAsync(playerId) is { IsPlacement: true, CostDeDepart: not null };
 
             var maintenant = _clock.GetUtcNow();
             var actuel = SaisonsDePeak.EstRecente(player.PeakSeason, maintenant.Year)
@@ -418,7 +419,10 @@ public class PlayerService : IPlayerService
             foreach (var candidat in candidats)
                 if (meilleur is null || candidat.DepasseLe(meilleur)) meilleur = candidat;
 
-            if (meilleur is not null && meilleur != actuel)
+            if (meilleur is null || meilleur == actuel) return;
+            if (costFige)
+                await _players.UpdatePeakAsync(playerId, meilleur.Tier, meilleur.Division, meilleur.Saison, meilleur.Lp);
+            else
                 await UpdatePeakForPlayerAsync(playerId, meilleur.Tier, meilleur.Division, meilleur.Saison, meilleur.Lp);
         }
         catch (Exception ex)

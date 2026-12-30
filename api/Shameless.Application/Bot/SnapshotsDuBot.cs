@@ -103,7 +103,7 @@ public static class SnapshotsDuBot
 
     private static EquipeDuSnapshot EquipeDeLaGame(CustomGame game, string equipe, bool avecStats)
     {
-        var participants = game.ParticipantsOf(equipe).OrderBy(p => p.Id).ToList();
+        var participants = game.ParticipantsOf(equipe).ToList();
         var notes = avecStats ? NotesDeLaGame.Calculer(game) : null;
         var duree = DonneesDuMatch.Lire(game.RiotMatchData)?.DurationSeconds;
         var stats = participants.ToDictionary(p => p.Id, p => ValeursEffectives.Stats(p));

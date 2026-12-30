@@ -113,9 +113,9 @@ public class CustomGame
         }
     }
 
-    /// <summary>La composition d'une Équipe pour cette game.</summary>
+    /// <summary>La composition d'une Équipe pour cette game, dans l'ordre de sa création.</summary>
     public IEnumerable<CustomGameParticipant> ParticipantsOf(string equipe) =>
-        Participants.Where(p => EquipeOn(p.Side) == equipe);
+        Participants.Where(p => EquipeOn(p.Side) == equipe).OrderBy(p => p.Id);
 }
 
 public static class OrdreDesGames

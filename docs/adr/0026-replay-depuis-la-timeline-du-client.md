@@ -48,7 +48,8 @@ reçues) ; remplacer la Chronologie, qui reste la source des Courbes.
 ## Conséquences
 - Pas de replay pour les games d'avant, les games saisies à la main, ni avec un ancien Companion,
   sauf si leur Fichier de Rapport, complété depuis, est importé.
-- Une position par minute : le lecteur estime les trajets.
+- Une position par minute : le lecteur passe exactement par chacune, et estime les trajets entre elles. (2026-12-30) Le lieu
+  d'un kill place aussi ses assistants, et la réapparition suit le niveau du mort.
 - Avec un relevé par minute, la plupart des Téléportations restent invisibles : rien ne les prouve.
 - Le retour des inhibiteurs est estimé à cinq minutes.
 - Pas encore vérifié sur une custom à dix joueurs humains.

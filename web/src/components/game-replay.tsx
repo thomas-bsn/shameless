@@ -37,7 +37,7 @@ interface Source {
   lien?: string;
 }
 
-/** L'onglet Replay, amené sous la barre d'onglets : la carte remplit l'écran, elle serait sinon cachée sous le grand en-tête. */
+/** L'onglet Replay 3D, amené sous la barre d'onglets : la carte remplit l'écran, elle serait sinon cachée sous le grand en-tête. */
 export function OngletReplay({ game, testId, lien }: Source) {
   const haut = useAmenerEnHaut<HTMLDivElement>();
   return (

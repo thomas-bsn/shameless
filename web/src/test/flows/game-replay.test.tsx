@@ -22,7 +22,7 @@ type Reponses = Parameters<typeof mockApi>[0];
 async function ouvrir(replay: Reponses[string]) {
   const api = mockApi({ "GET /auth/me": user(), "GET /games/42": game, "GET /games/42/replay": replay });
   renderApp("/games/42");
-  await userEvent.click(await screen.findByRole("tab", { name: "Replay" }));
+  await userEvent.click(await screen.findByRole("tab", { name: "Replay 3D" }));
   return api;
 }
 /** Attend la carte à plat : en remplaçant la 3D, elle recrée ce qui est posé dessus. */
@@ -119,7 +119,7 @@ describe("Onglet Replay : les cas à part", () => {
   it("ne demande le replay qu'à l'ouverture de l'onglet", async () => {
     const api = mockApi({ "GET /auth/me": user(), "GET /games/42": game, "GET /games/42/replay": replayInvente });
     renderApp("/games/42");
-    await screen.findByRole("tab", { name: "Replay" });
+    await screen.findByRole("tab", { name: "Replay 3D" });
     expect(api.mock.calls.map(([requete]) => new URL(requete.url).pathname).filter((chemin) => chemin.endsWith("/replay"))).toEqual([]);
   });
 

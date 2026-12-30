@@ -59,6 +59,11 @@ describe("interpolation", () => {
     expect(place(avecKill, 1, 5.5 * MIN)).toMatchObject({ x: 7000, y: 9000, mort: false });
   });
 
+  it("passe par le lieu d'un kill, pour qui y assiste", () => {
+    const avecAssist = { ...r, evenements: [evenement({ t: 5.5 * MIN, x: 7000, y: 9000, tueur: 2, victime: 6, assistants: [1] })] };
+    expect(place(avecAssist, 1, 5.5 * MIN)).toMatchObject({ x: 7000, y: 9000, mort: false });
+  });
+
   it("ignore un kill à distance, trop loin des relevés qui l'entourent", () => {
     const aDistance = {
       ...r,
@@ -98,6 +103,21 @@ describe("morts", () => {
     };
     expect(attente(3 * MIN)).toBeLessThan(20_000);
     expect(attente(35 * MIN)).toBeGreaterThan(45_000);
+  });
+
+  it("suit le niveau quand il est connu", () => {
+    const attente = (t: number, niveau: number) =>
+      place({ ...r, evenements: [{ ...mort, t }], mesures: [{ t: 0, joueur: 1, or: 0, cs: 0, niveau }] }, 1, t)!.retourA! - t;
+    expect(attente(8 * MIN, 6)).toBe(16_000);
+    expect(attente(29 * MIN, 18)).toBeCloseTo(52_500 * 1.119);
+  });
+
+  it("garde le corps au sol tant qu'un relevé l'y montre, même après un kill posthume", () => {
+    const releves = [...r.positions, { t: 5.5 * MIN + 25_000, joueur: 1, x: 7000, y: 9000 }].sort((a, b) => a.t - b.t);
+    const posthume = evenement({ t: 5.5 * MIN + 2000, x: 7900, y: 9900, tueur: 1, victime: 6 });
+    const encoreMort = { ...r, positions: releves, evenements: [mort, posthume] };
+    expect(place(encoreMort, 1, 5.5 * MIN + 2000)).toMatchObject({ x: 7000, y: 9000, mort: true });
+    expect(place(encoreMort, 1, 5.5 * MIN + 25_000)).toMatchObject({ x: 7000, y: 9000, mort: true });
   });
 
   it("ne fait pas bouger le corps quand un relevé tombe pendant la mort", () => {

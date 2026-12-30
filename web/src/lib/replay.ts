@@ -45,12 +45,31 @@ const COURSE = 0.65;
 const MARGE_DE_COURSE = 1200;
 /** La portée d'une attaque et l'imprécision d'un relevé : plus loin, ce n'est plus le même endroit. */
 const MARGE = 800;
+/** Un relevé aussi près du corps est celui du corps. */
+const SUR_LE_CORPS = 50;
+/** Aucune mort ne dure plus longtemps. */
+const MORT_LA_PLUS_LONGUE = 80_000;
 
 export const distance = (a: Lieu, b: Lieu) => Math.hypot(a.x - b.x, a.y - b.y);
 export const aPied = (a: Point, b: Point) => distance(a, b) <= MARGE_DE_COURSE + COURSE * Math.abs(b.t - a.t);
 
-/** L'attente estimée avant de réapparaître : le niveau n'est pas connu, elle suit donc le temps de jeu. */
-const attenteDeRetour = (t: number) => Math.min(75_000, 10_000 + 1400 * (t / 60_000));
+/** L'attente avant de réapparaître, en secondes, du niveau 1 au niveau 18. */
+const ATTENTES = [10, 10, 12, 12, 14, 16, 20, 25, 28, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5];
+
+/** Ce que le temps de jeu ajoute à l'attente : rien avant 15 minutes, puis de plus en plus, jusqu'à la moitié. */
+function rallonge(t: number): number {
+  const min = t / 60_000;
+  if (min < 15) return 0;
+  if (min < 30) return Math.ceil(2 * (min - 15)) * 0.00425;
+  if (min < 45) return 0.1275 + Math.ceil(2 * (min - 30)) * 0.003;
+  return Math.min(0.5, 0.2175 + Math.ceil(2 * (min - 45)) * 0.0145);
+}
+
+/** L'attente avant de réapparaître. Sans niveau connu, elle suit seulement le temps de jeu. */
+const attenteDeRetour = (t: number, niveau: number | null) =>
+  niveau === null
+    ? Math.min(75_000, 10_000 + 1400 * (t / 60_000))
+    : ATTENTES[Math.max(1, Math.min(ATTENTES.length, niveau)) - 1]! * 1000 * (1 + rallonge(t));
 
 /** Le trajet d'un joueur, coupé aux morts, aux retours base et aux téléportations. Vide si on ne sait rien de lui. */
 export function pisteDe(replay: Replay, joueur: number): Troncon[] {
@@ -63,16 +82,18 @@ export function pisteDe(replay: Replay, joueur: number): Troncon[] {
   // Le lieu d'une action est celui de la cible : un sort à longue portée ne déplace pas son auteur. Une action hors
   // d'atteinte à pied ne compte donc que si un relevé ou sa propre mort montre le joueur tout près, au même moment.
   const surs = [...releves, ...morts.flatMap(({ t, x, y }) => (x == null || y == null ? [] : [{ t, x, y }]))].sort((a, b) => a.t - b.t);
-  const actions = replay.evenements.flatMap(({ t, x, y, tueur }): Point[] => {
-    if (tueur !== joueur || x == null || y == null) return [];
+  const actions = replay.evenements.flatMap(({ t, x, y, type, tueur, assistants }): Point[] => {
+    const present = tueur === joueur || (type === "kill" && assistants.includes(joueur));
+    if (!present || x == null || y == null) return [];
     const ici = { t, x, y };
     const voisins = [surs.findLast((r) => r.t <= t), surs.find((r) => r.t > t)].filter((r) => r !== undefined);
     const prouve = voisins.some((r) => Math.abs(r.t - t) < 15_000 && distance(r, ici) < 2500);
     return prouve || voisins.every((r) => aPied(r, ici)) ? [ici] : [];
   });
   const etapes = [
-    ...[...releves, ...actions].map((point) => ({ t: point.t, point, meurt: false })),
-    ...morts.map(({ t, x, y }) => ({ t, point: x == null || y == null ? null : { t, x, y }, meurt: true })),
+    ...releves.map((point) => ({ t: point.t, point, meurt: false, releve: true })),
+    ...actions.map((point) => ({ t: point.t, point, meurt: false, releve: false })),
+    ...morts.map(({ t, x, y }) => ({ t, point: x == null || y == null ? null : { t, x, y }, meurt: true, releve: false })),
   ].sort((a, b) => a.t - b.t || Number(a.meurt) - Number(b.meurt));
 
   let courant: Troncon = { de: 0, points: [], retourA: null };
@@ -104,10 +125,15 @@ export function pisteDe(replay: Replay, joueur: number): Troncon[] {
     if (!meurt) continue;
     const corps = courant.points.at(-1);
     if (!corps) continue;
-    const prevu = t + attenteDeRetour(t);
-    // Un signe de vie loin du corps, ou une autre mort, prouve que le joueur est revenu plus tôt que prévu.
-    const preuve = etapes.find((e) => e.t > t && (e.meurt || e.t >= prevu || distance(e.point!, corps) > MARGE));
-    if (preuve) reveil = Math.min(prevu, preuve.t, Math.max(t + 1000, preuve.t - distance(fontaine, preuve.point ?? fontaine) / VITESSE));
+    const niveau = replay.mesures.findLast((m) => m.joueur === joueur && m.t <= t)?.niveau ?? null;
+    // Un relevé encore sur le corps prouve que l'attente n'est pas finie.
+    const surLeCorps = releves.findLast((p) => p.t > t && p.t < t + MORT_LA_PLUS_LONGUE && distance(p, corps) < SUR_LE_CORPS);
+    const auPlusTot = surLeCorps ? surLeCorps.t + 1 : t + 1000;
+    const prevu = Math.max(auPlusTot, t + attenteDeRetour(t, niveau));
+    // Un relevé loin du corps, ou une autre mort, prouve que le joueur est revenu plus tôt que prévu. Pas un kill ni une
+    // assistance : un poison ou un sort lancé avant de mourir en donne encore.
+    const preuve = etapes.find((e) => e.t > t && (e.meurt || e.t >= prevu || (e.releve && distance(e.point!, corps) > MARGE)));
+    if (preuve) reveil = Math.min(prevu, preuve.t, Math.max(auPlusTot, preuve.t - distance(fontaine, preuve.point ?? fontaine) / VITESSE));
     else reveil = prevu;
     ouvrir(t, [{ t, x: corps.x, y: corps.y }], reveil);
     ouvrir(reveil, [{ t: reveil, ...fontaine }]);
