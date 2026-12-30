@@ -5,6 +5,7 @@ import { VueEnCibles } from "@/components/game-cibles";
 import { OngletCourbes } from "@/components/game-courbes";
 import { OngletDuels } from "@/components/game-duels";
 import { EnteteDeGame } from "@/components/game-entete";
+import { OngletHeatmap } from "@/components/game-heatmap";
 import { OngletReplay } from "@/components/game-replay";
 import { ResumeSansStats, ResumeScoreboard } from "@/components/game-resume";
 import { OngletRunes } from "@/components/game-runes";
@@ -35,39 +36,47 @@ export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: numb
     if (valeur === "cibles") choisirVue("cibles");
   };
 
-  // Le replay prend toute la largeur, les votes et les clips passent dessous.
+  // Le replay et la heatmap prennent toute la largeur, les votes et les clips passent dessous.
   const seule = testId != null || lien != null;
-  const enLarge = onglet === "replay" || seule;
+  const enLarge = onglet === "replay" || onglet === "heatmap" || seule;
 
   return (
     <>
       <EnteteDeGame game={game} testId={testId} lectureSeule={lien != null} />
-      <Page className={cn("grid gap-x-10 gap-y-9 pt-4", !enLarge && "lg:grid-cols-[minmax(0,1fr)_300px]")}>
-        <Tabs value={onglet} onValueChange={changerOnglet} className="min-w-0 gap-4">
+      <Page className="pt-4">
+        <Tabs value={onglet} onValueChange={changerOnglet} className="gap-4">
+          {/* Au-dessus des deux colonnes : les huit onglets n'entrent pas dans celle de gauche. */}
           <BarreDOngletsGame />
-          <TabsContent value="general" className="flex flex-col gap-6">
-            {saisieAMain ? <ResumeSansStats game={game} /> : <ResumeScoreboard game={game} />}
-          </TabsContent>
-          <TabsContent value="duels">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDuels game={game} />}</TabsContent>
-          <TabsContent value="cibles">
-            <VueEnCibles game={game} />
-          </TabsContent>
-          <TabsContent value="courbes">
-            <OngletCourbes game={game} />
-          </TabsContent>
-          <TabsContent value="details">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}</TabsContent>
-          <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
-          <TabsContent value="replay">
-            <OngletReplay game={game} testId={testId} lien={lien} />
-          </TabsContent>
+          <div className={cn("grid gap-x-10 gap-y-9", !enLarge && "lg:grid-cols-[minmax(0,1fr)_300px]")}>
+            <div className="min-w-0">
+              <TabsContent value="general" className="flex flex-col gap-6">
+                {saisieAMain ? <ResumeSansStats game={game} /> : <ResumeScoreboard game={game} />}
+              </TabsContent>
+              <TabsContent value="duels">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDuels game={game} />}</TabsContent>
+              <TabsContent value="cibles">
+                <VueEnCibles game={game} />
+              </TabsContent>
+              <TabsContent value="courbes">
+                <OngletCourbes game={game} />
+              </TabsContent>
+              <TabsContent value="details">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletDetails game={game} />}</TabsContent>
+              <TabsContent value="runes">{saisieAMain ? <ResumeSansStats game={game} /> : <OngletRunes game={game} />}</TabsContent>
+              <TabsContent value="replay">
+                <OngletReplay game={game} testId={testId} lien={lien} />
+              </TabsContent>
+              <TabsContent value="heatmap">
+                <OngletHeatmap game={game} testId={testId} lien={lien} />
+              </TabsContent>
+            </div>
+            {!seule && (
+              <aside className="flex min-w-0 flex-col gap-9">
+                <VotesDeLaGame gameId={game.id} />
+                <PronosticsDeLaGame gameId={game.id} />
+                <GameClips gameId={game.id} />
+              </aside>
+            )}
+          </div>
         </Tabs>
-        {!seule && (
-          <aside className="flex min-w-0 flex-col gap-9">
-            <VotesDeLaGame gameId={game.id} />
-            <PronosticsDeLaGame gameId={game.id} />
-            <GameClips gameId={game.id} />
-          </aside>
-        )}
       </Page>
     </>
   );

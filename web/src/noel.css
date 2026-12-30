@@ -11,6 +11,7 @@ html.noel:not(.dark) .scene:has(.illustrations) { background: radial-gradient(70
 html.noel:not(.dark) canvas.-z-10 { filter: invert(1) hue-rotate(180deg); }
 html.noel:not(.dark) canvas.z-30 { filter: brightness(0.72) sepia(1) hue-rotate(180deg) saturate(2); }
 .noel header.sticky { background: color-mix(in srgb, var(--color-fond) 84%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px #ecd9a055; }
+.noel .barre-de-game { padding-inline: 8px; border-radius: 12px; background: color-mix(in srgb, var(--color-plan) 78%, transparent); backdrop-filter: blur(14px); }
 .noel main .bg-plan, .noel footer .bg-plan { background-color: color-mix(in srgb, var(--color-plan) 78%, transparent); }
 /* L'aurore se voit à gauche, derrière le titre. Le fondu est sur le cadre, pas sur l'image : sinon la précédente se verrait à travers. */
 .noel .illustrations { mask-image: linear-gradient(100deg, transparent 32%, #000 70%); }

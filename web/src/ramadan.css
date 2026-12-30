@@ -10,6 +10,7 @@ html.ramadan:not(.dark) {
 html.ramadan:not(.dark) .scene:has(.illustrations) { background: radial-gradient(60vw 50vh at 72% 28%, #a3482a66, transparent), linear-gradient(#170b22, #2a1026 70%, #1a0b1c); }
 html.ramadan:not(.dark) .ciel-medina { background: radial-gradient(60vw 50vh at 72% 28%, #ffb87099, transparent), radial-gradient(50vw 60vh at 20% 90%, #f2a7a155, transparent), linear-gradient(#fdf4e6, #fbdfc0 70%, #f8e6d2); }
 .ramadan header.sticky { background: color-mix(in srgb, var(--color-fond) 82%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px #ffc16366; }
+.ramadan .barre-de-game { padding-inline: 8px; border-radius: 12px; background: color-mix(in srgb, var(--color-plan) 86%, transparent); backdrop-filter: blur(14px); }
 .ramadan main .bg-plan { background-color: color-mix(in srgb, var(--color-plan) 86%, transparent); }
 .ramadan .bg-primary { background: #ffc163; color: #1b1006; }
 .ramadan.dark h1.titre { color: #fff4df; }

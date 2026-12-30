@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
-import { $api, type Schemas } from "@/api/client";
+import { lazy, Suspense, useMemo } from "react";
+import type { Schemas } from "@/api/client";
 import { ErrorAlert } from "@/components/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { reduireLesAnimations } from "@/lib/anime";
 import { problemStatus } from "@/lib/problem";
+import { useAmenerEnHaut } from "@/lib/use-amener-en-haut";
+import { useReplayDeGame } from "@/lib/use-replay-de-game";
 
 // Le lecteur, et la 3D avec lui, ne se télécharge qu'à l'ouverture de l'onglet.
 const ReplayFaille = lazy(() => import("@/components/replay/replay-faille"));
@@ -20,7 +21,7 @@ function EnChargement() {
   );
 }
 
-function SansReplay({ children }: { children: string }) {
+export function SansReplay({ children }: { children: string }) {
   return (
     <div className="rounded-xl bg-plan px-6 py-14 text-center">
       <h2 className="titre text-4xl">Pas de replay pour cette game</h2>
@@ -38,11 +39,7 @@ interface Source {
 
 /** L'onglet Replay, amené sous la barre d'onglets : la carte remplit l'écran, elle serait sinon cachée sous le grand en-tête. */
 export function OngletReplay({ game, testId, lien }: Source) {
-  const haut = useRef<HTMLDivElement>(null);
-  // Entre accolades : selon le navigateur, scrollIntoView renvoie une promesse, que React prendrait pour un nettoyage.
-  useEffect(() => {
-    void haut.current?.scrollIntoView?.({ behavior: reduireLesAnimations() ? "auto" : "smooth" });
-  }, []);
+  const haut = useAmenerEnHaut<HTMLDivElement>();
   return (
     <div ref={haut} className="scroll-mt-34">
       <Contenu game={game} testId={testId} lien={lien} />
@@ -52,12 +49,7 @@ export function OngletReplay({ game, testId, lien }: Source) {
 
 /** Les dix joueurs sur la carte, du début à la fin, ou pourquoi il n'y a rien à rejouer. */
 function Contenu({ game, testId, lien }: Source) {
-  const options = { retry: false, staleTime: Infinity } as const;
-  const deLaGame = $api.useQuery("get", "/games/{id}/replay", { params: { path: { id: game.id } } }, { ...options, enabled: testId == null && lien == null });
-  const duTest = $api.useQuery("get", "/tests/{id}/replay", { params: { path: { id: testId ?? 0 } } }, { ...options, enabled: testId != null && lien == null });
-  const duLien = $api.useQuery("get", "/tests/publiques/{lien}/replay", { params: { path: { lien: lien ?? "" } } }, { ...options, enabled: testId != null && lien != null });
-  const publique = $api.useQuery("get", "/partage/games/{lien}/replay", { params: { path: { lien: lien ?? "" } } }, { ...options, enabled: testId == null && lien != null });
-  const { data: replay, error, isPending, refetch } = lien != null ? (testId != null ? duLien : publique) : testId != null ? duTest : deLaGame;
+  const { data: replay, error, isPending, refetch } = useReplayDeGame({ gameId: game.id, testId, lien });
   const teleporteurs = useMemo(() => {
     const participants = [...game.teamA, ...game.teamB];
     return Object.fromEntries(
