@@ -28,10 +28,10 @@ public sealed class VotesService
 
     private DateTime Maintenant() => _clock.GetUtcNow().UtcDateTime;
 
-    /// <summary>Les résultats des votes de la Game, null si elle n'existe pas ; qui a voté pour qui avec <paramref name="avecBulletins"/> (Administrateur).</summary>
-    public async Task<ResultatsDesVotes?> GetResultatsAsync(int gameId, bool avecBulletins = false) =>
+    /// <summary>Les résultats des votes de la Game, null si elle n'existe pas.</summary>
+    public async Task<ResultatsDesVotes?> GetResultatsAsync(int gameId) =>
         await _games.GetRecitAsync(gameId) is { } game
-            ? ResultatsDesVotes.Calculer(game, await _votes.GetBulletinsAsync(gameId), Maintenant(), avecBulletins)
+            ? ResultatsDesVotes.Calculer(game, await _votes.GetBulletinsAsync(gameId), Maintenant())
             : null;
 
     /// <summary>

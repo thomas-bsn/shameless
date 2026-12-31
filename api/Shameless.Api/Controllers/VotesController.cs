@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
-using Shameless.Api.Auth;
 using Microsoft.AspNetCore.Mvc;
+using Shameless.Api.Auth;
 using Shameless.Application.Services;
 using Shameless.Application.Votes;
 
@@ -12,24 +12,19 @@ namespace Shameless.Api.Controllers;
 public sealed class VotesController : ControllerBase
 {
     private readonly VotesService _votes;
-    private readonly IAuthorizationService _authorization;
 
-    public VotesController(VotesService votes, IAuthorizationService authorization)
-    {
-        _votes = votes;
-        _authorization = authorization;
-    }
+    public VotesController(VotesService votes) => _votes = votes;
 
     /// <summary>
-    /// Les résultats des votes de la Game : décompte des voix, et gagnants (tous en cas d'égalité) une
-    /// fois les votes clos, 10 minutes après la fin de la Game. Qui a voté pour qui : pour un Administrateur seulement.
+    /// Les résultats des votes de la Game une fois les votes clos : décompte des voix, gagnants (tous en cas
+    /// d'égalité) et qui a voté pour qui.
     /// </summary>
     [HttpGet]
     [Authorize(Policy = Policies.Lecture)]
     [ProducesResponseType<ResultatsDesVotes>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<ResultatsDesVotes>> GetResultats(int id) =>
-        await _votes.GetResultatsAsync(id, avecBulletins: await _authorization.IsAdminAsync(User)) is { } resultats
+        await _votes.GetResultatsAsync(id) is { } resultats
             ? resultats
             : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Cette game n'existe pas.");
 }

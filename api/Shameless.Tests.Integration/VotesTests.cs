@@ -184,26 +184,19 @@ public class VotesTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
-    public async Task Une_fois_les_votes_clos_seul_un_administrateur_voit_qui_a_vote_pour_qui()
+    public async Task Une_fois_les_votes_clos_tout_le_monde_voit_qui_a_vote_pour_qui()
     {
         var (serie, gameId, client) = await GameTermineeAsync();
-        var admin = Factory.CreateAdminClient();
         await ReadJsonAsync(await SignalerSpectateursAsync(gameId, Spectateur));
         await ReadJsonAsync(await VoterAsync(gameId, DiscordA1, dofd: serie.TeamB[3]));
         await ReadJsonAsync(await Factory.CreateBotClient().PutAsJsonAsync(
             $"/bot/games/{gameId}/votes", new { votantDiscordId = Spectateur, dofdPlayerId = serie.TeamA[1], votantNom = "Kiki", votantAvatarUrl = "https://cdn.discordapp.com/avatars/9/kiki.png" }, Ct));
 
-        var ouverts = await ReadJsonAsync(await admin.GetAsync($"/games/{gameId}/votes", Ct));
+        var ouverts = await ReadJsonAsync(await client.GetAsync($"/games/{gameId}/votes", Ct));
         Assert.Equal(0, ouverts.GetProperty("bulletins").GetArrayLength());
 
         Factory.Clock.Advance(TimeSpan.FromMinutes(10));
-        foreach (var anonyme in new[] { (client, ""), (Factory.CreateBotClient(), "/bot") })
-        {
-            var vu = await ReadJsonAsync(await anonyme.Item1.GetAsync($"{anonyme.Item2}/games/{gameId}/votes", Ct));
-            Assert.Equal(0, vu.GetProperty("bulletins").GetArrayLength());
-            Assert.Equal(2, vu.GetProperty("votants").GetInt32());
-        }
-        var clos = await ReadJsonAsync(await admin.GetAsync($"/games/{gameId}/votes", Ct));
+        var clos = await ReadJsonAsync(await client.GetAsync($"/games/{gameId}/votes", Ct));
         var bulletins = clos.GetProperty("bulletins").EnumerateArray()
             .Select(b => (b.GetProperty("votantNom").GetString(), b.GetProperty("dofdPrenom").GetString()))
             .ToList();

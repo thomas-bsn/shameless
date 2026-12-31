@@ -88,7 +88,7 @@ const MOTS: { cle: string; mot: ReactNode; sens: string }[] = [
   },
   { cle: "mvp", mot: <BadgeDeTitre titre="MVP" />, sens: "La meilleure note de l'équipe gagnante." },
   { cle: "ace", mot: <BadgeDeTitre titre="ACE" />, sens: "La meilleure note de l'équipe perdante." },
-  { cle: "dofd", mot: <BadgeDeTitre titre="DOFD" />, sens: "Le pire joueur de la game, élu par vote secret dans Discord." },
+  { cle: "dofd", mot: <BadgeDeTitre titre="DOFD" />, sens: "Le pire joueur de la game, élu par vote dans Discord. À la clôture, tout le monde voit qui a voté pour qui." },
 ];
 
 function Tutoriel() {

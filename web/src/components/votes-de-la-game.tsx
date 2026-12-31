@@ -62,8 +62,8 @@ const COULEURS = [
 const couleur = (i: number) => COULEURS[i % COULEURS.length]!;
 
 /**
- * Le titre en anneau : une part par joueur voté, le gagnant au centre (plusieurs en cas d'égalité). Pour les
- * Administrateurs, les votants de chaque joueur sous son nom (l'API ne les donne qu'à eux), avec leur photo Discord.
+ * Le titre en anneau : une part par joueur voté, le gagnant au centre (plusieurs en cas d'égalité), et les
+ * votants de chaque joueur sous son nom, avec leur photo Discord.
  */
 function Titre({ resultat, votes }: { resultat: Schemas["ResultatDuTitre"]; votes: Schemas["ResultatsDesVotes"] }) {
   const total = resultat.decompte.reduce((somme, v) => somme + v.voix, 0);
@@ -112,7 +112,6 @@ function Titre({ resultat, votes }: { resultat: Schemas["ResultatDuTitre"]; vote
           );
         })}
       </ul>
-      {votes.bulletins.length > 0 && <p className="text-xs text-doux">Qui a voté pour qui : visible des admins seulement.</p>}
       {votes.anonymes > 0 && (
         <p className="text-sm text-doux">{`${votes.anonymes} vote${votes.anonymes > 1 ? "s" : ""} anonyme${votes.anonymes > 1 ? "s" : ""}, d'avant les votes nominatifs`}</p>
       )}

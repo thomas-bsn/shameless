@@ -252,7 +252,7 @@ classé dans une file y figure, en fin de liste.
 votent dans Discord, pendant 10 minutes (durée réglable, figée à la fin de la game), pour au plus un joueur de la game,  
 le DOFD, jamais pour eux-mêmes. Voter est facultatif. Les joueurs ayant le plus de  
 voix remportent le titre, tous en cas d'égalité. Les voix restent secrètes jusqu'à la  
-clôture ; résultats ensuite dans le récap et l'historique, titres comptés sur la fiche du joueur.
+clôture ; résultats ensuite, avec qui a voté pour qui, dans le récap et l'historique, titres comptés sur la fiche du joueur.
 - **DOFD** : « Dick of the Day », le joueur le plus nul ou le plus toxique d'une game,  
 élu par vote ; son badge sur la page d'une game vient des votes clos. Illustré par une bouse de cheval.
 - **Honte** *(à valider)* : mention attribuée automatiquement par les stats (pire KDA,  
