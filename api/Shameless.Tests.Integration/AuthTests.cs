@@ -10,6 +10,7 @@ public class AuthTests(ApiFactory factory) : IntegrationTest(factory)
     [Fact]
     public async Task The_callback_sets_a_secure_session_cookie_and_redirects_without_any_token()
     {
+        Factory.CreateSignedInClient("5001", "Zoe"); // pas sa première connexion
         var client = Factory.CreateAnonymousClient();
         var code = Factory.Discord.AddUser("5001", "Zoe", TestSession.GuildId);
 
@@ -31,12 +32,27 @@ public class AuthTests(ApiFactory factory) : IntegrationTest(factory)
     [Fact]
     public async Task Without_a_return_url_the_callback_redirects_to_the_site_root()
     {
+        Factory.CreateSignedInClient("5002", "Yann"); // pas sa première connexion
         var client = Factory.CreateAnonymousClient();
         var code = Factory.Discord.AddUser("5002", "Yann", TestSession.GuildId);
 
         var callback = await TestSession.CompleteLoginAsync(client, code);
 
         Assert.Equal("/", callback.Headers.Location!.ToString());
+    }
+
+    [Theory]
+    [InlineData(null, "/compte")]
+    [InlineData("/soiree", "/compte")]
+    [InlineData($"{TestSession.AllowedOrigin}/games", $"{TestSession.AllowedOrigin}/compte")]
+    [InlineData("/api/auth/companion?port=50123", "/api/auth/companion?port=50123")] // le Companion attend son billet
+    public async Task La_premiere_connexion_mene_au_profil_sauf_depuis_le_companion(string? returnUrl, string attendu)
+    {
+        var code = Factory.Discord.AddUser("5003", "Nina", TestSession.GuildId);
+
+        var callback = await TestSession.CompleteLoginAsync(Factory.CreateAnonymousClient(), code, returnUrl);
+
+        Assert.Equal(attendu, callback.Headers.Location!.ToString());
     }
 
     [Theory]

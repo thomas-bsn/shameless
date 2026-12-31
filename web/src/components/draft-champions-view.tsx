@@ -519,7 +519,6 @@ export function DraftChampionsView({
           <section aria-label="Champions" className="flex min-w-0 flex-col gap-3 lg:order-2">
             {grille ? (
               <ChoixChampion
-                key={tour.numero}
                 draft={draft}
                 champions={champions}
                 jeu={jeu}
@@ -828,6 +827,7 @@ function ChoixChampion({
     if (!jouable) return;
     bruit("verrou");
     jeu.onJouer(tour.numero, choisi);
+    setRecherche("");
   };
   const IconeAction = tour.action === "ban" ? BanIcon : LockIcon;
 

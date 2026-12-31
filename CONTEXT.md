@@ -12,7 +12,7 @@ mots, avec ce sens-là. Un terme nouveau ou qui change de sens est ajouté ici.
 
 - **Utilisateur** : une personne connectée avec son compte Discord. Seul moyen de  
 connexion. Entité `User` (DiscordId, DiscordUsername, AvatarUrl, bannière, rôle), créée à  
-la première connexion.
+la première connexion, qui mène à son Profil pour lier son Compte Riot (sauf depuis le Companion).
 - **Visiteur** : une personne sans session. Quand le site est **public** (réglage de l'Instance, par  
 défaut), il lit tout, sauf l'administration et les liens d'une Série ; agir demande toujours une  
 session. Quand il est **privé**, il ne voit que l'aide et la page du Companion (ADR 0027).
@@ -97,7 +97,8 @@ le Picker. Le format peut changer.
 L'équipe et la série restent les mêmes ; la composition est connue game par game.
 - **Fearless** : option d'une série. Un champion joué dans une game ne peut plus être  
 joué dans les games suivantes de la série, par aucune des deux équipes. L'app affiche  
-les champions déjà joués ; ils ne se bannissent plus (un ban perdu), leur pick n'est pas bloqué.
+les champions déjà joués ; ils ne se bannissent plus (un ban perdu), leur pick n'est pas bloqué.  
+Si un champion manque au Rapport (ou sans Rapport), les picks de la draft de la game comptent.
 En Blind pick, Fearless veut seulement dire : rôles figés après la game 1.
 - **Mode de draft** : option d'une série, choisie à sa création (et pour la revanche).  
 **Tournament** (défaut) : une Draft de champions avant chaque game. **Blind pick** : aucune  

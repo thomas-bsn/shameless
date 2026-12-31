@@ -232,19 +232,29 @@ public class DraftChampions
 
     /// <summary>
     /// Fearless : les champions réellement joués dans les games précédentes de la Série, d'après leurs
-    /// rapports, sans doublon, dans l'ordre des games. Ils ne se bannissent plus (ce serait un ban
+    /// rapports, sans doublon, dans l'ordre des games. Quand il en manque (pas de rapport, joueur sur un compte
+    /// inconnu), les picks de la draft de cette game s'y ajoutent. Ils ne se bannissent plus (ce serait un ban
     /// perdu) ; leur pick, l'app le montre sans l'empêcher. Null quand la Série n'est pas Fearless.
+    /// Demande <c>Game.Series.Games</c> avec <c>Participants</c> et <c>DraftChampions.Actions</c> chargés.
     /// </summary>
     public IReadOnlyList<string>? ChampionsDejaJoues => Game.Series is { Fearless: true } series
         ? series.Games
             .Where(g => g.Id < GameId && g.Status == GameStatuses.Completed)
             .OrderBy(g => g.Id)
-            .SelectMany(g => g.Participants.OrderBy(p => p.Id))
-            .Select(p => p.ChampionId)
-            .OfType<string>()
+            .SelectMany(ChampionsJouesDans)
             .Distinct()
             .ToList()
         : null;
+
+    private static IEnumerable<string> ChampionsJouesDans(CustomGame game)
+    {
+        var duRapport = game.Participants.OrderBy(p => p.Id).Select(p => p.ChampionId).OfType<string>().ToList();
+        if (duRapport.Count == game.Participants.Count || game.DraftChampions is not { } draft) return duRapport;
+        return duRapport.Concat(draft.Actions
+            .Where(a => OrdreTournament.Tour(a.Numero).Action == ActionsDraft.Pick)
+            .OrderBy(a => a.Numero)
+            .Select(a => a.ChampionId));
+    }
 
     /// <summary>
     /// Seuil anti-OTP (ADR 0033) : les champions que <paramref name="equipe"/> a déjà bannis autant de fois que la Série

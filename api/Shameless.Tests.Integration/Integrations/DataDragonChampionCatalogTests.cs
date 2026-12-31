@@ -13,14 +13,15 @@ public class DataDragonChampionCatalogTests
     private const string Versions = """["15.1.1"]""";
     private const string Champions = """{"data":{"Ahri":{"id":"Ahri","key":"103","name":"Ahri","image":{"full":"Ahri.png"}}}}""";
 
-    private const string MerakiPath = "/riot/lol/resources/latest/en-US/champions.json";
+    private const string OpggPath = "/api/global/champions/ranked";
 
-    // Ahri (103) mid ; Teemo (17) top et support ; Zyra (143) absent de Meraki.
-    private const string Meraki = """
-        {"Ahri":{"id":103,"positions":["MIDDLE"]},
-         "Teemo":{"id":17,"positions":["TOP","SUPPORT"]},
-         "Jinx":{"id":222,"positions":["BOTTOM"]},
-         "Lee Sin":{"id":64,"positions":["JUNGLE"]}}
+    // Ahri (103) mid ; Teemo (17) top et support ; Zyra (143) absent d'OP.GG.
+    private const string Opgg = """
+        {"data":[
+          {"id":103,"positions":[{"name":"MID","stats":{"role_rate":0.98}}]},
+          {"id":17,"positions":[{"name":"TOP"},{"name":"SUPPORT"}]},
+          {"id":222,"positions":[{"name":"ADC"}]},
+          {"id":64,"positions":[{"name":"JUNGLE"}]}]}
         """;
     private const string ChampionsVoies = """
         {"data":{
@@ -31,15 +32,15 @@ public class DataDragonChampionCatalogTests
           "Zyra":{"id":"Zyra","key":"143","name":"Zyra","image":{"full":"Zyra.png"}}}}
         """;
 
-    private static HttpResponseMessage DataDragon(string chemin, Func<HttpResponseMessage> meraki) =>
-        chemin == MerakiPath
-            ? meraki()
+    private static HttpResponseMessage DataDragon(string chemin, Func<HttpResponseMessage> opgg) =>
+        chemin == OpggPath
+            ? opgg()
             : Json(chemin.EndsWith("versions.json") ? Versions : ChampionsVoies);
 
     [Fact]
-    public async Task Les_voies_viennent_de_meraki_et_sont_nommees_comme_dans_le_client()
+    public async Task Les_voies_viennent_d_opgg_et_sont_nommees_comme_dans_le_client()
     {
-        var catalogue = Catalogue(chemin => DataDragon(chemin, () => Json(Meraki)));
+        var catalogue = Catalogue(chemin => DataDragon(chemin, () => Json(Opgg)));
 
         var champions = (await catalogue.GetAllAsync(Ct)).ToDictionary(c => c.Id);
 
@@ -50,9 +51,9 @@ public class DataDragonChampionCatalogTests
     }
 
     [Fact]
-    public async Task Un_champion_absent_de_meraki_n_a_aucune_voie()
+    public async Task Un_champion_absent_d_opgg_n_a_aucune_voie()
     {
-        var catalogue = Catalogue(chemin => DataDragon(chemin, () => Json(Meraki)));
+        var catalogue = Catalogue(chemin => DataDragon(chemin, () => Json(Opgg)));
 
         var zyra = (await catalogue.GetAllAsync(Ct)).Single(c => c.Id == "Zyra");
 
@@ -62,7 +63,7 @@ public class DataDragonChampionCatalogTests
     [Theory]
     [InlineData("erreur http")]
     [InlineData("json invalide")]
-    public async Task Une_panne_de_meraki_laisse_le_catalogue_sans_voies(string panne)
+    public async Task Une_panne_d_opgg_laisse_le_catalogue_sans_voies(string panne)
     {
         var catalogue = Catalogue(chemin => DataDragon(chemin, () => panne == "erreur http"
             ? new HttpResponseMessage(HttpStatusCode.BadGateway)

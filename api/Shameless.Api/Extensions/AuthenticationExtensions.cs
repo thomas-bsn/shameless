@@ -104,11 +104,11 @@ public static class AuthenticationExtensions
         services.AddHttpClient(DataDragonChampionCatalog.HttpClientName,
                 client => client.BaseAddress = DataDragonChampionCatalog.BaseAddress)
             .AddPolicyHandler(GetRetryPolicy());
-        // Meraki Analytics : les voies des champions. Sa panne ne casse pas le catalogue.
-        services.AddHttpClient(DataDragonChampionCatalog.MerakiHttpClientName,
+        // OP.GG : les voies des champions. Sa panne ne casse pas le catalogue.
+        services.AddHttpClient(DataDragonChampionCatalog.OpggHttpClientName,
                 client =>
                 {
-                    client.BaseAddress = DataDragonChampionCatalog.MerakiBaseAddress;
+                    client.BaseAddress = DataDragonChampionCatalog.OpggBaseAddress;
                     client.Timeout = TimeSpan.FromSeconds(15);
                 })
             .AddPolicyHandler(GetRetryPolicy());

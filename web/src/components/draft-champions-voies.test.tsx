@@ -1,8 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Schemas } from "@/api/client";
 import { DraftParLien } from "@/components/draft-champions-view";
-import { mockApi } from "@/test/api";
+import { json, mockApi } from "@/test/api";
 import { renderComponent } from "@/test/render";
 
 const champion = (id: string, name = id, voies: string[] = []): Schemas["ChampionResponse"] => ({
@@ -123,5 +123,31 @@ describe("Filtre par voie de la grille de champions", () => {
     const jinx = screen.getByRole("button", { name: /Jinx/ });
     expect(jinx).toBeDisabled();
     expect(within(jinx).getByText("Joué")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["capitaine", "lien-a", "Capitaine"],
+    ["spectateur", "lien-spec", "Spectateur"],
+  ] as const)("garde la voie et la recherche du %s quand un champion est pris", async (_, lien, portee) => {
+    let lu = draft;
+    mockApi({
+      "GET /champions": champions,
+      [`GET /liens/${lien}`]: { seriesId: 5, portee, equipe: portee === "Capitaine" ? "A" : null },
+      [`GET /liens/${lien}/draft-champions`]: () => json(lu),
+    });
+    renderComponent(<DraftParLien lien={lien} portee={portee} />);
+    const voies = await screen.findByRole("group", { name: "Filtrer par voie" });
+    await userEvent.click(within(voies).getByRole("button", { name: "Top" }));
+    await userEvent.type(screen.getByRole("searchbox", { name: "Rechercher un champion" }), "gar");
+
+    lu = {
+      ...draft,
+      actions: [{ numero: 1, action: "ban", side: "blue", equipe: "A", championId: "Zyra" }],
+      tourCourant: { ...draft.tourCourant!, numero: 2, side: "red", equipe: "B" },
+    };
+
+    await waitFor(() => expect(screen.getByLabelText("Tour courant")).toHaveTextContent("Tour 2/20"), { timeout: 4000 });
+    expect(screen.getByRole("button", { name: "Top" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("searchbox", { name: "Rechercher un champion" })).toHaveValue("gar");
   });
 });

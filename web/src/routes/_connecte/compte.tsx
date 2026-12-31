@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRightIcon, CameraIcon, CrownIcon, ImageIcon, LinkIcon, MoonIcon, RefreshCwIcon, ShieldIcon, SunIcon, UnlinkIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { $api, type Schemas } from "@/api/client";
+import { AddPlayerDialog } from "@/components/add-player-dialog";
 import { EmblemeDeRang } from "@/components/emblemes-de-rang";
 import { IconeRole } from "@/components/icones-de-jeu/icone-role";
 import { PortraitJoueur } from "@/components/portrait-joueur";
@@ -61,6 +62,7 @@ function Compte() {
             ) : (
               <>
                 <p className="text-doux">Aucun joueur n'est lié à ton compte Discord.</p>
+                <p>Lie ton compte Riot pour retrouver tes games, tes stats et ton cost.</p>
                 <FormulaireDeLiaison />
               </>
             )}
@@ -429,6 +431,7 @@ function AvertissementLiaison() {
 
 function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onLie?: () => void }) {
   const [search, setSearch] = useState("");
+  const [ajout, setAjout] = useState(false);
   const queryClient = useQueryClient();
   const players = $api.useQuery("get", "/players");
   const link = $api.useMutation("post", "/players/link", {
@@ -480,6 +483,12 @@ function FormulaireDeLiaison({ joueurLieId, onLie }: { joueurLieId?: number; onL
             </li>
           ))}
         </ul>
+        {joueurLieId === undefined && (
+          <Button variant="outline" className="self-start" onClick={() => setAjout(true)}>
+            Je ne suis pas dans la liste
+          </Button>
+        )}
+        <AddPlayerDialog open={ajout} onOpenChange={setAjout} onAjoute={(playerId) => link.mutate({ body: { playerId } })} />
     </div>
   );
 }

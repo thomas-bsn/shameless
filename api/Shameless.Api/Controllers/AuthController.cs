@@ -138,6 +138,7 @@ public sealed class AuthController : ControllerBase
         ], CookieAuthenticationDefaults.AuthenticationScheme);
 
         // La ligne Utilisateur naît à la première connexion ; pseudo, photo et bannière sont relus à chaque connexion.
+        var premiereConnexion = await users.GetByDiscordIdAsync(long.Parse(me.Id)) is null;
         await users.SignInAsync(long.Parse(me.Id), me.Username, avatarUrl, bannerUrl, bannerColor);
 
         await HttpContext.SignInAsync(
@@ -145,7 +146,18 @@ public sealed class AuthController : ControllerBase
             new ClaimsPrincipal(identity),
             new AuthenticationProperties { IsPersistent = true });
 
-        return Redirect(SafeReturnUrl(stateData));
+        var retour = SafeReturnUrl(stateData);
+        return Redirect(premiereConnexion ? VersLeProfil(retour) : retour);
+    }
+
+    /// <summary>
+    /// La première connexion arrive sur le Profil, pour lier son Compte Riot. Sauf depuis le Companion : il attend son
+    /// billet, et lie lui-même le compte LoL ouvert.
+    /// </summary>
+    private static string VersLeProfil(string retour)
+    {
+        if (retour.Contains("/auth/companion?")) return retour;
+        return retour.StartsWith('/') ? "/compte" : new Uri(new Uri(retour), "/compte").ToString();
     }
 
     // Validée au login, revérifiée ici au cas où la liste blanche aurait changé entre-temps.

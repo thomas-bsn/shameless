@@ -136,6 +136,33 @@ public class FearlessTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Empty(ChampionsDejaJoues(draft));
     }
 
+    [Theory]
+    [InlineData(true)] // un joueur sur un compte que le site ne connaît pas
+    [InlineData(false)] // vainqueur saisi à la main
+    public async Task Un_champion_que_le_rapport_ne_donne_pas_vient_de_la_draft(bool avecRapport)
+    {
+        var client = Factory.CreateSignedInClient();
+        var preparee = await PreparerAsync(client, fearless: true);
+        var gameId = await PlayGameAsync(client, preparee.Serie.SeriesId, "blue");
+        await OuvrirAsync(client, preparee.Serie.SeriesId);
+        string[] tours = ["Annie", "Ashe", "Braum", "Fiora", "Galio", "Irelia", "Malphite"]; // six bans, puis un pick
+        for (var tour = 1; tour <= tours.Length; tour++)
+            await ReadJsonAsync(await Factory.CreateAnonymousClient().PostAsJsonAsync(
+                $"/liens/{Uri.EscapeDataString(tour % 2 == 1 ? preparee.LienA : preparee.LienB)}/draft-champions/actions",
+                new { tour, championId = tours[tour - 1] }, Ct));
+        if (avecRapport)
+            await ReadJsonAsync(await EnvoyerRapportAsync(preparee.Code,
+                Rapport("EUW1_8000000041", teamASide: "blue", gagnante: "A", equipeA: ["Smurf1", "A2", "A3", "A4", "A5"])));
+        else
+            await ReadJsonAsync(await client.PutAsJsonAsync($"/games/{gameId}/result", new { winner = "A" }, Ct));
+        await PlayGameAsync(client, preparee.Serie.SeriesId, "blue");
+
+        var draft = await OuvrirAsync(client, preparee.Serie.SeriesId);
+
+        string[] attendus = avecRapport ? [.. ChampionsA[1..], .. ChampionsB, "Malphite"] : ["Malphite"];
+        Assert.Equal(attendus.Order(), ChampionsDejaJoues(draft).Order());
+    }
+
     [Fact]
     public async Task Sans_fearless_la_liste_des_champions_deja_joues_est_absente()
     {

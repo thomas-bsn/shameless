@@ -15,10 +15,13 @@ public sealed class DataDragonChampionCatalog : IChampionCatalog
     public const string HttpClientName = "DataDragon";
     public static readonly Uri BaseAddress = new("https://ddragon.leagueoflegends.com/");
 
-    /// <summary>Meraki Analytics : les voies (positions) de chaque champion, que Data Dragon ne donne pas.</summary>
-    public const string MerakiHttpClientName = "Meraki";
-    public static readonly Uri MerakiBaseAddress = new("https://cdn.merakianalytics.com/");
-    private const string MerakiChemin = "riot/lol/resources/latest/en-US/champions.json";
+    /// <summary>
+    /// OP.GG : les voies où chaque champion se joue vraiment sur le patch en cours, que Data Dragon ne donne pas.
+    /// C'est l'API de leur site, sans clé ni documentation.
+    /// </summary>
+    public const string OpggHttpClientName = "OpggChampions";
+    public static readonly Uri OpggBaseAddress = new("https://lol-api-champion.op.gg/");
+    private const string OpggChemin = "api/global/champions/ranked?tier=emerald_plus";
     // Sans les voies, on réessaie bientôt plutôt que d'attendre six heures.
     private static readonly TimeSpan DureeSansVoies = TimeSpan.FromMinutes(5);
     private const string Langue = "fr_FR";
@@ -97,22 +100,22 @@ public sealed class DataDragonChampionCatalog : IChampionCatalog
     }
 
     /// <summary>
-    /// Les voies de Meraki par clé Riot du champion. Toute panne de Meraki (réseau, délai, réponse illisible)
+    /// Les voies d'OP.GG par clé Riot du champion, la plus jouée d'abord. Toute panne d'OP.GG (réseau, délai, réponse illisible)
     /// donne un dictionnaire vide : le catalogue reste servi, les champions sont alors visibles sous toutes les voies.
     /// </summary>
     private async Task<Dictionary<string, IReadOnlyList<string>>> LoadVoiesAsync(CancellationToken cancellationToken)
     {
         try
         {
-            var http = _httpClientFactory.CreateClient(MerakiHttpClientName);
-            var fichier = await http.GetFromJsonAsync<Dictionary<string, MerakiEntry>>(
-                new Uri(http.BaseAddress ?? MerakiBaseAddress, MerakiChemin), cancellationToken);
+            var http = _httpClientFactory.CreateClient(OpggHttpClientName);
+            var fichier = await http.GetFromJsonAsync<OpggFile>(
+                new Uri(http.BaseAddress ?? OpggBaseAddress, OpggChemin), cancellationToken);
 
             var voies = new Dictionary<string, IReadOnlyList<string>>();
-            foreach (var entree in fichier?.Values.AsEnumerable() ?? [])
+            foreach (var entree in fichier?.Data ?? [])
             {
                 var noms = (entree.Positions ?? [])
-                    .Select(NomDeVoie).OfType<string>().Distinct().ToList();
+                    .Select(p => NomDeVoie(p.Name)).OfType<string>().Distinct().ToList();
                 if (noms.Count > 0) voies[entree.Id.ToString()] = noms;
             }
             return voies;
@@ -128,15 +131,19 @@ public sealed class DataDragonChampionCatalog : IChampionCatalog
     {
         "TOP" => Voies.Top,
         "JUNGLE" => Voies.Jungle,
-        "MIDDLE" => Voies.Mid,
-        "BOTTOM" => Voies.Adc,
+        "MID" => Voies.Mid,
+        "ADC" => Voies.Adc,
         "SUPPORT" => Voies.Support,
         _ => null
     };
 
-    private sealed record MerakiEntry(
+    private sealed record OpggFile([property: JsonPropertyName("data")] List<OpggEntry>? Data);
+
+    private sealed record OpggEntry(
         [property: JsonPropertyName("id")] int Id,
-        [property: JsonPropertyName("positions")] List<string>? Positions);
+        [property: JsonPropertyName("positions")] List<OpggPosition>? Positions);
+
+    private sealed record OpggPosition([property: JsonPropertyName("name")] string Name);
 
     private sealed record ChampionFile([property: JsonPropertyName("data")] Dictionary<string, ChampionEntry>? Data);
 

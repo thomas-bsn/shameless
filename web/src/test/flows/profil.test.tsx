@@ -293,6 +293,28 @@ describe("Paramètres (les lames)", () => {
     expect(await screen.findByText(/Le lien n'est pas vérifié/)).toBeInTheDocument();
   });
 
+  it("ajoute son compte Riot absent de la liste, puis se lie dessus", async () => {
+    let lieA: unknown;
+    mockApi(
+      routes({
+        "GET /players/me": problem(404, "Aucun joueur n'est lié à ton compte Discord."),
+        "POST /players": { ...lie, id: 77 },
+        "POST /players/link": async (request: Request) => {
+          lieA = await request.json();
+          return json({ success: true });
+        },
+      }),
+    );
+    renderApp("/compte");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Je ne suis pas dans la liste" }));
+    await userEvent.type(await screen.findByLabelText("Prénom"), "Nina");
+    await userEvent.type(screen.getByLabelText("RiotId"), "Nina#EUW");
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter Nina" }));
+
+    await waitFor(() => expect(lieA).toEqual({ playerId: 77 }), { timeout: 4000 });
+  });
+
   it("efface le peak après confirmation", async () => {
     let efface = false;
     mockApi(
