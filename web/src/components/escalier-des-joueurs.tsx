@@ -226,7 +226,7 @@ function Vedette({ joueur, victoires, hontes }: { joueur: Joueur; victoires: num
               {evolution && (
                 <span
                   aria-label={evolution.label}
-                  className={cn("ml-2 text-2xl", evolution.sens === "hausse" ? "text-vert" : evolution.sens === "baisse" ? "text-rouge" : "text-doux")}
+                  className={cn("ml-2 text-2xl", evolution.sens === "hausse" ? "text-vert" : "text-rouge")}
                 >
                   {evolution.texte}
                 </span>

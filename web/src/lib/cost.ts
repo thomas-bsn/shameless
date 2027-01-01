@@ -38,16 +38,15 @@ export function tierSuivant(cost: number) {
 
 /**
  * L'évolution du cost depuis le mois précédent, prête à afficher ; null quand l'API ne la connaît
- * pas (aucun mois précédent). Le sens ne dépend que de la valeur arrondie au centième.
+ * pas (aucun mois précédent) ou qu'elle est nulle une fois arrondie au centième.
  */
 export function evolutionDuCost(evolution: number | null) {
-  if (evolution === null) return null;
-  const arrondie = Math.round(evolution * 100) / 100;
-  const sens = arrondie > 0 ? "hausse" : arrondie < 0 ? "baisse" : "stable";
+  const arrondie = Math.round((evolution ?? 0) * 100) / 100;
+  if (arrondie === 0) return null;
+  const sens = arrondie > 0 ? "hausse" : "baisse";
   const valeur = costText(Math.abs(arrondie));
-  const signe = sens === "hausse" ? "▲" : sens === "baisse" ? "▼" : "=";
-  const dit = sens === "hausse" ? `+${valeur}` : sens === "baisse" ? `-${valeur}` : "stable";
-  return { sens, texte: `${signe} ${valeur}`, label: `Évolution du cost : ${dit}` } as const;
+  const [fleche, signe] = sens === "hausse" ? ["▲", "+"] : ["▼", "-"];
+  return { sens, texte: `${fleche} ${valeur}`, label: `Évolution du cost : ${signe}${valeur}` } as const;
 }
 
 /** Un gain signé, au centième : une fois le cost stable, une game ne vaut que quelques centièmes (« +0,23 pt »). */
