@@ -5390,6 +5390,45 @@
         }
       }
     },
+    "/hall-des-mvp": {
+      "get": {
+        "tags": [
+          "HallDesMvp"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallDesMvp"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallDesMvp"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HallDesMvp"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/profil/images/{partie}": {
       "put": {
         "tags": [
@@ -14899,6 +14938,20 @@
           }
         }
       },
+      "HallDesMvp": {
+        "required": [
+          "joueurs"
+        ],
+        "type": "object",
+        "properties": {
+          "joueurs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LigneHallDesMvp"
+            }
+          }
+        }
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -15686,6 +15739,32 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "LigneHallDesMvp": {
+        "required": [
+          "rang",
+          "playerId",
+          "prenom",
+          "mvp"
+        ],
+        "type": "object",
+        "properties": {
+          "rang": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "mvp": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -19622,6 +19701,9 @@
     },
     {
       "name": "HallDeLaHonte"
+    },
+    {
+      "name": "HallDesMvp"
     },
     {
       "name": "ImagesDeProfil"

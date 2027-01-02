@@ -168,6 +168,7 @@ public class CustomGameRepository : ICustomGameRepository
                 },
                 Participants = g.Participants.Select(p => new CustomGameParticipant
                 {
+                    Id = p.Id, // départage deux notes égales, comme sur la page de la game
                     PlayerId = p.PlayerId,
                     Side = p.Side,
                     Role = p.Role,

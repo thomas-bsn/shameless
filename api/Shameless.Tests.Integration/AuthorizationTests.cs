@@ -107,7 +107,7 @@ public class AuthorizationTests(ApiFactory factory) : IntegrationTest(factory)
                 "GET classements/5v5", "GET classements/soloq", "GET clips", "GET clips/fond", "GET clips/{id:int}/fichier",
                 "GET games/history/{year}/{month}", "GET games/{gameId:int}/clips", "GET games/{gameId:int}/draft-champions",
                 "GET games/{id:int}", "GET games/{id:int}/pronostics", "GET games/{id:int}/replay", "GET games/{id:int}/votes",
-                "GET hall-de-la-honte", "GET players", "GET players/{playerId:int}", "GET players/{playerId:int}/cost",
+                "GET hall-de-la-honte", "GET hall-des-mvp", "GET players", "GET players/{playerId:int}", "GET players/{playerId:int}/cost",
                 "GET players/{playerId:int}/cost/historique", "GET players/{playerId:int}/fiche", "GET series/active",
                 "GET series/{id:int}", "GET series/{id:int}/pronostics", "GET soirees/open", "GET soirees/{id:int}/series"
             ],

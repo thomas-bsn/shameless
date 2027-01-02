@@ -261,7 +261,9 @@ clôture ; résultats ensuite, avec qui a voté pour qui, dans le récap et l'hi
 plus de morts, plus faible participation aux kills), sans vote.
 - **Hall de la Honte** : classement historique du cumul des titres de DOFD (votes clos de toutes  
 les Games terminées, sans remise à zéro mensuelle) ; les ex æquo partagent le même rang (1, 1, 3).  
-C'est la vue « DOFD » de l'onglet Classements, à côté du cost et de la SoloQ, et non un onglet à part.
+Il partage avec le Hall des MVP la vue « MVP et Honte » de Joueurs.
+- **Hall des MVP** : classement historique du cumul des MVP (meilleure note de l'Équipe gagnante) de toutes les  
+Games terminées, face au Hall de la Honte ; ex æquo au même rang. Une game sans stats n'a pas de MVP.
 - **Pronostic** : le pari d'un membre du serveur, dans Discord, sur la prochaine game d'une  
 série : l'équipe gagnante et le DOFD, chacun facultatif. Les joueurs de la  
 série pronostiquent aussi. Chacun voit qui a parié quoi, dès le dépôt. Verrouillé au lancement de la game. Chaque choix est jugé  

@@ -139,6 +139,21 @@ public class DetailsDuJoueurTests(ApiFactory factory) : IntegrationTest(factory)
     }
 
     [Fact]
+    public async Task Le_hall_des_mvp_compte_le_mvp_affiche_sur_la_game()
+    {
+        // L'Équipe B gagne avec cinq fois les mêmes stats : le MVP se départage comme sur la page de la game.
+        var game = await GameAsync(gagnante: "B");
+        var mvp = Tous(game).Single(j => Badge(j) == "MeilleurePerf");
+
+        var hall = await ReadJsonAsync(await Factory.CreateSignedInClient().GetAsync("/hall-des-mvp", Ct));
+
+        var ligne = Assert.Single(hall.GetProperty("joueurs").EnumerateArray());
+        Assert.Equal(mvp.GetProperty("playerId").GetInt32(), ligne.GetProperty("playerId").GetInt32());
+        Assert.Equal(mvp.GetProperty("prenom").GetString(), ligne.GetProperty("prenom").GetString());
+        Assert.Equal((1, 1), (ligne.GetProperty("rang").GetInt32(), ligne.GetProperty("mvp").GetInt32()));
+    }
+
+    [Fact]
     public async Task Quand_l_equipe_B_gagne_le_meilleur_de_A_porte_l_ace()
     {
         var game = await GameAsync(gagnante: "B");

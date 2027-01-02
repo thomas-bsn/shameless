@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ListIcon, SearchIcon, UserPlusIcon } from "lucide-react";
+import { CrownIcon, ListIcon, SearchIcon, UserPlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { $api } from "@/api/client";
 import { AddPlayerDialog } from "@/components/add-player-dialog";
@@ -7,7 +7,7 @@ import { EscalierDesJoueurs } from "@/components/escalier-des-joueurs";
 import { Crottin } from "@/components/grosse-merde";
 import { ListeDesJoueurs } from "@/components/liste-des-joueurs";
 import { Page } from "@/components/page";
-import { HallDeLaHonte, Victoires } from "@/components/podiums-des-joueurs";
+import { Halls, Victoires } from "@/components/podiums-des-joueurs";
 import { ErrorAlert, LoadingRows } from "@/components/query-state";
 import { Seg } from "@/components/seg";
 import { TierListSoloQ } from "@/components/tier-list-soloq";
@@ -35,6 +35,7 @@ function Joueurs() {
   // Le classement et le Hall complètent les joueurs ; sur l'escalier et la liste, leur absence ne bloque rien.
   const classement = $api.useQuery("get", "/classements/5v5");
   const hall = $api.useQuery("get", "/hall-de-la-honte");
+  const mvps = $api.useQuery("get", "/hall-des-mvp", {}, { enabled: vue === "honte" });
   const [recherche, setRecherche] = useState("");
   const [ajout, setAjout] = useState(false);
   const [palier, setPalier] = useState("");
@@ -50,7 +51,7 @@ function Joueurs() {
     anime(() => void navigate({ search: suivante === "cost" ? {} : { vue: suivante } }));
   };
   const enImages = vue === "cost" || vue === "soloq";
-  const source = vue === "victoires" ? classement : vue === "honte" ? hall : players;
+  const source = vue === "victoires" ? classement : vue === "honte" ? (hall.isSuccess ? mvps : hall) : players;
 
   return (
     <div className={cn("relative flex min-h-[calc(100vh-64px)] flex-col overflow-hidden", vue === "cost" && "scene")}>
@@ -67,8 +68,9 @@ function Joueurs() {
             [
               "honte",
               <>
+                <CrownIcon aria-hidden className="size-5 fill-or text-or" />
+                MVP et Honte
                 <Crottin className="size-5" />
-                Hall de la Honte
               </>,
             ],
             [
@@ -124,7 +126,7 @@ function Joueurs() {
       ) : (
         <Page className="pt-5">
           {vue === "victoires" && <Victoires lignes={classement.data!.joueurs} />}
-          {vue === "honte" && <HallDeLaHonte joueurs={hall.data!.joueurs} />}
+          {vue === "honte" && <Halls mvps={mvps.data!.joueurs} hontes={hall.data!.joueurs} />}
           {vue === "liste" && <ListeDesJoueurs key={palier} joueurs={players.data!} victoires={victoires} hontes={hontes} palierDeDepart={palier} />}
         </Page>
       )}

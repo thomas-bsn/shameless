@@ -1,5 +1,6 @@
 using Shameless.Application.Classements;
 using Shameless.Application.Interfaces;
+using Shameless.Application.Stats;
 
 namespace Shameless.Application.Services;
 
@@ -20,4 +21,10 @@ public class ClassementsService
 
     public async Task<ClassementSoloQ> GetSoloQAsync() =>
         ClassementSoloQ.Calculer(await _players.GetAllEntitiesAsync());
+
+    public async Task<HallDesMvp> GetHallDesMvpAsync()
+    {
+        var mvps = HallDesMvp.Compter(await _games.GetCompletedGamesPourLesNotesAsync());
+        return HallDesMvp.Classer(await _players.GetByIdsAsync([.. mvps.Keys]), mvps);
+    }
 }

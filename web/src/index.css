@@ -72,7 +72,7 @@ html:not(.dark) {
   --color-fond: #f3f3f6; --color-plan: #ffffff; --color-plan2: #e7e7ed; --color-trait: #d3d3db; --color-doux: #5d5d69; --color-gris: #d8d8e0;
   --color-white: #0b0b0e; --color-black: #ffffff; --color-zinc-200: #2c2c33; --color-zinc-300: #44444f; --color-zinc-600: #b4b4be;
   --color-bleu: #1c6bd9; --color-rouge: #bd2a21; --color-or: #946400; --color-vert: #0d7a50; --color-crottin: #85552a; --color-tierc: #5b6776; --color-tierd: #777782; }
-html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .objet, .podium, .roi, .mur, :has(> img.absolute), :has(> .portrait), :has(> span.absolute > img)) {
+html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .objet, .podium, .halls, .mur, :has(> img.absolute), :has(> .portrait), :has(> span.absolute > img)) {
   color-scheme: dark;
   color: #fff;
   --color-fond: #08080a; --color-plan: #141417; --color-plan2: #1f1f24; --color-trait: #2c2c33; --color-doux: #a6a6b0; --color-gris: #34343d;
@@ -392,8 +392,6 @@ html:not(.dark) :is(.scene, .affaire, .affiche, .face, .draft, .bandes, .aide, .
 .podium .dans > * { transform: skewX(7deg); } .pourcent { font-size: clamp(44px, 7vw, 104px); } .pourcent small { font-size: 0.5em; } .podium .p1 .pourcent { color: var(--color-or); font-size: clamp(54px, 9.5vw, 144px); }
 @media (max-width: 760px) { .podium { padding: 0 8px; height: 340px; } .podium .dans { padding: 60px 4px 18px 18px; font-size: 13px; } }
 /* Le premier du Hall de la Honte. */
-.roi { position: relative; display: flex; align-items: flex-end; min-height: clamp(420px, 68vh, 680px); overflow: hidden; border-radius: 12px; text-align: left; box-shadow: inset 0 -8px var(--color-crottin); }
-.roi > .image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; filter: sepia(0.75) saturate(1.2) brightness(0.8); }
 .chute { position: absolute; top: -70px; animation: chute 4s linear infinite backwards; } .pluie > :nth-child(1) { left: 6%; animation-delay: 0.00s; animation-duration: 3.4s; } .pluie > :nth-child(2) { left: 43%; animation-delay: 0.53s; animation-duration: 4.0s; } .pluie > :nth-child(3) { left: 80%; animation-delay: 1.06s; animation-duration: 4.6s; } .pluie > :nth-child(4) { left: 27%; animation-delay: 1.59s; animation-duration: 5.2s; } .pluie > :nth-child(5) { left: 64%; animation-delay: 2.12s; animation-duration: 3.4s; } .pluie > :nth-child(6) { left: 11%; animation-delay: 2.65s; animation-duration: 4.0s; } .pluie > :nth-child(7) { left: 48%; animation-delay: 3.18s; animation-duration: 4.6s; } .pluie > :nth-child(8) { left: 85%; animation-delay: 3.71s; animation-duration: 5.2s; } .pluie > :nth-child(9) { left: 32%; animation-delay: 0.24s; animation-duration: 3.4s; } .pluie > :nth-child(10) { left: 69%; animation-delay: 0.77s; animation-duration: 4.0s; } .pluie > :nth-child(11) { left: 16%; animation-delay: 1.30s; animation-duration: 4.6s; } .pluie > :nth-child(12) { left: 53%; animation-delay: 1.83s; animation-duration: 5.2s; }
 @keyframes chute { to { translate: 0 800px; rotate: 200deg; } }
 .filtres select { padding: 0 8px; font-size: 14px; } .filtres .seg { padding: 0 10px; }
