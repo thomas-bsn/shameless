@@ -9,6 +9,9 @@ public sealed record SelectPlayersRequest(List<int> PlayerIds);
 /// <summary>Un tirage de Roulette : "Aleatoire" ou "Equilibree". Tirer à nouveau relance.</summary>
 public sealed record TirerRouletteRequest(RouletteVariante Variante);
 
+/// <summary>Un des dix laisse sa place : à un joueur de l'autre Équipe (échange) ou à un joueur de l'extérieur.</summary>
+public sealed record RemplacerJoueurRequest(int SortantId, int EntrantId);
+
 /// <summary>
 /// Lance une Draft. Capitaines "Manuels" (avec <c>CapitaineA</c> et <c>CapitaineB</c>), "AuHasard" ou
 /// "PlusGrosCosts". Premier pick "A" ou "B", ou absent pour pile ou face.

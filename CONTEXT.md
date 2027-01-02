@@ -134,7 +134,9 @@ Ils font partie des dix joueurs. Le premier à choisir est tiré à pile ou face
 désigné à la main.
 - **Roulette** : tirage des équipes, en deux variantes au choix. **Aléatoire** :  
 hasard pur. **Équilibrée** : tirage au hasard parmi les compositions dont les équipes  
-ont un cost total proche ; relancer donne d'autres équipes.
+ont un cost total proche ; relancer donne d'autres équipes. Un tirage se retouche à la main :  
+échanger deux joueurs d'Équipes différentes, ou remplacer un des dix par un joueur de l'extérieur,  
+qui prend sa place et son rôle. Les équipes d'une Draft, non.
 - **Autorole** : étape facultative après la formation des équipes. Attribue  
 automatiquement un rôle (top, jungle, mid, ADC, support) à chaque joueur, en deux  
 variantes au choix. **Hors rôle** : personne ne joue son rôle principal. **Aléatoire** :  

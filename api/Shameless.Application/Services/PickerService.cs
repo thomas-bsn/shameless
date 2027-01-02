@@ -87,6 +87,41 @@ public sealed class PickerService
     }
 
     /// <summary>
+    /// Retouche les Équipes tirées à la Roulette : un des dix laisse sa place (Équipe et rôle) à un autre Joueur.
+    /// Si celui-ci est dans l'autre Équipe, ils s'échangent ; s'il n'est pas des dix, il le remplace.
+    /// </summary>
+    public async Task<CommandResult<PickerSession>> RemplacerAsync(int sortantId, int entrantId)
+    {
+        var (session, refus) = await GetSessionOfOpenSoireeAsync();
+        if (session == null) return refus!;
+        if (session.Methode != PickerMethode.Roulette)
+            return CommandResult<PickerSession>.Conflict("Seules des Équipes tirées à la Roulette se modifient.");
+
+        var sortant = session.Players.SingleOrDefault(p => p.PlayerId == sortantId);
+        if (sortant == null)
+            return CommandResult<PickerSession>.Invalid("Ce joueur ne fait pas partie des dix.");
+
+        if (session.Players.SingleOrDefault(p => p.PlayerId == entrantId) is { } autre)
+        {
+            if (autre.Equipe == sortant.Equipe)
+                return CommandResult<PickerSession>.Invalid("Ces deux joueurs sont déjà dans la même Équipe.");
+            PickerSession.Echanger(sortant, autre);
+        }
+        else
+        {
+            var entrant = (await _players.GetByIdsAsync([entrantId])).SingleOrDefault(p => p.RetireLe is null);
+            if (entrant == null)
+                return CommandResult<PickerSession>.Invalid("Ce joueur n'existe pas ou a été retiré.");
+            sortant.Player = entrant;
+            sortant.PlayerId = entrant.Id;
+        }
+
+        if (!await SaveAsync(session))
+            return ModifieeEntreTemps();
+        return CommandResult<PickerSession>.Ok((await _sessions.GetBySoireeAsync(session.SoireeId))!);
+    }
+
+    /// <summary>
     /// Lance (ou relance) une Draft : désigne les deux capitaines parmi les dix (à la main, au hasard
     /// ou par plus gros cost) et le premier pick (à la main, sinon à pile ou face).
     /// </summary>

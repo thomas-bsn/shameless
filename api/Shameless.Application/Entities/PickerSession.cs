@@ -86,6 +86,14 @@ public class PickerSession
         }
     }
 
+    /// <summary>Échange deux des dix : chacun prend la place de l'autre, avec son Équipe et son rôle.</summary>
+    public static void Echanger(PickerSessionPlayer un, PickerSessionPlayer autre)
+    {
+        (un.Equipe, autre.Equipe) = (autre.Equipe, un.Equipe);
+        (un.Role, autre.Role) = (autre.Role, un.Role);
+        (un.Position, autre.Position) = (autre.Position, un.Position);
+    }
+
     /// <summary>Lance (ou relance) une Draft : chaque capitaine ouvre son Équipe, aucun pick n'est fait.</summary>
     public void StartDraft(Capitaines capitaines, string premierPick)
     {

@@ -6954,6 +6954,85 @@
         }
       }
     },
+    "/soirees/open/picker/roulette/remplacement": {
+      "post": {
+        "tags": [
+          "Picker"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemplacerJoueurRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemplacerJoueurRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemplacerJoueurRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Erreur",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/soirees/open/picker/draft": {
       "post": {
         "tags": [
@@ -17472,6 +17551,23 @@
           },
           "modeDeDraft": {
             "$ref": "#/components/schemas/ModeDeDraft"
+          }
+        }
+      },
+      "RemplacerJoueurRequest": {
+        "required": [
+          "sortantId",
+          "entrantId"
+        ],
+        "type": "object",
+        "properties": {
+          "sortantId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entrantId": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

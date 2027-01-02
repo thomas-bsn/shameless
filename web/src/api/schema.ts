@@ -6420,6 +6420,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/soirees/open/picker/roulette/remplacement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RemplacerJoueurRequest"];
+                    "text/json": components["schemas"]["RemplacerJoueurRequest"];
+                    "application/*+json": components["schemas"]["RemplacerJoueurRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PickerResponse"];
+                        "application/json": components["schemas"]["PickerResponse"];
+                        "text/json": components["schemas"]["PickerResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Erreur */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/soirees/open/picker/draft": {
         parameters: {
             query?: never;
@@ -11511,6 +11581,12 @@ export interface components {
             /** @default false */
             fearless: boolean;
             modeDeDraft: components["schemas"]["ModeDeDraft"];
+        };
+        RemplacerJoueurRequest: {
+            /** Format: int32 */
+            sortantId: number;
+            /** Format: int32 */
+            entrantId: number;
         };
         ReplacePlayerRequest: {
             /** Format: int32 */

@@ -195,6 +195,81 @@ public class PickerTests(ApiFactory factory) : IntegrationTest(factory)
         Assert.Equal(tirage.GetProperty("ecartCost").GetDecimal(), restaure.GetProperty("ecartCost").GetDecimal());
     }
 
+    private const string Remplacement = "/soirees/open/picker/roulette/remplacement";
+
+    private async Task<(HttpClient Client, int[] Onze, int[] A, int[] B)> EquipesTireesAsync()
+    {
+        var client = Factory.CreateSignedInClient();
+        await OpenSoireeAsync(client);
+        var onze = await CreatePlayersAsync(client, Enumerable.Range(1, 11).Select(i => $"J{i}").ToArray());
+        await ReadJsonAsync(await client.PutAsJsonAsync(Selection, new { playerIds = onze[..10] }, Ct));
+        await ReadJsonAsync(await client.PostAsJsonAsync(RouletteUrl, new { variante = "Aleatoire" }, Ct));
+        var picker = await ReadJsonAsync(await client.PostAsJsonAsync("/soirees/open/picker/autorole", new { variante = "Aleatoire" }, Ct));
+        return (client, onze, Ids(picker.GetProperty("teamA")), Ids(picker.GetProperty("teamB")));
+    }
+
+    private static string[] Roles(JsonElement equipe) =>
+        equipe.EnumerateArray().Select(j => j.GetProperty("role").GetString()!).ToArray();
+
+    [Fact]
+    public async Task Echanger_deux_joueurs_du_tirage_inverse_leurs_places_et_leurs_roles()
+    {
+        var (client, _, a, b) = await EquipesTireesAsync();
+        var avant = await PickerDeLaSoireeOuverteAsync(client);
+
+        await ReadJsonAsync(await client.PostAsJsonAsync(Remplacement, new { sortantId = a[1], entrantId = b[3] }, Ct));
+
+        var picker = await PickerDeLaSoireeOuverteAsync(client);
+        Assert.Equal([a[0], b[3], .. a[2..]], Ids(picker.GetProperty("teamA")));
+        Assert.Equal([.. b[..3], a[1], b[4]], Ids(picker.GetProperty("teamB")));
+        Assert.Equal(Roles(avant.GetProperty("teamA")), Roles(picker.GetProperty("teamA")));
+        Assert.Equal(Roles(avant.GetProperty("teamB")), Roles(picker.GetProperty("teamB")));
+    }
+
+    [Fact]
+    public async Task Remplacer_un_joueur_du_tirage_fait_entrer_le_onzieme_a_sa_place_jusque_dans_la_serie()
+    {
+        var (client, onze, a, b) = await EquipesTireesAsync();
+        await SetCostAsync(onze[10], 6m);
+
+        var picker = await ReadJsonAsync(await client.PostAsJsonAsync(Remplacement, new { sortantId = a[2], entrantId = onze[10] }, Ct));
+
+        int[] attendue = [.. a[..2], onze[10], .. a[3..]];
+        Assert.Equal(attendue, Ids(picker.GetProperty("teamA")));
+        Assert.Equal(6m, picker.GetProperty("teamA")[2].GetProperty("cost").GetDecimal());
+        Assert.DoesNotContain(a[2], Ids(picker.GetProperty("players")));
+
+        var creee = await ReadJsonAsync(await client.PostAsJsonAsync(Validation, new { format = 1 }, Ct));
+        var serie = await ReadJsonAsync(await client.GetAsync($"/series/{creee.GetProperty("seriesId").GetInt32()}", Ct));
+        Assert.Equal(attendue.Order(), Ids(serie.GetProperty("teamA")).Order());
+        Assert.Equal(b.Order(), Ids(serie.GetProperty("teamB")).Order());
+    }
+
+    [Fact]
+    public async Task Un_remplacement_impossible_repond_400_sans_toucher_aux_equipes()
+    {
+        var (client, onze, a, b) = await EquipesTireesAsync();
+
+        foreach (var (sortantId, entrantId) in new[] { (a[0], a[1]), (a[0], a[0]), (onze[10], a[0]), (a[0], 9999) })
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await client.PostAsJsonAsync(Remplacement, new { sortantId, entrantId }, Ct)).StatusCode);
+
+        var picker = await PickerDeLaSoireeOuverteAsync(client);
+        Assert.Equal(a, Ids(picker.GetProperty("teamA")));
+        Assert.Equal(b, Ids(picker.GetProperty("teamB")));
+    }
+
+    [Fact]
+    public async Task Les_equipes_d_une_draft_ne_se_modifient_pas()
+    {
+        var (client, _, a, b) = await EquipesTireesAsync();
+        await ReadJsonAsync(await client.PostAsJsonAsync("/soirees/open/picker/draft", new { capitaines = "AuHasard" }, Ct));
+
+        var response = await client.PostAsJsonAsync(Remplacement, new { sortantId = a[0], entrantId = b[0] }, Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
     [Fact]
     public async Task Changer_la_selection_remplace_les_dix_joueurs_et_efface_le_tirage()
     {

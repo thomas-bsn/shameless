@@ -251,6 +251,78 @@ describe("Picker : Capitaines après une Roulette", () => {
   });
 });
 
+describe("Picker : modifier les équipes d'une Roulette", () => {
+  function mockModifiable(depart: Picker = tirage()) {
+    let courant = depart;
+    let creation: unknown = null;
+    const demandes: unknown[] = [];
+    mockApi({
+      "GET /auth/me": user(),
+      "GET /soirees/open": () => json(soireeAvec(courant)),
+      "GET /players": [...joueurs, player({ id: 11, prenom: "Zoé", riotId: "Zoé#EUW" })],
+      "POST /soirees/open/picker/roulette/remplacement": async (req) => {
+        const { sortantId, entrantId } = (await req.json()) as { sortantId: number; entrantId: number };
+        demandes.push({ sortantId, entrantId });
+        const tous = [...courant.teamA, ...courant.teamB, participant(11, 1, { prenom: "Zoé" })];
+        const de = (id: number) => tous.find((p) => p.playerId === id)!;
+        const change = (p: Participant) => (p.playerId === sortantId ? de(entrantId) : p.playerId === entrantId ? de(sortantId) : p);
+        courant = { ...courant, players: courant.players.map(change), teamA: courant.teamA.map(change), teamB: courant.teamB.map(change) };
+        return json(courant);
+      },
+      "POST /soirees/open/picker/validate": async (req) => {
+        creation = await req.json();
+        return json({ seriesId: 5 });
+      },
+    });
+    return { demandes, creation: () => creation };
+  }
+  const equipe = (nom: "A" | "B") => within(screen.getByRole("group", { name: `Équipe ${nom}` }));
+
+  it("échange deux joueurs, garde le format choisi, et le capitaine parti rend la couronne", async () => {
+    stubMotion(true);
+    const { demandes, creation } = mockModifiable();
+    renderApp("/soiree/picker");
+
+    await userEvent.click(await screen.findByRole("radio", { name: "BO5" }));
+    await userEvent.click(screen.getByRole("button", { name: "Modifier les équipes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Changer Joueur1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Échanger Joueur1 avec Joueur8" }));
+
+    expect(await equipe("A").findByText("Joueur8")).toBeInTheDocument();
+    expect(equipe("B").getByText("Joueur1")).toBeInTheDocument();
+    expect(demandes).toEqual([{ sortantId: 1, entrantId: 8 }]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Créer la série" }));
+    await vi.waitFor(() => expect(creation()).toMatchObject({ format: 5, capitaineA: 2, capitaineB: 1 }));
+  });
+
+  it("remplace un joueur par un autre, cherché parmi ceux qui ne jouent pas", async () => {
+    stubMotion(true);
+    const { demandes } = mockModifiable();
+    renderApp("/soiree/picker");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier les équipes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Changer Joueur7" }));
+    const choix = within(await screen.findByRole("list", { name: "Remplaçants" }));
+    expect(choix.getAllByRole("button")).toHaveLength(1);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Rechercher un remplaçant" }), "zoe");
+    await userEvent.click(choix.getByRole("button", { name: "Remplacer Joueur7 par Zoé" }));
+
+    expect(await equipe("B").findByText("Zoé")).toBeInTheDocument();
+    expect(equipe("B").queryByText("Joueur7")).not.toBeInTheDocument();
+    expect(demandes).toEqual([{ sortantId: 7, entrantId: 11 }]);
+  });
+
+  it("n'est pas proposé après une Draft", async () => {
+    stubMotion(true);
+    mockModifiable({ ...tirage(), methode: "Draft", variante: null, capitaineA: 1, capitaineB: 6 });
+    renderApp("/soiree/picker");
+
+    await screen.findByText("Voilà les équipes");
+    expect(screen.queryByRole("button", { name: "Modifier les équipes" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Picker : Autorole puis Série", () => {
   function mockEquipes() {
     let creation: unknown = null;

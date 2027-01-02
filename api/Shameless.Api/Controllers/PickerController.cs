@@ -51,6 +51,21 @@ public sealed class PickerController : ControllerBase
         return PickerResponse.From(result.Value!);
     }
 
+    /// <summary>
+    /// Retouche les Équipes tirées à la Roulette : échange deux joueurs d'Équipes différentes, ou remplace un des
+    /// dix par un joueur de l'extérieur. Le nouveau venu prend la place et le rôle du sortant.
+    /// </summary>
+    [HttpPost("roulette/remplacement")]
+    [ProducesResponseType<PickerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<PickerResponse>> Remplacer([FromBody] RemplacerJoueurRequest request)
+    {
+        var result = await _pickerService.RemplacerAsync(request.SortantId, request.EntrantId);
+        if (!result.IsOk) return this.Refusal(result);
+        return PickerResponse.From(result.Value!);
+    }
+
     /// <summary>Lance une Draft : capitaines et premier pick. La lancer à nouveau la recommence.</summary>
     [HttpPost("draft")]
     [ProducesResponseType<PickerResponse>(StatusCodes.Status200OK)]

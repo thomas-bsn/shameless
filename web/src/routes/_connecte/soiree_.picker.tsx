@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, ScaleIcon, SearchIcon, SwordsIcon, UserPlusIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CheckIcon, CrownIcon, DicesIcon, HeadphonesIcon, PencilIcon, ScaleIcon, SearchIcon, SwordsIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { $api, type Schemas } from "@/api/client";
 import { AddPlayerDialog } from "@/components/add-player-dialog";
@@ -127,8 +127,6 @@ function PickerSession({ picker }: { picker: Picker | null }) {
           <Tirage picker={picker} onFin={() => setTirage(false)} />
         ) : (
           <EquipesFormees
-            // Un nouveau tirage repart de ses propres Capitaines.
-            key={picker.teamA.map((p) => p.playerId).join()}
             picker={picker}
             onRetour={() => revenir("methode")}
             onTirage={() => setTirage(!reduireLesAnimations())}
@@ -522,11 +520,30 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
   const refresh = usePickerRefresh();
   const parRoulette = picker.methode === "Roulette";
   // Après une Draft, les Capitaines sont déjà désignés ; après une Roulette, le plus gros cost de chaque Équipe, au choix.
-  const [choisis, setChoisis] = useState<Record<Equipe, number>>({ A: plusGrosCost(picker.teamA), B: plusGrosCost(picker.teamB) });
-  const capitaine = (equipe: Equipe) => (parRoulette ? choisis[equipe] : equipe === "A" ? picker.capitaineA : picker.capitaineB);
+  const [choisis, setChoisis] = useState<Record<Equipe, number | null>>({ A: null, B: null });
+  const capitaine = (equipe: Equipe) => {
+    if (!parRoulette) return equipe === "A" ? picker.capitaineA : picker.capitaineB;
+    const joueurs = equipe === "A" ? picker.teamA : picker.teamB;
+    // Parti dans l'autre Équipe ou remplacé, il rend la couronne.
+    return joueurs.find((p) => p.playerId === choisis[equipe])?.playerId ?? plusGrosCost(joueurs);
+  };
+  const [modifie, setModifie] = useState(false);
+  const [sortant, setSortant] = useState<number | null>(null);
   const [rolesEnTirage, setRolesEnTirage] = useState(0);
 
-  const roulette = useRoulette(onTirage);
+  const roulette = useRoulette(() => {
+    // Un nouveau tirage repart de ses propres Capitaines.
+    setChoisis({ A: null, B: null });
+    setSortant(null);
+    onTirage();
+  });
+  const remplacement = $api.useMutation("post", "/soirees/open/picker/roulette/remplacement", {
+    onSuccess: async () => {
+      await refresh();
+      setSortant(null);
+    },
+  });
+  const remplacer = (entrantId: number) => remplacement.mutate({ body: { sortantId: sortant!, entrantId } });
   const autorole = $api.useMutation("post", "/soirees/open/picker/autorole", {
     onSuccess: async () => {
       await refresh();
@@ -539,13 +556,38 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
 
   const tirerLesRoles = () => autorole.mutate({ body: { variante: "Aleatoire" } });
   const rolesTires = [...picker.teamA, ...picker.teamB].some((p) => p.role);
-  const occupe = roulette.isPending || autorole.isPending || effacerRoles.isPending || rolesEnTirage > 0;
+  const occupe = roulette.isPending || autorole.isPending || effacerRoles.isPending || remplacement.isPending || rolesEnTirage > 0;
+  const equipeDuSortant = picker.teamA.some((p) => p.playerId === sortant) ? "A" : "B";
+  const nomDuSortant = picker.players.find((p) => p.playerId === sortant)?.prenom;
   const surJoueur = (equipe: Equipe) => (joueur: Schemas["GameParticipantDto"], rang: number) => (
     <>
       {rolesEnTirage > 0 && joueur.role && (
         <TirageDeRole role={joueur.role} rang={rang * 2 + (equipe === "B" ? 1 : 0)} onFin={() => setRolesEnTirage((n) => n - 1)} />
       )}
-      {parRoulette && joueur.playerId !== capitaine(equipe) && (
+      {modifie && (
+        <button
+          type="button"
+          aria-label={sortant !== null && equipe !== equipeDuSortant ? `Échanger ${nomDuSortant} avec ${joueur.prenom}` : `Changer ${joueur.prenom}`}
+          aria-pressed={joueur.playerId === sortant}
+          disabled={occupe}
+          onClick={() => {
+            if (sortant !== null && equipe !== equipeDuSortant) remplacer(joueur.playerId);
+            else setSortant(joueur.playerId === sortant ? null : joueur.playerId);
+          }}
+          className={cn(
+            "absolute inset-0 flex items-start justify-end rounded-lg p-1.5 ring-white/50 transition hover:ring-3 focus-visible:ring-3",
+            joueur.playerId === sortant && "ring-3 ring-white",
+            sortant !== null && equipe === equipeDuSortant && joueur.playerId !== sortant && "bg-black/55",
+          )}
+        >
+          {sortant !== null && (equipe !== equipeDuSortant || joueur.playerId === sortant) && (
+            <span aria-hidden className={cn("tampon flex size-7 items-center justify-center rounded-full", joueur.playerId === sortant ? "bg-white text-black" : "bg-black/80 text-white")}>
+              {joueur.playerId === sortant ? <CheckIcon className="size-4.5" strokeWidth={3} /> : <ArrowLeftRightIcon className="size-4" />}
+            </span>
+          )}
+        </button>
+      )}
+      {parRoulette && !modifie && joueur.playerId !== capitaine(equipe) && (
         <button
           type="button"
           aria-label={`${joueur.prenom} capitaine de l'équipe ${equipe}`}
@@ -570,6 +612,17 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         </div>
         {parRoulette && (
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant={modifie ? "default" : "outline"}
+              aria-pressed={modifie}
+              onClick={() => {
+                setModifie(!modifie);
+                setSortant(null);
+              }}
+            >
+              {modifie ? <CheckIcon /> : <PencilIcon />}
+              {modifie ? "Terminé" : "Modifier les équipes"}
+            </Button>
             {(["Equilibree", "Aleatoire"] as const).map((variante) => (
               <Button key={variante} variant="outline" disabled={occupe} onClick={() => roulette.mutate({ body: { variante } })}>
                 {variante === "Equilibree" ? <ScaleIcon /> : <DicesIcon />}
@@ -584,6 +637,11 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         <TeamCard equipe="A" players={picker.teamA} cost={picker.teamACost} capitaine={capitaine("A")} surJoueur={surJoueur("A")} />
         <TeamCard equipe="B" players={picker.teamB} cost={picker.teamBCost} capitaine={capitaine("B")} surJoueur={surJoueur("B")} />
       </section>
+      {remplacement.isError && <ErrorAlert error={remplacement.error} />}
+      {modifie && sortant === null && <p role="status" className="text-center text-zinc-300">Clique le joueur à échanger ou à remplacer.</p>}
+      {modifie && sortant !== null && (
+        <Remplacants key={sortant} sortant={nomDuSortant ?? ""} autreEquipe={equipeDuSortant === "A" ? "B" : "A"} dix={picker.players} occupe={occupe} onChoisir={remplacer} />
+      )}
       <Balance a={picker.teamACost} b={picker.teamBCost} ecart={picker.ecartCost} />
       <section aria-labelledby="choix-des-roles" className="flex flex-col gap-2 rounded-xl border border-white/10 bg-plan/90 p-4">
         <h3 id="choix-des-roles" className="mb-1 text-xs font-semibold tracking-wider text-doux uppercase">
@@ -636,7 +694,7 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         error={validate.isError ? validate.error : null}
         onSubmit={(options, side) =>
           validate.mutate(
-            { body: { ...options, capitaineA: parRoulette ? choisis.A : null, capitaineB: parRoulette ? choisis.B : null } },
+            { body: { ...options, capitaineA: parRoulette ? capitaine("A") : null, capitaineB: parRoulette ? capitaine("B") : null } },
             {
               onSuccess: async ({ seriesId }) => {
                 await refresh();
@@ -647,6 +705,60 @@ function EquipesFormees({ picker, onRetour, onTirage }: { picker: Picker; onReto
         }
       />
     </div>
+  );
+}
+
+/** Les joueurs hors des dix, qui peuvent prendre la place du joueur choisi. */
+function Remplacants({ sortant, autreEquipe, dix, occupe, onChoisir }: {
+  sortant: string;
+  autreEquipe: Equipe;
+  dix: Picker["players"];
+  occupe: boolean;
+  onChoisir: (id: number) => void;
+}) {
+  const players = $api.useQuery("get", "/players");
+  const [search, setSearch] = useState("");
+  const pris = new Set(dix.map((p) => p.playerId));
+  const libres = (players.data ?? [])
+    .filter((p) => !pris.has(p.id) && matchesPlayer(p, search))
+    .sort((a, b) => a.prenom.localeCompare(b.prenom, "fr", { numeric: true }));
+
+  return (
+    <section aria-label={`Changer ${sortant}`} className="surgit flex flex-col gap-3 rounded-xl border border-white/10 bg-plan/90 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-zinc-300">
+          Clique un joueur de l'équipe {autreEquipe} pour l'échanger avec <strong className="text-white">{sortant}</strong>, ou choisis son remplaçant :
+        </p>
+        <Input type="search" aria-label="Rechercher un remplaçant" placeholder="Chercher un joueur" value={search} onChange={(e) => setSearch(e.target.value)} className="w-56" />
+      </div>
+      {players.isPending ? (
+        <LoadingRows />
+      ) : players.isError ? (
+        <ErrorAlert error={players.error} onRetry={() => players.refetch()} />
+      ) : libres.length === 0 ? (
+        <p className="text-doux">{search ? "Personne à ce nom." : "Aucun autre joueur."}</p>
+      ) : (
+        <ul aria-label="Remplaçants" className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
+          {libres.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                aria-label={`Remplacer ${sortant} par ${p.prenom}`}
+                disabled={occupe}
+                onClick={() => onChoisir(p.id)}
+                className="flex items-center gap-2 rounded-lg bg-plan2 py-1 pr-3 pl-1 transition-colors hover:bg-white hover:text-black disabled:opacity-50"
+              >
+                <span className="relative size-9 overflow-hidden rounded-md">
+                  <PortraitJoueur playerId={p.id} prenom={p.prenom} />
+                </span>
+                {p.prenom}
+                <span className="chiffre text-xs opacity-70">{costText(p.currentCost)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
