@@ -176,6 +176,44 @@ function ouvrirApp(game = recap(), routes: Record<string, object | Response> = {
   renderApp("/games/42");
 }
 
+describe("Page d'une game : liens de la Série", () => {
+  const liens = {
+    "GET /series/11/liens": {
+      seriesId: 11,
+      lienCapitaineA: "secret-a",
+      lienCapitaineB: "secret-b",
+      lienSpectateur: "secret-spectateur",
+      dmA: { etat: "envoye", capitaine: "Alice" },
+      dmB: { etat: "envoye", capitaine: "Bob" },
+      capitaineARejointLe: null,
+      capitaineBRejointLe: null,
+      capitaineAPretLe: null,
+      capitaineBPretLe: null,
+    },
+  };
+  const enCours = recap({ seriesId: 11, status: "pending", winner: null, completedAt: null, seriesOutcome: "EnCours" });
+
+  it("les donne tant que la game est en cours", async () => {
+    ouvrirApp(enCours, liens);
+
+    const region = await screen.findByRole("region", { name: "Liens de la série" });
+    expect(await within(region).findByLabelText("Lien capitaine de l'Équipe A")).toHaveValue(`${window.location.origin}/draft/capitaine/secret-a`);
+    expect(within(region).getByLabelText("Lien spectateur")).toHaveValue(`${window.location.origin}/draft/spectateur/secret-spectateur`);
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByText("Défaite")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["une fois la game terminée", recap({ seriesId: 11 }), {}],
+    ["sans connexion", enCours, { "GET /auth/me": problem(401), "GET /instance": { nom: "Shameless", sitePublic: true } }],
+  ])("ne les montre pas %s", async (_, game, routes) => {
+    ouvrirApp(game, { ...liens, ...routes });
+
+    await screen.findByRole("region", { name: "En-tête de la game" });
+    expect(screen.queryByRole("region", { name: "Liens de la série" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Page d'une game : onglets", () => {
   it("propose Scores, Face à face, Performance, Courbes, Détails, Runes, Replay 3D et Heatmap, Scores d'abord, chacun avec une icône", async () => {
     ouvrirApp();

@@ -22,8 +22,8 @@ public sealed class DataDragonChampionCatalog : IChampionCatalog
     public const string OpggHttpClientName = "OpggChampions";
     public static readonly Uri OpggBaseAddress = new("https://lol-api-champion.op.gg/");
     private const string OpggChemin = "api/global/champions/ranked?tier=emerald_plus";
-    // Sans les voies, on réessaie bientôt plutôt que d'attendre six heures.
-    private static readonly TimeSpan DureeSansVoies = TimeSpan.FromMinutes(5);
+    // Sans les voies ou sans Data Dragon, on réessaie bientôt plutôt que d'attendre six heures.
+    private static readonly TimeSpan DelaiApresPanne = TimeSpan.FromMinutes(5);
     private const string Langue = "fr_FR";
     private static readonly TimeSpan DureeDuCache = TimeSpan.FromHours(6);
 
@@ -41,25 +41,50 @@ public sealed class DataDragonChampionCatalog : IChampionCatalog
 
     public async Task<IReadOnlyList<Champion>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        if (_champions is { } enCache && _clock.GetUtcNow() < _expiration) return enCache;
+        if (_champions is { } enCache)
+        {
+            // Périmé : servi quand même, relu en fond. Un ban n'attend jamais Data Dragon ni OP.GG.
+            if (_clock.GetUtcNow() >= _expiration && _lock.Wait(0, CancellationToken.None)) _ = RafraichirAsync();
+            return enCache;
+        }
 
         await _lock.WaitAsync(cancellationToken);
         try
         {
-            if (_champions is { } dejaCharges && _clock.GetUtcNow() < _expiration) return dejaCharges;
-
-            var champions = await LoadOrThrowIndisponibleAsync(cancellationToken);
-            var voies = await LoadVoiesAsync(cancellationToken);
-            _champions = champions
-                .Select(c => c with { Voies = voies.GetValueOrDefault(c.Key, []) })
-                .ToList();
-            _expiration = _clock.GetUtcNow() + (voies.Count > 0 ? DureeDuCache : DureeSansVoies);
-            return _champions;
+            return _champions ?? await ChargerAsync(cancellationToken);
         }
         finally
         {
             _lock.Release();
         }
+    }
+
+    /// <summary>Relit le catalogue en fond, verrou déjà pris. En panne, l'ancien reste et on réessaie bientôt.</summary>
+    private async Task RafraichirAsync()
+    {
+        try
+        {
+            await ChargerAsync(CancellationToken.None);
+        }
+        catch (CatalogueIndisponibleException)
+        {
+            _expiration = _clock.GetUtcNow() + DelaiApresPanne;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task<IReadOnlyList<Champion>> ChargerAsync(CancellationToken cancellationToken)
+    {
+        var champions = await LoadOrThrowIndisponibleAsync(cancellationToken);
+        var voies = await LoadVoiesAsync(cancellationToken);
+        _champions = champions
+            .Select(c => c with { Voies = voies.GetValueOrDefault(c.Key, []) })
+            .ToList();
+        _expiration = _clock.GetUtcNow() + (voies.Count > 0 ? DureeDuCache : DelaiApresPanne);
+        return _champions;
     }
 
     private async Task<IReadOnlyList<Champion>> LoadOrThrowIndisponibleAsync(CancellationToken cancellationToken)

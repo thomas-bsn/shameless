@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Time.Testing;
 using Shameless.Application.Interfaces;
 using Shameless.Infrastructure.Integrations.DataDragon;
 
@@ -108,6 +109,64 @@ public class DataDragonChampionCatalogTests
         });
 
         await Assert.ThrowsAsync<CatalogueIndisponibleException>(() => catalogue.GetAllAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Un_catalogue_perime_est_servi_sans_attendre_opgg_puis_relu_en_fond()
+    {
+        var clock = new FakeTimeProvider();
+        var opgg = Task.FromResult(Json(Opgg));
+        var appels = 0;
+        var catalogue = new DataDragonChampionCatalog(new FakeHttpClientFactory(new RepondeurLent(chemin =>
+        {
+            if (chemin != OpggPath) return Task.FromResult(DataDragon(chemin, () => Json(Opgg)));
+            appels++;
+            return opgg;
+        })), clock);
+        await catalogue.GetAllAsync(Ct);
+
+        var lent = new TaskCompletionSource<HttpResponseMessage>();
+        opgg = lent.Task;
+        clock.Advance(TimeSpan.FromHours(7));
+
+        // OP.GG ne répond pas : deux bans passent quand même, et un seul rafraîchissement part.
+        for (var i = 0; i < 2; i++)
+        {
+            var perime = await catalogue.GetAllAsync(Ct).WaitAsync(TimeSpan.FromSeconds(5), Ct);
+            Assert.Equal(["mid"], perime.Single(c => c.Id == "Ahri").Voies);
+        }
+
+        lent.SetResult(Json("""{"data":[{"id":103,"positions":[{"name":"TOP"}]}]}"""));
+        IReadOnlyList<string> voies = [];
+        for (var i = 0; i < 200 && !voies.SequenceEqual(["top"]); i++)
+        {
+            await Task.Delay(10, Ct);
+            voies = (await catalogue.GetAllAsync(Ct)).Single(c => c.Id == "Ahri").Voies;
+        }
+        Assert.Equal(["top"], voies);
+        Assert.Equal(2, appels);
+    }
+
+    [Fact]
+    public async Task Une_panne_de_data_dragon_garde_le_catalogue_deja_lu()
+    {
+        var clock = new FakeTimeProvider();
+        var enPanne = false;
+        var catalogue = new DataDragonChampionCatalog(new FakeHttpClientFactory(new Repondeur(chemin =>
+            enPanne ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : DataDragon(chemin, () => Json(Opgg)))), clock);
+        await catalogue.GetAllAsync(Ct);
+
+        enPanne = true;
+        clock.Advance(TimeSpan.FromHours(7));
+
+        Assert.Equal(5, (await catalogue.GetAllAsync(Ct)).Count);
+        Assert.Equal(5, (await catalogue.GetAllAsync(Ct)).Count);
+    }
+
+    private sealed class RepondeurLent(Func<string, Task<HttpResponseMessage>> repondre) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            repondre(request.RequestUri!.AbsolutePath);
     }
 
     private sealed class Repondeur(Func<string, HttpResponseMessage> repondre) : HttpMessageHandler

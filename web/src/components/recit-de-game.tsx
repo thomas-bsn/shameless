@@ -12,10 +12,12 @@ import { OngletRunes } from "@/components/game-runes";
 import { OngletDetails } from "@/components/game-stats-onglets";
 import { GameClips } from "@/components/game-clips";
 import { Page } from "@/components/page";
+import { LiensDeSerie } from "@/components/preparation-de-serie";
 import { PronosticsDeLaGame } from "@/components/pronostics-de-la-game";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { VotesDeLaGame } from "@/components/votes-de-la-game";
 import { estSaisieAMain } from "@/lib/game";
+import { useConnecte } from "@/lib/session";
 import { useVueDeGame } from "@/lib/vue-de-game";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +40,24 @@ export function RecitDeGame({ game, testId, lien }: { game: Recap; testId?: numb
 
   // Le replay et la heatmap prennent toute la largeur, les votes et les clips passent dessous.
   const seule = testId != null || lien != null;
+  const connecte = useConnecte();
+  const enCours = !seule && game.status === "pending";
   const enLarge = onglet === "replay" || onglet === "heatmap" || seule;
+
+  // Pendant la draft et la partie, pas encore de stats : on vient ici chercher les liens.
+  if (enCours) {
+    return (
+      <>
+        <EnteteDeGame game={game} />
+        <Page className="flex flex-col gap-9 pt-4">
+          {connecte && game.seriesId != null && <LiensDeSerie seriesId={game.seriesId} titre="Liens de la série" />}
+          <PronosticsDeLaGame gameId={game.id} />
+          <VotesDeLaGame gameId={game.id} />
+          <GameClips gameId={game.id} />
+        </Page>
+      </>
+    );
+  }
 
   return (
     <>

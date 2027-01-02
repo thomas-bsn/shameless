@@ -54,7 +54,7 @@ export function PreparationDeSerie({ series }: { series: Series }) {
 
 /**
  * Les Liens d'une Série : capitaines (renouvelables), spectateur et Companion. Sur l'Écran de préparation et, pendant
- * toute la Série, sur la page Soirée. Réservé à l'organisateur connecté : les secrets ne se trouvent qu'ici.
+ * toute la Série, sur la page Soirée et celle de la game en cours. Réservé à l'organisateur connecté : les secrets ne se trouvent qu'ici.
  */
 export function LiensDeSerie({ seriesId, titre = "Liens" }: { seriesId: number; titre?: string }) {
   const queryClient = useQueryClient();
